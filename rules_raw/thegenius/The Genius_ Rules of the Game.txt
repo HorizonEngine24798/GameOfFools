@@ -1,0 +1,55 @@
+﻿'''The Genius: Rules of the Game''' is the first season of The Geniuus Game, broadcasted on tvN from April 26 to July 12, 2013.
+
+==Season's Games==
+
+This is the list of all games played in this season.
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="margin: 0px auto; width: 500px;"
+|-
+! scope="row"|No. of Episode
+! scope="col"|Main Match
+! scope="col"|Played
+|-
+! scope="row"|1st
+|[[1, 2, 3 Game]]
+| colspan="1" rowspan="2"|[[Winning Streak Game]]
+|-
+! scope="row"|2nd
+|[[Election Game]]
+|-
+! scope="row"|3rd
+|[[Abundance and Famine]]
+| colspan="1" rowspan="2"|[[Tactical Yutnori]]
+|-
+! scope="row"|4th
+|[[Zombie Game]]
+|-
+! scope="row"|5th
+|[[Scamming Horse Race]]
+|[[Winning Streak Game]]
+|-
+! scope="row"|6th
+|[[Catch the Burglar]]
+| colspan="1" rowspan="2"|[[Indian Poker]]
+|-
+! scope="row"|7th
+|[[Open, Pass]]
+|-
+! scope="row"|8th
+|[[Kong's Dilemma]]
+|[[Image Game]]
+|-
+! scope="row"|9th
+|[[Expression Auction]]
+|[[Indian Poker]]
+|-
+! scope="row"|10th
+|[[Confined Scamming Horse Race]]
+|[[Tactical Yutnori]]
+|-
+! scope="row"|11th
+|[[5:5 Game]]
+|[[Same Picture Hunt]]
+|-
+! scope="row"|12th
+| colspan="2" rowspan="1"|[[Finals]] ([[Indian Poker]], [[Gyul! Hap!]], [[Same Picture Hunt]])
+|}

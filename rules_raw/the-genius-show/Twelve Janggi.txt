@@ -1,0 +1,57 @@
+﻿[[File:TwelveJanggiTitle.png|600px]]
+
+'''Twelve Janggi''' is a game that appears in [[The Genius: Black Garnet]] as a Death Match and a Final Match, and re-appeared in [[The Genius: Grand Final]] as a Death Match.
+
+Twelve Janggi is a modified version of [https://en.wikipedia.org/wiki/D%C5%8Dbutsu_sh%C5%8Dgi Dobutsu Shogi], which was created by professional shogi player Madoka Kitao.
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:12janggirules.png|450px]]
+
+*The game is played on a board with 4 rows and 3 columns. The row of three squares closest to each player is said to be their territory.
+*Each player starts with 4 pieces:
+**Minister: starts on the left side of the player's territory, and can move in any diagonal direction.
+**General: starts on the right side of the player's territory, and can move forward, back, left, and right.
+**King: starts in the middle of the player's territory, and can move in any direction.
+**Man: starts in front of the king, and can only move forward.
+*When the Man enters the opponent’s territory, it will become a Feudal Lord. The Feudal Lord can move in all directions, except for diagonally backwards.
+*On a players turn, they must move a piece by one square.
+*When a piece is captured, it becomes a captive, and it can be used as the player's own piece. The piece can be placed in any empty square outside the opponent's territory. When a Feudal Lord is captured, it must be used as a Man.
+*A player wins when they capture the opponent’s King, or when their own King enters the opponent’s territory and survives one turn.
+
+==Rule Changes==
+*In the finals of Season 3, turns were limited to 90 seconds.
+*In Season 4, turns were limited to 30 seconds, and the game was played in a best-of-3 format.
+
+==Final Match Items==
+Twelve Janggi was used as a final match in [[The Genius: Black Garnet]]. The following items were available for this game:
+*'''Mulligan:''' This item will allow a player to redo their previous move. It must be used before their opponent makes a move. There were 2 Mulligan items.
+*'''Add 90 Seconds:''' This item will give the player an additional 90 seconds on the clock.
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Twelve Janggi
+|season=[[The Genius: Black Garnet]]
+|episode_num=7/12
+}}
+
+{{DeathMatch
+|title1=Twelve Janggi
+|season=[[The Genius: Black Garnet]]
+|episode_num=12/12
+}}
+
+{{DeathMatch
+|title1=Twelve Janggi
+|season=[[The Genius: Grand Final]]
+|episode_num=11/12
+}}
+
+<mainpage-endcolumn />
+
+[[Category:Death Match]]
+[[Category:Final Match]]
+[[Category:The Genius: Black Garnet]]
+[[Category:The Genius: Grand Final]]

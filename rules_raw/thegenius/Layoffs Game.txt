@@ -1,0 +1,93 @@
+﻿==Layoffs Game==
+ {{Match
+             |title1=Layoffs Game
+             |image1=Example
+             |caption1=Example
+             |type_of_match=Main Match
+             |played_in=S2E9
+             |winning_condition=Meeting player's winning condition
+             |losing_condition=Meeting player's losing condition
+             |won_by=Lee Sangmin and Eun Jiwon
+             |lost_by=Jo Yooyoung, Lim Yohwan and Yoo Junghyun
+             |other_match_in_the_episode=Black and White (Death Match)
+             }}
+'''Layoffs Game''' is a spin-off of Food Chain, played in ninth episode of second season (Rule Breaker). For this game, five remaining Rule Breaker's players were joined by six guests from previous season (Rules of the Game) - Kim Kyungran, Kim Sungkyu, Lee Junseok, Choi Jungmoon, Choi Changyeop and Cha Yuram.
+
+==Rules==
+Layoffs Game is an office version of Food Chain. In this game, players may fire anyone below their rank.
+
+11 players and guests will draw lots and become an executive or worker in the company. Like Food Chain, player will win, if he/she will satisfy a winning condition. For example, when the game ends, the President would need the total salary of all workers laid off to be at least $22k, and that at least 5 employees including himself would remain. In Director Lee's case, he need the total salary of the employees he fired himself to be at least $120k.
+
+Every player's character is not revealed until the end of the game.
+
+Every character, except President Kim, belongs to one of the sales, manufacturing or human resources team. Characters in Human Resources team may peek at one other character.
+
+The game consists of 4 rounds and each round goes for 10 minutes. Before each round begins, players will choose a department they wish to be in for the next round. If character spent a round not in your department, he/she must return to the home department next round.
+
+After moving locations, players may fire opponents of lower rank. Player can only fire once per round, and fired players are taken out from the game. If the target is superior, nothing will happen. However, if characters tries to fire President, they will be fired instead. Firings are carried out by placing stickers on targets. Firings are only known to players in the same department. If there are fired players at the end of firing time, the player's name will be announced through the speaker. That player's character won't be announced until the end of the game.
+
+<span style="font-weight:normal;">After round 4 ends, everyone will be split up into players who met their winning conditions, and those, who didn't. The winners will all receive a Token of Life and choose one of the losers to become an Elimination Candidate. The Elimination Candidate will choose another loser to play in Death Match.</span>
+==Characters==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table article-table-selected" style="width: 500px;"
+|-
+! scope="row"|Character
+! scope="col"|President Kim
+! scope="col"|Prince Kim
+! scope="col"|Director Lee
+! scope="col"|Head of Department Park
+! scope="col"|
+! scope="col"|
+|-
+! scope="row"|Deparment
+| -
+|Manufacturing
+|Manufacturing
+|Human Resources
+|
+|
+|-
+! scope="row"|Salary<ref>Show uses Korean currency South Korean won (₩). This description will use dollars ($). 1M ₩ = $1k.</ref>
+| -
+|$40k
+|$120k
+|$70k
+|
+|
+|-
+! scope="row"|Win
+|At least 5 people left and have cuts off at least $220k
+|President Kim wins
+|Survive
+|Survive
+|
+|
+|-
+! scope="row"|Lose
+|Fail the winning condition
+|President Kim loses
+|Fired
+|Fired
+|
+|
+|-
+! scope="row"|Special
+|Nothing happens when he fires someone.
+
+Anyone, who tries to fire him is fired instead.
+
+Knows his son's, Prince Kim's identity.
+
+No department, can move freely to any department. 
+
+|The President's son. Knows President Kim's identity.
+
+Cannot be fired. Executives, who try to fire him are fired instead. 
+
+|Must make cuts off at least $120k with own firings. Fired if goal is not met.
+|<span style="font-weight:normal;">Must make cuts off at least $70k with own firings. Fired if goal is not met.</span>
+|
+|
+|}
+
+
+<references/>

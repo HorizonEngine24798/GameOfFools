@@ -1,0 +1,260 @@
+﻿[[File:GeniusNLlogo.jpg|300px]]
+
+'''The Genius (Netherlands)''' is the first and so far only season of [[The Genius Wikia|The Genius]] produced in the Netherlands, which was aired on NPO 3 from October 3, 2022 to November 21, 2022.
+==Cast==
+*Fabian Francicscus
+*Thomas Olde Heuvelt
+*Nelke Mast
+*Nizar El Manouzi
+*Nouchka Fontijn
+*Roxanne Kwant
+*Feride Tosun
+*Jasper Lijfering
+*RIck Broers
+*Anna-Maja Kazarian
+==Episodes==
+*'''EP1:''' [[Food Chain|Eat or be Eaten]] / [[Quattro|4-Mation]]
+*'''EP2:''' [[1.2.3 Game|Outnumbered]] / [[Monorail|On Track]]
+*'''EP3:''' [[Catch The Burglar|Catch me if you can]] / [[Indian Poker|Blind Poker]]
+*'''EP4:''' Hidden Formula / [[Black and White]]
+*'''EP5:''' Diamond Dilemma / [[Monorail|On Track]]
+*'''EP6:''' Take it or leave it / [[Indian Poker|Blind Poker]]
+*'''EP7:''' The Great Equalizer / [[Black and White]]
+*'''EP8:''' The Final Destination / [[Truth Detector|Password]]
+----'''WARNING:''' The rest of the page below contains spoilers on the entire season. Read at your own discretion.
+----
+{| class="wikitable plainrowheaders" style="text-align:center; width: 100%;"
+|-
+!Episode
+!Main Match
+!Main Match winner
+!Immunity receiver
+!Main Match loser
+!Appointed opponent
+!Death Match
+!Eliminated
+|-
+|1
+|Eat or be Eaten
+|Fabian<br>Thomas
+| -
+|Nelke
+|Jasper
+|4-Mation
+|Jasper
+|-
+|2
+|Outnumbered
+|Fabian
+|Rick
+|Nizar
+|Thomas
+|On Track
+|Nizar
+|-
+|3
+|Catch me if you can
+|Thomas<br>Anna-Maja
+| -
+|Rick
+|Roxanne
+|Blind Poker
+|Rick
+|-
+|4
+|Hidden Formula
+|Thomas
+|Fabian
+|Roxanne
+|Anna-Maja
+|Black and White
+|Roxanne
+|-
+|5
+|Diamond Dilemma
+|Thomas
+|Nelke<br>Feride<sub>1</sub>
+|Fabian
+|Nouchka
+|On Track
+|Fabian
+|-
+|6
+|Take it or leave it
+|Nouchka
+|Anna-Maja
+|Feride
+|Nelke
+|Blind Poker
+|Nelke
+|-
+|7
+| The Great Equalizer
+| Anna-Maja
+| -
+| Nouchka
+| Thomas
+| Black and White
+| Nouchka
+|-
+|8
+| The Final Destination
+| Feride<br>Thomas
+| -
+| -
+| -
+| '''Final Match'''<br>Password
+| Anna-Maja<br>Thomas
+|}<sub>[1] Feride recieved the Ring of Immortality from Thomas.</sub>
+==Elimination Chart==
+{| class="wikitable"
+! rowspan="3" |Ranking
+! rowspan="3" |Contestants
+! colspan="9" bgcolor="#efefef" |Rounds
+! rowspan="3" |MM
+WIN
+! rowspan="3" |DM
+IMM
+! rowspan="3" |DM
+WIN
+|-
+! bgcolor="#efefef" rowspan="2" |1
+! bgcolor="#efefef" rowspan="2" |2
+! bgcolor="#efefef" rowspan="2" |3
+! bgcolor="#efefef" rowspan="2" |4
+! bgcolor="#efefef" rowspan="2" |5
+! bgcolor="#efefef" rowspan="2" |6
+! bgcolor="#efefef" rowspan="2" |7
+! bgcolor="#efefef" colspan="2" |8
+|-
+! bgcolor="#efefef" |MM
+! bgcolor="#efefef" |FM
+|-
+! 1
+|Feride
+|IN
+|IN
+|IN
+|IN
+| style="background:khaki;" |IMM
+| style="background:red;" |DM
+|IN
+| style="background:limegreen;" |WIN
+| style="background:gold;" |WIN
+|1
+|1
+|2
+|-
+! 2
+|Thomas
+| style="background:limegreen;" |WIN
+| style="background:red;" |DM
+| style="background:limegreen;" |WIN
+| style="background:limegreen;" |WIN
+| style="background:limegreen;" |WIN
+| IN
+| style="background:red;" |DM
+| style="background:limegreen;" |WIN
+| style="background:silver;" |LOST
+|5
+|0
+|2
+|-
+! 3
+|Anna-Maja
+|IN
+|IN
+| style="background:limegreen;" |WIN
+| style="background:red;" |DM
+|IN
+| style="background:khaki;" |IMM
+| style="background:limegreen;" |WIN
+| style="background:crimson;" |LOST
+| style="background:darkgrey;" |
+|2
+|1
+|1
+|-
+! 4
+|Nouchka
+|IN
+|IN
+|IN
+|IN
+| style="background:red;" |DM
+| style="background:limegreen;" |WIN
+| style="background:crimson;" |ELIM
+| style="background:crimson;" |LOST<sub>1</sub>
+| style="background:darkgrey;" |
+|1
+|0
+|1
+|-
+!5
+|Nelke
+| style="background:red;" |DM
+|IN
+|IN
+|IN
+| style="background:khaki;" |IMM
+| style="background:crimson;" |ELIM
+| style="background:darkgrey;" |
+| style="background:crimson;" |LOST<sub>1</sub>
+| style="background:darkgrey;" |
+|0
+|1
+|1
+|-
+!6
+|Fabian
+| style="background:limegreen;" |WIN
+| style="background:limegreen;" |WIN
+|IN
+| style="background:khaki;" |IMM
+| style="background:crimson;" |ELIM
+| colspan="2" style="background:darkgrey;" |
+| style="background:crimson;" |LOST<sub>1</sub>
+| style="background:darkgrey;" |
+|2
+|1
+|0
+|-
+!7
+|Roxanne
+|IN
+|IN
+| style="background:red;" |DM
+| style="background:crimson;" |ELIM
+| colspan="5" style="background:darkgrey;" |
+|0
+|0
+|1
+|-
+!8
+|Rick
+|IN
+| style="background:khaki;" |IMM
+| style="background:crimson;" |ELIM
+| colspan="6" style="background:darkgrey;" |
+|0
+|1
+|0
+|-
+!9
+|Nizar
+|IN
+| style="background:crimson;" |ELIM
+| colspan="7" style="background:darkgrey;" |
+|0
+|0
+|0
+|-
+!10
+|Jasper
+| style="background:crimson;" |ELIM
+| colspan="8" style="background:darkgrey;" |
+|0
+|0
+|0
+|}
+<sub>[1] For the final Main Match, Fabian, Nelke and Nouchka participated with a chance to reach the final.</sub>

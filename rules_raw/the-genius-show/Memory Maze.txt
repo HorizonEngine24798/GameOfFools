@@ -1,0 +1,33 @@
+﻿[[File:MemoryMazeTitle.png|600px]]
+
+'''Memory Maze''' is a Death Match played in the eighth and ninth  episodes of [[The Genius: Black Garnet]].
+<mainpage-leftcolumn-start />
+
+==Rules==
+
+[[File:MemoryMazeRules1.png|450px]]
+
+* The game is played on a grid with 7 rows and 7 columns. There are 32 hidden walls within the grid. 
+* Players will start at the bottom corners, and must find a path to the goal in the opposite corner. The shortest distance to the goal is the same for both players.
+* Both players will take turns moving 3 squares each. Players may move in any horizontal or vertical direction, but not diagonally. 
+* If a player moves through a hidden wall, their move will fail. They will then return to their starting point and start again on their next turn.
+* Players have two Double Chances each which allow them to move 6 squares on their turn.
+* The first player to reach the opposite corner will win.
+
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|season=[[The Genius: Black Garnet]]
+|episode_num=8/12
+}}
+
+{{DeathMatch
+|season=[[The Genius: Black Garnet]]
+|episode_num=9/12
+}}
+
+<mainpage-endcolumn />
+[[Category:Death Match]]
+[[Category:The Genius: Black Garnet]]

@@ -1,0 +1,56 @@
+﻿[[File:DoubleSidedPokerTitle.png|600px]]
+
+'''Double Sided Poker''' is a Death Match used twice in [[The Genius: Black Garnet]]. It was also used as a Death Match in the 10th episode of [[The Genius: Grand Final]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:DoubleSidedPokerRules.png|450px]]
+
+*Double Sided Poker is played with 90 double-sided number cards with different numbers between 1 and 10 on the front and back of the card.
+*The players each start the game with 30 chips.
+*The front of both player's cards is revealed while the back is only known to the player.
+*When the cards are dealt, player will post an ante of 1 chip. The first player decides which side to bet on (front or back), and then place a bet. Once a bet has started, the selected side cannot be changed.
+*There are three choices in betting:
+**First, bet the same amount as the opponent. This ends betting and both players' cards are revealed.
+**Second, bet more than the opponent's bet. In this case, betting continues without the cards being revealed.
+**Third, fold. When a player folds, the opponent wins the round.
+
+*If both players have the same number, it is a draw and the betted chips are taken by the winning player in the next game.
+
+*If you think that both the front and back of your card are strictly greater than the your opponent's chosen face, you can '''bet on both sides.'''
+
+*The player who bets on both sides must bet the same number of chips as the opponent's bet on both the front and the back. In other words, the player has to bet twice as much as the opponent.
+
+*If you win the hand by betting on both sides, you will receive an additional 10 chips from your opponent. (This also applies when your opponent folds).
+
+*When a player loses all their chips, that player will lose the game.
+
+==Rule Changes==
+*In the Season 4 version of the game, players start with 40 chips. Additionally, the cards are now guaranteed to each have one even numbered side and one odd numbered side. The game is played with 4 sets of 50 cards, for a total of 200 cards.
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Double Sided Poker
+|season=[[The Genius: Black Garnet]]
+|episode_num=4/12
+}}
+
+{{DeathMatch
+|title1=Double Sided Poker
+|season=[[The Genius: Black Garnet]]
+|episode_num=5/12
+}}
+
+
+{{DeathMatch
+|title1=Double Sided Poker
+|season=[[The Genius: Grand Final]]
+|episode_num=10/12
+}}
+
+<mainpage-endcolumn />
+[[Category:Death Match]]
+[[Category:The Genius: Black Garnet]]
+[[Category:The Genius: Grand Final]]

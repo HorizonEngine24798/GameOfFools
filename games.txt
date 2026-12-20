@@ -1,0 +1,288 @@
+{
+  "metadata": {
+    "purpose": "Survival game mechanics registry for web implementation",
+    "master_ruleset_sources": {
+      "the_genius_all_games": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games",
+      "the_genius_core_format": "https://the-genius.fandom.com/wiki/Basic_Rules_of_The_Genius",
+      "devils_plan_s1": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99",
+      "devils_plan_dead_again": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C:%20%EB%8D%B0%EB%93%9C%20%EC%96%B4%EA%B2%8C%EC%9D%B8/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99",
+      "bloody_game_s1": "https://en.namu.wiki/w/%ED%94%BC%EC%9D%98%20%EA%B2%8C%EC%9E%84(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    }
+  },
+  "1v1_elimination": [
+    {
+      "name": "Black and White",
+      "source_show": "The Genius S2/S4",
+      "core_mechanic": "Hidden tile bidding (0-8); opponent only sees tile color (even/odd), highest value wins round",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Black and White 2",
+      "source_show": "The Genius S3",
+      "core_mechanic": "99-point allocation across 9 hidden rounds; color-coded point brackets reveal rough magnitude",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Betting Black and White",
+      "source_show": "The Genius S3/S4",
+      "core_mechanic": "Combines Black and White tile colors with chip betting rounds",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Indian Poker",
+      "source_show": "The Genius S1/S4",
+      "core_mechanic": "Asymmetric information poker; see opponent's 1-10 card, blind to own card, 10-chip penalty for folding a 10",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Indian_poker"
+    },
+    {
+      "name": "Indian Hold'em",
+      "source_show": "The Genius S2",
+      "core_mechanic": "Indian Poker with two shared community cards for pair/straight hand rankings",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Double-Sided Poker",
+      "source_show": "The Genius S3/S4",
+      "core_mechanic": "Cards have values on both sides; players bet on High, Low, or Both using visible front/back info",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Betting Rock Paper Scissors",
+      "source_show": "The Genius S3/S4",
+      "core_mechanic": "RPS with chip wagering against a known/tracked pool of opponent hand distributions",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Twelve Chess (Animal Chess)",
+      "source_show": "The Genius S3/S4",
+      "core_mechanic": "3x4 grid Shogi variant; 4 directional pieces per side, captured pieces can be dropped back onto board",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Monorail",
+      "source_show": "The Genius S3/S4",
+      "core_mechanic": "Turn-based placement of 1-3 track tiles to complete a single closed loop or declare impossible state",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Quattro",
+      "source_show": "The Genius S2/S4",
+      "core_mechanic": "Card-matching/collection game based on 4 distinct attributes (colors/numbers)",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Find a Set (Gyul! Hap!)",
+      "source_show": "The Genius S1/S2/S4",
+      "core_mechanic": "Pattern recognition on 3x3 board of shapes/colors/backgrounds; find valid 3-card sets or declare none left",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Same Picture Hunt / Same Number Hunt",
+      "source_show": "The Genius S1-S4",
+      "core_mechanic": "4x4 grid memory matching; Same Number Hunt adds arithmetic target equations",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Memory Maze",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Navigate a hidden-wall grid maze step-by-step from memory; hitting a wall resets position",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Laser Chess",
+      "source_show": "The Genius S2",
+      "core_mechanic": "Turn-based mirror piece rotation/movement to bounce a laser beam onto opponent's king",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Mystery Sign",
+      "source_show": "The Genius S4",
+      "core_mechanic": "Input two numbers to observe dealer's output; deduce the hidden mathematical formula",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Number Chess",
+      "source_show": "The Genius S4",
+      "core_mechanic": "Grid-based hidden-number piece capture and movement deduction",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Sun, Moon, and Star",
+      "source_show": "The Genius S2",
+      "core_mechanic": "3-symbol bluffing and chip-betting duel with limited card pools",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Strategy Yutnori",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Traditional Yutnori board race with tactical piece blocking and helper-player betting",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Nine Men's Morris (Final Match)",
+      "source_show": "The Devil's Plan S1",
+      "core_mechanic": "Classic mill-building alignment and piece-removal strategy board game",
+      "ruleset_url": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    },
+    {
+      "name": "Hexagon (Final Match)",
+      "source_show": "The Devil's Plan S1",
+      "core_mechanic": "Memory-based arithmetic equation building on a hexagonal board",
+      "ruleset_url": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    }
+  ],
+  "small_multiplayer_elimination_3_to_6": [
+    {
+      "name": "Minus Auction / Minus Auction 2",
+      "source_show": "The Genius S2/S4",
+      "core_mechanic": "Pass-or-take negative-point cubes by paying chips; consecutive numbers only score the lowest value (based on No Thanks!)",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Chain Auction",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Sequential auction for number/operator tiles to build the highest-scoring equation",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Expression Auction",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Blind/open auction for math tiles to hit target numbers",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "5:5 Game",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Vote on binary prompts; points awarded only if the group splits evenly or hits specific ratios",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Seed Poker",
+      "source_show": "The Genius S4",
+      "core_mechanic": "Poker variant where players secretly choose their own card value from a limited hand before betting",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Coop Hold'em",
+      "source_show": "The Genius S4",
+      "core_mechanic": "Texas Hold'em variant played with guest partners and shared chip pools",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "How Much?",
+      "source_show": "The Genius S4",
+      "core_mechanic": "Blind price-setting and negotiation to stay under a hidden collective threshold",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Doubt Yutnori",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Yutnori where players declare their roll result in secret; opponents can call 'Doubt' to penalize bluffs",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Equation Hi-Lo",
+      "source_show": "The Devil's Plan S1",
+      "core_mechanic": "Poker-style betting where players build math equations targeting 1 or 20 using hidden and community cards",
+      "ruleset_url": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    },
+    {
+      "name": "Formula Game / Strategy Formula Game",
+      "source_show": "Bloody Game S1",
+      "core_mechanic": "Resource-drafting arithmetic competition where players trade or block operators",
+      "ruleset_url": "https://en.namu.wiki/w/%ED%94%BC%EC%9D%98%20%EA%B2%8C%EC%9E%84(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    }
+  ],
+  "many_multiplayer_elimination_7_plus": [
+    {
+      "name": "Food Chain Game",
+      "source_show": "The Genius S2",
+      "core_mechanic": "13 asymmetric animal roles moving across 4 habitats; hidden predator/prey hierarchy and unique win conditions",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Food_chain_game"
+    },
+    {
+      "name": "Zombie Game",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Social deduction/touch-infection game with hidden patient-zeroes and limited cures",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "1, 2, 3 Game",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Each player has 3x '1', 3x '2', 3x '3' cards; free-form 1v1 duels across the room to accumulate wins",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Abundance and Famine",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Resource-split prisoner's dilemma; players choose between high-yield/low-capacity and low-yield/high-capacity fields",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Scamming Horse Race",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Asymmetric insider-information betting; each player gets 1 secret clue about which horses will win/lose",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Open, Pass",
+      "source_show": "The Genius S1",
+      "core_mechanic": "Deck-ordering and card-reveal race where players manipulate the sequence of face-up/face-down cards",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Fruit Store",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Price-undercutting market simulation; lowest-priced seller of each fruit captures all demand",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Jury Game",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Hidden-role social deduction (Citizens vs. Criminals) voting on guilt/innocence across rounds",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Middle Race",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Board race with asymmetric character abilities where finishing in the exact middle wins",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Swords and Shields",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Team-based hidden-weapon assignment and elimination duel",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Miner Game",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Blind bag-drawing push-your-luck resource collection with bomb penalties",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Stormy Stock Market",
+      "source_show": "The Genius S3",
+      "core_mechanic": "Timed stock trading with staggered insider news bulletins",
+      "ruleset_url": "https://the-geniusrules-of-the-game.fandom.com/wiki/Games"
+    },
+    {
+      "name": "Virus Game",
+      "source_show": "The Devil's Plan S1",
+      "core_mechanic": "Asymmetric social deduction (Terrorists, Fanatic, Citizens, Researcher) with infection spread",
+      "ruleset_url": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    },
+    {
+      "name": "Rules Race",
+      "source_show": "The Devil's Plan S1",
+      "core_mechanic": "Board race where players draft and combine custom 'Personal Rules' and 'Group Rules' tiles",
+      "ruleset_url": "https://en.namu.wiki/w/%EB%8D%B0%EB%B8%94%EC%8A%A4%20%ED%94%8C%EB%9E%9C(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    },
+    {
+      "name": "Distribution Game",
+      "source_show": "Bloody Game S1",
+      "core_mechanic": "Hidden King & Queen assign turn order for prize-money/immunity distribution; others deduce and vote them out",
+      "ruleset_url": "https://en.namu.wiki/w/%ED%94%BC%EC%9D%98%20%EA%B2%8C%EC%9E%84(%EC%8B%9C%EC%A6%8C%201)/%EA%B2%8C%EC%9E%84%20%EA%B7%9C%EC%B9%99"
+    }
+  ]
+}

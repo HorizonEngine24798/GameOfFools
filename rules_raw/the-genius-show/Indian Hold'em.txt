@@ -1,0 +1,66 @@
+﻿[[File:IndianHoldemTitle.png|600px]]
+
+'''Indian Hold'em''' is a Death Match used in [[The Genius: Black Garnet]]. It is a more complex version of the Season 1 Death Match [[Indian Poker]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:IndianHoldemRules1.png|450px]]
+
+*Indian Hold'em is played similarly to [[Indian Poker]]. However, Indian Hold'em has two community cards that can change the value of a hand. The hands are as follows:
+[[File:IndianHoldemRules2.png|450px]]
+*'''Pair''': Your card and one of the community cards are the same. This beats anything that doesn't form a special hand.
+[[File:IndianHoldemRules3.png|450px]]
+*'''Straight''': Your card and two of the community cards form three consecutive numbers. A straight beats a pair.
+[[File:IndianHoldemRules4.png|450px]]
+*'''Three of a kind''': Your card is the same as both community cards. A three of a kind beats a straight or a pair.
+
+
+*Indian Hold'em is played with 4 sets of 1-10 cards, for a total of 40 cards. The dealer will shuffle the cards and place a card face down in front of both players. The players will hold their card over their forehead, so only the opponent will know what card the they have.
+*After placing the cards on their forehead, players will post an ante of 1 chip. The starting player begins the betting. The players will use the cards on their opponent's forehead as a hint to make a bet. There is no chip limit for a bet.
+**The chips used in Indian Hold'em must be purchased by the players using garnets. 1 garnet can be traded for 5 chips. When the game ends, the chips will be traded back for garnets.<br><br><br><br>
+
+*There are three choices in betting:
+**First, bet the same amount as the opponent. This ends betting and both players' cards are revealed.
+**Second, bet more than the opponent's bet. In this case, betting continues without the cards being revealed.
+**Third, fold. When a player folds, the opponent wins the round. <u>However,</u> if the player that folds had a '''straight''' or '''three of a kind''', they must give 10 chips to their opponent as a penalty.
+
+*If both players have the same card, the chips betted during that round will carry over to the next round.
+*The game ends when one of the players loses all their chips.
+
+==Rule Changes==
+*In Season 2 Episode 10, each garnet could only be traded for 2 chips.
+*In the Season 2 finals, each player starts the game with 20 chips (this can be increased with items). Additionally, if a player folds with a '''pair''', they must give 5 chips to their opponent as a penalty.
+
+
+==Final Match Items==
+Inidan Hold'em was used as a final match in [[The Genius: Rule Breaker]]. The following items were available for this game:
+*'''Card Changer:''' This item will allow a player to draw new shared cards from the deck. This item must be used before betting.
+*'''Add 5 Chips:''' This item will give the player an additional 5 chips and must be used before the game. There were two Add 5 Chips items.
+
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Indian Hold'em
+|season=[[The Genius: Rule Breaker]]
+|episode_num=7/12
+}}
+
+{{DeathMatch
+|title1=Indian Hold'em
+|season=[[The Genius: Rule Breaker]]
+|episode_num=10/12
+}}
+
+{{DeathMatch
+|title1=Indian Hold'em
+|season=[[The Genius: Rule Breaker]]
+|episode_num=12/12
+}}
+<mainpage-endcolumn />
+
+[[Category:Death Match]]
+[[Category:Final Match]]
+[[Category:The Genius: Rule Breaker]]

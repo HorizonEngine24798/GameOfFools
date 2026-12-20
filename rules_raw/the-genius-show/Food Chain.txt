@@ -1,0 +1,187 @@
+﻿{{MainMatch
+|title1=Food Chain
+|image1=[[File:FoodChainTitle.png|200px]]
+|caption1=The reveal of the title of the Main Match.
+|season=[[The Genius: Rule Breaker]]
+|episode_num=1/12
+|num_of_players=13
+}}
+
+'''Food Chain''' is a Main Match game that appeared in the first episode of [[The Genius: Rule Breaker]].
+
+==Rules and Layout==
+[[File:FoodChainDiagram1.png|600px]]
+*The predator prey interaction of 13 animals is shown in a food chain pyramid. Higher level animals can attack a lower level animal and feed on them. Players will become one of these animals by drawing lots.
+*If a player reaches his or her animal's specific win condition, he or she wins the game. Win conditions are different for each animal; for example, surviving until the end could be a win condition, or helping another animal survive could be a win condition.
+*Before the game begins, players may each choose one player and "peek" at what animal that player is.
+<br><br><br><br>
+[[File:FoodChainDiagram2.png|600px]]<br>[[File:FoodChainDiagram3.png|600px]]
+*The game consists of 4 rounds. When a round begins, players choose to move to one of river, sky, field or forest. However, each animal has a "main" habitat; if the animal spends a round outside its main habitat, it must return to its main habitat in the next round.
+*After moving, you may attack any animals in the same area:
+**If the target is a lower level animal, the attack is successful and the target is eaten.
+**If the target is a same or higher level animal, nothing will happen.
+**If the target is the snake, the attacker gets eaten.
+<br><br><br><br>
+[[File:FoodChainDiagram4.png|600px]]
+*Attacks are carried out by placing attack stickers on targets. Attacks are only known to players in the same area; while the attack and the victim will be publicized to all 12 players, the attacker is known exclusively to only the players located in the same area.
+*After round 4 ends, everyone will be split up into players who met their win conditions and players who didn't. The winners will all receive a token of life and choose one of the losers to become the elimination candidate. The elimination candidate will choose another loser for the death match to decide who will be eliminated.
+<br><br><br><br>
+==Animal Reference==
+<br>
+'''Notes:''' 
+*Crocodile Bird = Egyptian Plover
+*Mouse = Rat
+<br><br>
+===Quick Reference===
+<br>
+[[File:FoodChainGuide2.png|800px]]<br><br>[[File:FoodChainGuide.png|800px]]<br>
+<br>
+===Reference Guide===
+<br><br>
+====Lion====
+[[File:FoodChainLion.png|800px]]<br>
+*'''Habitat:''' Field
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Starve for 1 round (which results in dying).
+*'''Special Condition:''' N/A
+
+====Crocodile====
+[[File:FoodChainCroc.png|800px]]<br>
+*'''Habitat:''' River
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Starve for 2 rounds (which results in dying).
+*'''Special Condition:''' N/A
+
+====Eagle====
+[[File:FoodChainEagle.png|800px]]<br>
+*'''Habitat:''' Sky
+*'''Unable To Go To:''' N/A
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Starve for 2 rounds (which results in dying).
+*'''Special Condition:''' N/A
+
+====Hyena====
+[[File:FoodChainHyena.png|800px]]<br>
+*'''Habitat:''' Field
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Lion dies.
+*'''Lose Condition:''' Lion survives all 4 rounds [and therefore wins].
+*'''Special Condition:''' Dies when starved for 3 rounds.
+
+====Snake====
+[[File:FoodChainSnake.png|800px]]<br>
+*'''Habitat:'''  Forest
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Over 9 players are dead at the end.
+*'''Lose Condition:'''Didn't satisfy win condition.
+*'''Special Condition:''' Can't die. Any animals that attack the snake will die.
+
+====Chameleon====
+[[File:FoodChainCham.png|800px]]<br>
+*'''Habitat:''' Forest
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Die.
+*'''Special Condition:''' Disguise yourself when peeked at by another player.
+
+====Crow====
+[[File:FoodChainCrow.png|800px]]<br>
+*'''Habitat:''' Sky
+*'''Unable To Go To:''' N/A
+*'''Win Condition:''' Guess a winner correctly [guessing is done at the start of the game].
+*'''Lose Condition:''' Guess incorrectly.
+*'''Special Condition:''' Peek at 2 players instead of one.
+
+====Plover / Rat====
+[[File:FoodChainCBR.png|800px]]<br>
+'''Plover:'''<br>
+*'''Habitat:''' River
+*'''Unable To Go To:''' N/A
+*'''Win Condition:''' Crocodile survivies all 4 rounds [and therefore wins].
+*'''Lose Condition:''' Crocodile dies.
+*'''Special Condition:''' Peek at 2 players instead of one.
+
+'''Rat:'''<br>
+*'''Habitat:''' Forest
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Lion survives all 4 rounds [and therefore wins].
+*'''Lose Condition:''' Lion dies.
+*'''Special Condition:''' Peek at 2 players instead of one.
+
+====Deer / Mallard / Otter / Rabbit====
+[[File:FoodChainDOMR.png|800px]]<br>
+'''Deer:'''<br>
+*'''Habitat:''' Field
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Die.
+*'''Special Condition:''' Out of the remaining survivors from the Deer/Mallard/Otter/Rabbit quadruple, if all the remaining survivors are in the same area, they cannot be eaten [and therefore cannot die].
+
+'''Mallard:'''<br>
+*'''Habitat:''' Sky
+*'''Unable To Go To:''' N/A
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Die.
+*'''Special Condition:''' Out of the remaining survivors from the Deer/Mallard/Otter/Rabbit quadruple, if all the remaining survivors are in the same area, they cannot be eaten [and therefore cannot die].
+
+'''Otter:'''<br>
+*'''Habitat:''' River
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Die.
+*'''Special Condition:''' Out of the remaining survivors from the Deer/Mallard/Otter/Rabbit quadruple, if all the remaining survivors are in the same area, they cannot be eaten [and therefore cannot die].
+
+'''Rabbit:'''<br>
+*'''Habitat:''' Forest
+*'''Unable To Go To:''' Sky
+*'''Win Condition:''' Survive all 4 rounds.
+*'''Lose Condition:''' Die.
+*'''Special Condition:''' Out of the remaining survivors from the Deer/Mallard/Otter/Rabbit quadruple, if all the remaining survivors are in the same area, they cannot be eaten [and therefore cannot die].
+<br>
+==Tips and Tricks==
+
+
+==Reward==
+
+The Main Match winner(s) will get one garnet.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<br><br><br><br><br><br><br><br><br><br><br><br>
+----
+'''WARNING:''' The rest of the page below contains spoilers on the events of the entire episode. Read at your own discretion.
+----
+<br><br><br><br><br><br><br><br><br><br><br><br>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+==Strategies==
+[[Category:The Genius: Rule Breaker]]
+[[Category:Main Match]]

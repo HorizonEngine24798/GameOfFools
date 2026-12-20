@@ -1,0 +1,221 @@
+﻿ {{Match
+           |title1=Food Chain
+           |image1=Example
+           |caption1=Example
+           |type_of_match=Main Match
+           |played_in=S2E1
+           |winning_condition=Meeting animal's winning condition
+           |losing_condition=Meeting animal's losing condition
+           |won_by=Hong Jinho, Lee Sangmin, Yoo Junghyun, Eun Jiwon and Lee Dahye
+           |lost_by=Kim Jaekyung, Lee Doohee, Lee Eunkyul, Lim Yohwan, Lim Yoonsun, Nam Hweejong, Noh Hongchul and Jo Yooyoung
+           |other_match_in_the_episode=Quattro (Death Match)
+           }}
+'''Food Chain''' is a Main Match played in the first episode of the second season (Rule Breaker). Its spin-off - '''[[Layoffs Game]]''' - was played in the ninth episode of the second season.
+==Rules==
+The predator-prey interaction of 13 animals is shown in the Food Chain. Higher-level animals can attack lower-level animals and feed on them.
+
+Each player will become one of these animals by drawing lots, and if they meet that animal's winning condition, they will become the winner of the game.
+
+The winning conditions are different of each animal. For example, surviving until the end could be a win condition. There are also animals that win if another animal survives. Before the game begins, contestants can choose one player to peek on what animal that player is.
+
+The game consists of 4 rounds. When a round begins, players choose to move to one of the river, sky, field or forest. However, each animal has a main habitat, and if they spend a round outside their main habitat, they must return there in the next round.
+
+After moving, you may attack animals in the same area. If the target is a lower level animal, the attack is successful, and the target is eaten. However, if the target is on the same level, nothing will happen. Attacks are carried out by placing attack stickers on targets. Attacks are only known to the players in the same area.
+
+After round 4 ends, everyone will be split up into players who met their winning conditions, and those who didn't. The winners will all receive a Token of Life and choose one of the losers to become an Elimination Candidate. The Elimination Candidate will choose another loser to play in Death Match.
+==Animals==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="row"|Animal
+! scope="col"|Lion
+! scope="col"|Crocodile
+! scope="col"|Eagle
+! scope="col"|Hyena
+! scope="col"|Chameleon
+! scope="col"|Otter
+! scope="col"|Deer
+|-
+! scope="row"|Main Habitat
+|Field
+|River
+|Sky
+|Field
+|Forest
+|River
+|Field
+|-
+! scope="row"|Can't go to
+|Sky
+|Sky
+| -
+|Sky
+|Sky
+|Sky
+|Sky
+|-
+! scope="row"|Win
+|Survive
+|Survive
+|Survive
+|Lion dies
+|Survive
+|Survive
+|Survive
+|-
+! scope="row"|Lose
+|Starve for 1 round
+|Starve for 2 rounds
+|Starve for 2 rounds
+|Lion survives
+|Die
+|Die
+|Die
+|-
+! scope="row"|Special
+| -
+| -
+| -
+|Dies when starves for 3 rounds
+|Disguise yourself when peeked at by another player
+| colspan="2" rowspan="1"|If all the survivors out of otter, deer, mallar and rabbit are in the same area, they cannot die.
+|}
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="row"|Animal
+! scope="col"|Mallard
+! scope="col"|Rabbit
+! scope="col"|Egyptian Plover (Crocodile Bird)
+! scope="col"|Rat
+! scope="col"|Crow
+! scope="col"|Snake
+|-
+! scope="row"|Main Habitat
+|Sky
+|Forest
+|River
+|Forest
+|Sky
+|Forest
+|-
+! scope="row"|Can't go to
+| -
+|Sky
+| -
+|Sky
+| -
+|Sky
+|-
+! scope="row"|Win
+|Survive
+|Survive
+|Crocodile wins
+|Lion wins
+|Guess a winner correctly (guessing done at the start)
+|9 or more players are dead in the end
+|-
+! scope="row"|Lose
+|Die
+|Die
+|Crocodile loses
+|Lion loses
+|Incorrect guess
+|Didn't satisfy winning condition
+|-
+! scope="row"|Special
+| colspan="2" rowspan="1"|<span style="font-weight:normal;">If all the survivors out of otter, deer, mallar and rabbit are in the same area, they cannot die.</span>
+|Peek at 2 players
+|Peek at 2 players
+|Peek at 2 players
+|Can't die. Any animals that attack the snake will die.
+|}
+==Food Chain==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px; margin: 0px auto; height: 500px;"
+| colspan="9" style="text-align:center;height:15px;"|Lion
+|-
+| colspan="9" style="text-align:center;height:15px;"|Crocodile
+|-
+| colspan="9" style="text-align:center;height:15px;"|Eagle
+|-
+| colspan="9" style="text-align:center;height:20px;"|Hyena
+|-
+| style="text-align:center;height:35px;"|Chameleon
+| style="text-align:center;"|Otter
+| style="text-align:center;"|Deer
+| style="text-align:center;"|Mallard
+| style="text-align:center;height:100px;"|Rabbit
+| style="text-align:center;"|Egyptian Plover
+| style="text-align:center;"|Rat
+| style="text-align:center;"|Crow
+| style="text-align:center;"|Snake
+|}
+==Results==
+===Winners===
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="col"|Player
+! scope="col"|Animal
+! scope="col"|Animal's winning condition
+|-
+|Hong Jinho
+|Hyena
+|Lion died
+|-
+|Lee Sangmin
+|Snake
+|More than 9 animals died
+|-
+|Yoo Junghyun
+|Crow
+|Guessed a winner correctly (guessed: eagle)
+|-
+|Lee Dahye
+|Eagle
+|Survived
+|-
+|Eun Jiwon
+|Rabbit
+|Survived
+|}
+===Losers===
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="col"|Player
+! scope="col"|Animal
+! scope="col"|Animal's losing condition
+|-
+|Nam Hweejong
+|Lion
+|Died
+|-
+|Noh Hongchul
+|Chameleon
+|Died
+|-
+|Lim Yoonsun
+|Rat
+|Lion died
+|-
+|Lee Doohee
+|Otter
+|Died
+|-
+|Lee Eunkyul
+|Mallard
+|Died
+|-
+|Lim Yohwan
+|Deer
+|Died
+|-
+|Kim Jaekyung
+|Egyptian Plover
+|Crocodile died
+|-
+|Jo Yooyoung
+|Crocodile
+|Died
+|}
+==Outcome of the Game==
+Winners chose Nam Hweejong as an Elimination Candidate.
+
+Nam Hweejong chose Lim Yoonsun as an opponent for Death Match - Quattro.

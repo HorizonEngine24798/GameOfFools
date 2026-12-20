@@ -1,0 +1,27 @@
+﻿'''Truth Detector''' was the second game played in the finals of [[The Genius: Rule Breaker]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+*Players must each create a four-digit password of their choice, then take turns asking their opponent questions to figure out their code.
+
+*Each time a question is asked, the answerer must respond with a lie. If the answerer gives a truthful, irrelevant, impossible, or evasive answer, they will be punished by having to reveal a digit that is not contained within their password.
+
+*When a player thinks they know the opponent's code they may guess it instead of asking a question. The first player to correctly guess the opponent's code wins.
+
+The three extra items for this game are the power to ask the first question, the power to avoid a penalty once, and the power to ask two questions within one turn at a point of one's choice
+
+==Final Match Items==
+The following items were available for this game:
+*'''First Question:''' The player with this item will ask the first question.
+*'''No Penalty:''' This item allows the player to avoid their first penalty.
+*'''Double:''' This item allows the player to ask two questions in a round, or ask a question and guess in the same round.
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />{{DeathMatch
+|title1=Truth Detector
+|season=[[The Genius: Rule Breaker]]
+|episode_num=12/12
+|mm_loser(s)=|appointed_opponent=|eliminated=}}<mainpage-endcolumn />
+
+[[Category:Final Match]]
+[[Category:The Genius: Rule Breaker]]

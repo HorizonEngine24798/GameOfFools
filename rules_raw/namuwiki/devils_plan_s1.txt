@@ -1,0 +1,240 @@
+RecentChanges
+Devils Plan (Season 1)/Game Rules
+Last Modified: 2026-12-08 19:57:11
+Category
+Devil's Plan
+Snippet:Devil's Plan.css
+Parent article:
+Snippet:Devil's Plan.css
+|
+▢ Season 1✓ Season 1▢ Season 2✓ Season 2▢ Season 3✓ Season 3▢ Related Documents✓ Related documents
+|
+|
+participating players
+|
+Kwak Junbin
+orbit
+Guillaume
+Dongjae Kim
+Kyunglim Park
+Seo Dong-ju
+Seo Yu-min
+Seungkwan
+Siwon Lee
+Hyesung Lee
+Cho Yeon -woo
+Seokjin Ha
+|
+episode
+|
+Day 1
+Day 2
+Day 3
+Day 4
+Day 5
+Day 6
+Day 7
+|
+broadcast information
+|
+Prior to public information , participation player , episode list , game rules , progress results , evaluation and response
+|
+|
+participating players
+|
+Jiyoung Kang
+Kyuhyun
+Kim Ha -rin
+Park Sang -yeon
+Seven High
+Son Eun -yu
+Yoon Sohee
+Lee Se-dol
+Lee, Seung - Hyun
+Justin Min
+Jeong Hyungyu
+Hyunjun Choi
+Chu
+Tino
+|
+episode
+|
+Day 1
+Day 2
+Day 3
+Day 4
+Day 5
+Day 6
+Day 7
+|
+broadcast information
+|
+Prior to public information , participation player , episode list , game rules , progress results , evaluation and response
+|
+|
+participating players
+|
+Dongjae Kim
+Nucksal
+west exit
+Stella Jang
+prodigy
+Hyunmin Oh
+glass
+Ido
+Dongmin Jang
+Jaejae
+Jeong Won-young
+Jeong Hyungyu
+John Park
+Seokjin Ha
+Kyungryeol Hyun
+Hong Jin-ho
+|
+episode
+|
+Day 1
+Day 2
+Day 3
+Day 4
+Day 5
+Day 6
+Day 7
+???
+place of exile
+|
+broadcast information
+|
+Pre-release Information · Participating Players · Episode List · Game Rules · Progress Results · Reviews & Reactions · Trivia · Speculation & Teasers · Production Team · Devil's Plan B
+|
+related document
+|
+Netflix · TEO · Jung Jong-yeon · Space Cowboy · Wall Baduk
+tour frame
+1. outline2. game rules
+2.1. More Information and Strategies
+3. studio
+3.1. game building3.2. Living building3.3. prison3.4. secret
+1. outline
+Documents summarizing the game rules and information of Devils Plan (Season 1) .
+2. game rules
+Devil's Plan is a special game played over 6 nights and 7 days with a total of 12 participating players. The two players with the most pieces advance to the final round , and the player who wins the final round becomes the ultimate winner.
+Piece : Devil's Plan's game currency. The shape is a golden rectangular chip with a groove in the center. Each player is provided with one by default. Pieces may be acquired or deducted depending on the results of each game. Pieces can be used to purchase something that gives the game an advantage, or can be used to negotiate or trade with each other. A player who loses all of his pieces during the game is immediately eliminated . However, the transfer of pieces is only possible during living hours in the living building .
+|
+Main Match : A competitive game played during the day, in which all surviving players participate and pieces are won or lost depending on the outcome of the game. At the end of the main match, the two players with the fewest pieces are imprisoned. If there are three or more players with the fewest pieces, the player with the most pieces nominates the person to be imprisoned. Alternatively, the person with the lowest number of pieces is one person, and if there are two or more people in second place, the person in lowest place is guaranteed to go to jail, and one of the people in second place is designated and sent.
+Prison : Players who are imprisoned cannot participate in prize matches that evening, and cannot leave prison until the main match begins the next day.
+Prize Match : A cooperative game played in the evening in which all participating players must succeed in a common mission. The final prize money can be determined through a prize match. There will be a total of 6 prize matches. When the game starts, the final prize money is 0 won, and the maximum prize money limit is 500 million won.
+Players are allowed to make any plans or strategies, including betrayal and lies. However, violence and theft are not permitted.
+Bringing in or using any unauthorized external electronic devices is prohibited while the game is in progress.
+The winner is prohibited from transferring the prize money to another participant or doing anything similar after filming. In the same context, actions that can influence the game in exchange for rewards other than broadcast are also prohibited.[1]
+2.1. More Information and Strategies
+The ban on transactions outside of the game, such as distribution of prize money, has been maintained since the days of The Genius.
+There is no explanation as to which side receives the benefit when the number of pieces among the finalists is tied at the time of lights-out on day 6. However, referring to precedents such as the Garnet Match in The Genius, it seems likely that the benefit will be given to the 'player who secured more pieces in the previous game,' or that the rules will be adjusted appropriately to prevent ties (i.e., to ensure the total number of pieces is an odd number).
+Due to the rules that "you are eliminated if you have 0 pieces" and "pieces can be exchanged and transferred during free time in the living quarters," there is a possibility of being "eliminated by transferring pieces until they reach 0." However, given the nature of the program, such a situation did not occur. Additionally, there were instances where contestants briefly entrusted pieces to another player during the main match to analyze them ; seeing that these situations were not treated as definitive transfers, it appears the organizers are making judgments with a certain degree of flexibility.
+The shapes of the pieces are basically similar, but if you look closely, there are three types with different shapes of grooves and drawn lines. The types of pieces provided as standard at the start of day 1 are the same. A different type of piece can be found in the opening titles as well.
+One cast puzzle is provided to players incarcerated in prison . If you submit a successfully solved puzzle to the dealer when escaping from prison, one piece will be awarded to each player as a reward. The design of the puzzle changes every time.[2]
+If you open the outlet inside the prison, you will find a hidden locking device that looks like a small safe. The password for the lock can be found out using a special method .
+spoiler [ view ]
+After assembling the three types of pieces mentioned above into a regular octahedron, if you look closely at the grooves where the lines of the piece pattern break, hidden letters become visible; combining these letters forms the word 'NEXT YEAR'. In other words, 2024, the year following 2023—the filming year of *Devil's Plan* —is the safe's password. The Secret of the Piece by a Viewer's Analysis
+Board games 'Nine Men's Morris ' and 'Three-Player Trio' are provided in the living quarters .
+spoiler [ view ]
+4-man 3-neck was used in the prize match on the 6th day , and Nine Man's Morris was used in the first round of the final on the 7th day .
+In a media interview , the program's executive producer, PD Jeong Jong-yeon , revealed that the set was designed so that the game building would convey a sense of intimidation from competition, while the living building, being the participants' living space, would provide a comfortable and reassuring contrast to the game building.
+3. studio
+3.1. game building
+|
+|
+central lobby
+|
+|
+|
+storage
+|
+security room
+|
+|
+|
+maintenance room
+|
+kitchen
+This is a space accessible only during the main match and prize match, where winners and eliminations occur.
+Players can't get out of the game until the end of the game, and the amount of pieces is not possible in that space.
+It is divided into a main hall that all participants can use freely, four separate spaces, and a dealer room that can be entered when necessary.
+3.2. Living building
+|
+|
+|
+1st floor lobby
+|
+2nd floor bedroom
+It is a separate space separate from the game building, where players receive lodging and food.
+It is composed of two floors, with the first floor consisting of a common area, kitchen, and two bedrooms, and the second floor consisting entirely of bedrooms.
+There are six bedrooms, with two people sharing each room, and roommates were assigned based on age. The two bedrooms on the first floor were used by the oldest men and women.
+Unlike the game building, the pieces can be transferred to other players in their lives.
+At 11 PM, all lights except the mood lights and stands in the lobby and each accommodation are turned off.[3]
+It is also a space to show viewers the thoughts of the contestants and various political situations that change between games.
+The bathroom was not revealed on the broadcast screen, but the entrance[4] There is a men's restroom on the right of the passage beyond, and a women's restroom on the left. Please note that conversations in non-recorded spaces are prohibited, so only one person can use the service at a time.
+3.3. prison
+|
+|
+prison interior
+The road to the prison is located behind the iron gate with the 'QUIET 07 ROOM' sign located in the game building. After the main match ends, the player with the most pieces nominates the player to be admitted to the prison, and he or she is immediately admitted to the prison under the guidance of the dealer.
+Regardless of gender, it consists of a room for two people, and players sent to prison remain in that space without changing clothes until the main match the next day.
+Bread for dinner on the day of imprisonment[5] Milk and tangerines are provided , and porridge is served for breakfast the next day.
+There is a separate portable toilet, but there is no sink, so you wash your face with a set amount of water.
+Inmates are given the opportunity to find and solve the cast puzzles hidden in the prison. Puzzles are used for one person's daily puzzle, and one player with a puzzle is given a compensation for one piece until the end of the imprisonment.[6]
+Prison prison is only until the 5th day (morning morning), and the 6th and 7th day do not have prison.
+3.4. secret
+All or part of this paragraph contains spoilers.
+There is a secret safe hidden in the prison. If you open the outlet on the wall of the prison, a safe password input box will appear. The safe's password is 2024, which corresponds to the word that appears when combining the pieces (NEXT YEAR). When you open the safe, a secret passage opens, and when you pass through the passage, you can go to the front of the secret room .
+One prison inmate per day can submit all of his or her pieces and challenge the secret room. If you win the Secret Room game, your existing pieces will be returned and you will receive 10 additional pieces as compensation. If you lose, you will lose all of your pieces and be eliminated.
+In this room you will have the opportunity to change your destiny with just one game.
+If God's grace comes and brings you a miraculous victory, your fate hanging on the edge of a cliff will be resurrected with the most brilliant glory.
+But if you lose this game, your journey here will be the last and your name will disappear.
+Only one person is allowed to visit this room per day.
+If you are ready to face death, knock on the door.
+-We written at the entrance of a secret room
+|
+Hidden Stage
+blind recess
+Blind Gomoku
+|
+RULE
+|
+Blind Concave is a concave that uses Go -dols that cannot distinguish the original color of each horse .
+Baduk is unified with different colors except the bottom ( red , orange , yellow , green , blue , purple , pink , etc.), and the NPC is initiated with a stone of the same color as the challenger placed.
+The player goes first (black stone), and the NPC goes second (white stone).
+It is a short -term game, and the concave is a free Gomoku rules. ( 33 or 44 can't be made, even if you put more than six necks , etc.).)
+If the player uses tricks or fouls, he will defeat immediately.
+The NPC is initiated with the same color as a Go stone used by the previous player. NPC is only a device for the game progress, followed by the initiation of the concave AI.
+More Information and Strategies
+In standard blind Gomoku , the two players use the same color for their pieces or block their vision to memorize them in their heads. Devil's Plan distinguishes itself by using 'Go stones of various colors' for visibility during broadcast production or to serve as a memorization strategy for the players.
+Marking or cheating if you look at NPC's behavior in a deception or foul or the action of NPC in real games.[7] Strategy is impossible. It is possible to help to remember by arranging the color of the initiative (sipping turn) or the color of the outer number by taking care of the different colors of the Go -dol.
+According to an interview with the production team, the Omok AI was set to the easiest difficulty (50% win rate).
+Theoretically, since the challenge can be attempted starting from Day 1, it is possible to secure up to 50 pieces. However, there are three types of pieces (clues) required to unlock the secrets of the pieces, and since these must be secured in at least the Day 1 Main Match and Prize Match, it is impossible for a prisoner on Day 1 to do so unless they are lucky enough to guess correctly. The most realistic and shortest path to tackling the Secret Room is to secure three types of pieces on Day 1, search for them to verify the password, and then deliver the password to a prisoner on Day 2.
+game progress result
+For playmore detailsDevil's Plan (Season 1)/Day 5 documentofsecret room partPlease note.
+For playmore detailsDevil's Plan (Season 1)/Day 6 documentofsecret room partPlease note.
+[1] Source - "(...) Our contestant contracts prohibit the act of dividing prize money. This is an important contractual clause in foreign survival shows as well. This is because the very act of saying, 'I'll share the prize money with you later,' is strictly forbidden."[2] Note . The highest level of difficulty is Grandmaster (★★★★★★). Day 1: Enigma, Day 2: Hourglass, Day 3: Vortax, Day 4: Chain, Day 5: Trinity.[3] In the case of the lodging stand, the player can turn it off directly when necessary.[4] The door through which players enter on day 1 and exit when they are eliminated.[5] Grain bread with sunflower seeds is provided. Participants said it was dry and tasteless.[6] This puzzle allows you to transfer pieces to an opponent by transferring them before being released from prison.[7] Make fingernail marks on the back of your hand, deliberately deviate from the lines of the board to confirm your actions (as seen by NPCs aligning them during the game), place a baduk stone outside the board to remember it, or scream so that players outside the prison can hear it. Communicate, etc.
+This document is available under CC BY-NC-SA 2.0 KR. (except for some documents and illustrations where licenses are specified)
+The copyright of the contributed document belongs to each contributor, and each contributor owns the copyright of the part they contribute.
+RecentChanges
+Gimcheon Korea Expressway Corporation Hi-Pass / 2026-27 Season / Round 354s ago
+carbot guardian58s ago
+ZFN 051m ago
+Dagon/mass media1m ago
+9th National Simultaneous Local Election/Basic Assembly Member/Seoul Metropolitan City1m ago
+Dune: Part 3 / Plot and Exploration1m ago
+Grand Theft Auto VI / Mission List / Story Missions1m ago
+Han Hyuk (comedian)1m ago
+Jeongsung1m ago
+Yokomizo Jugo1m ago
+namu.wiki
+Contáctenos
+Términos de uso
+Operado por umanle S.R.L.
+Hecho con ❤️ en Asunción, República del Paraguay
+Su zona horaria es Asia/Dubai
+Impulsado por the seed engine
+한국어
+This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply. This site is protected by hCaptcha and its Privacy Policy and Terms of Service apply.

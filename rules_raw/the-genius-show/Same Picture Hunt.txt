@@ -1,0 +1,40 @@
+﻿[[File:SamePictureHuntTitle.png|600px]]
+
+'''Same Picture Hunt''' is a Death Match that appears in [[The Genius: Rules of the Game]], [[The Genius: Rule Breaker]], and [[The Genius: Grand Final]].  It was also one of the final matches in [[The Genius: Rules of the Game|The Genius: Rules of the Game]], but it ended up not being played.
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:SamePictureHuntRules.png|450px]]
+
+*There is a board with 16 different letters at the front, and 16 different pictures at the back.
+*The players each have a conveyor belt with 20 picture cards on it. The player with more garnets will start on the 10th space from the back, while the player with less garnets wil start on the 8th space from the back.
+*In order to move their piece forward, the player will need to find the picture in front of their piece on the board.
+*If the player correctly guesses which letter has their picture behind it, their piece will move forward one space. If not, the conveyor belt will move back one space.
+*The first player to reach the end of their conveyor belt wins. However, if a player's piece falls off the conveyor belt due to them giving too many incorrect answers, that player immediately loses.
+
+==Rule Changes==
+*In the Season 4 version of this game, both players now start on the 12th space from the back.
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Same Picture Hunt
+|season=[[The Genius: Rules of the Game]]
+|episode_num=11/12}}
+
+{{DeathMatch
+|title1=Same Picture Hunt
+|season=[[The Genius: Rule Breaker]]
+|episode_num=8/12}}
+
+{{DeathMatch
+|title1=Same Picture Hunt
+|season=[[The Genius: Grand Final]]
+|episode_num=7/12}}
+<mainpage-endcolumn />
+
+[[Category:Death Match]]
+[[Category:The Genius: Rules of the Game]]
+[[Category:The Genius: Rule Breaker]]
+[[Category:The Genius: Grand Final]]

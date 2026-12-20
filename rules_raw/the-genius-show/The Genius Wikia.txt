@@ -1,0 +1,25 @@
+﻿<mainpage-leftcolumn-start />
+'''The Genius''' is a South Korean reality game show that was broadcast on cable channel tvN. The first season began airing on April 26, 2013, and the show proved to be a hit for tvN. Subsequently, three other seasons were aired in 2014 and 2015.
+
+Each season consists of 12 episodes with 13 contestants. One player is eliminated in every episode, and the final player left standing is named the champion of the season.
+
+The Genius aired for four seasons. More details on each season can be found in these pages:
+*[[The Genius: Rules of the Game]]
+*[[The Genius: Rule Breaker]]
+*[[The Genius: Black Garnet]]
+*[[The Genius: Grand Final]]
+
+The various Main Matches and Death Matches used in the show can be found here:
+* [[:Category:Main Match|Main Matches]]
+* [[:Category:Death Match|Death Matches]]
+
+==Latest Activity==
+
+<activityfeed>
+</activityfeed>
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+[[File:The Genius S1 Opening Sequence|thumb|330x330px]]
+<mainpage-endcolumn />
+[[Category:Browse]]

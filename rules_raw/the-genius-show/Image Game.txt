@@ -1,0 +1,26 @@
+﻿'''Image Game''' is a Death Match used in the eighth episode of [[The Genius: Rules of the Game]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+* Thirty-six cards showing different images are dealt evenly among the six players. 
+
+* Taking turns (with cards re-dealt every two hands), the two competitors must each give one of their cards to the dealer and provide a one-word clue about it to the other players. 
+
+* Each player must then pick one of their own cards to match the clue and hand it to the dealer, before everybody except the cluegiver guesses which of the six cards provided was the cluegiver's. 
+
+* Competitors lose one garnet if their opponent guesses correctly or if they guess their opponent's card incorrectly, and lose two garnets if everybody guesses correctly or if everybody guesses incorrectly. The first player to lose all of their garnets is eliminated.
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Image Game
+|season=[[The Genius: Rules of the Game]]
+|episode_num=8/12
+}}
+
+
+<mainpage-endcolumn />
+[[Category:Death Match]]
+[[Category:The Genius: Rules of the Game]]

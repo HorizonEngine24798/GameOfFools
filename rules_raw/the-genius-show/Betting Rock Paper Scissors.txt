@@ -1,0 +1,67 @@
+﻿[[File:BettingRPSTitle.png|600px]]
+
+'''Betting Rock Paper Scissors''' is a game that appeared multiple times in [[The Genius: Black Garnet]] as a Death Match, and was also used as a Final Match. The game was also used as a Death Match in [[The Genius: Grand Final]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+[[File:BettingRPSRules1.png|450px]]
+*In Betting Rock, Paper, Scissors, players will choose to play or bet on the result of Rock, Paper, Scissors.
+*The game consists of a set number of rounds. The spectating players will choose rock, paper, or scissors before the game starts, are each randomly assigned to one of these rounds. Every round without a player will be played against a virtual player.
+[[File:BettingRPSRules2.png|450px]]
+*Players will start the game with 1 chip each. In each round, the starting player will either play Rock, Paper, Scissors, or bet on the result of the game. The following player will get the option that wasn’t chosen. The players will take turns being the starting player.
+*If a player choose to play, they will play Rock, Paper, Scissors against the spectator's choice for that round. Winning the game will reward the player with a set number of chips.
+*If a player chooses to bet, they must bet on the result before the cards are revealed. Players must bet at least 1 chip on whether their opponent will Win or Lose. If the player guesses the result correctly, they will get double the amount of chips they bet. If they guess incorrectly, their chips will be removed. If it’s a draw, they will get back the chips they bet.
+*The player with more chips at the end of the game will win.
+
+==Rule Changes==
+
+*In Season 3 episode 2, players played against 10 spectating players. 
+**In rounds 1-4, winning gave 1 chip; in rounds 5-8, winning gave 2 chips; and in rounds 9-10, winning gave 3 chips.
+*In Season 3 episode 6, players played agains 6 spectating players and 6 virtual players, whose card choices are predetermined and shown to both players. Rounds 2, 3, 6, 7, 10 and 11 were played against virtual players. 
+**In rounds 1-3, winning gave 1 chip; in rounds 4-6, winning gave 2 chips; in rounds 7-9, winning gave 3 chips; and in rounds 10-12, winning gave 4 chips.
+*In the Season 3 finals, players played against 11 spectating players and 3 virtual players (in rounds 2, 8 and 13). The sign choices for the spectating players were only shown to the player that they gave their item to. 
+**In rounds 1-3, winning gave 1 chip; in rounds 4-6, winning gave 2 chips; in rounds 7-9, winning gave 3 chips; in rounds 10-12, winning gave 4 chips; and in rounds 13-14, winning gave 5 chips. 
+*In Season 4 episode 3, players plaed agains 9 spectating players and 2 virtual players. Players were also allowed to bet on a draw. If they correctly bet on a draw, they will receive three times the number of chips they bet.
+**In rounds 1-3, winning gave 1 chip; in rounds 4-6, winning gave 2 chips; in rounds 7-9, winning gave 3 chips; and in rounds 10-11, winning gave 4 chips.
+
+==Final Match Items==
+
+As this game was played in the finals of [[The Genius: Black Garnet]], the following items were available to the players:
+*'''Draw Betting:''' This allows the player to bet on a draw. If correct, they will receive three times the number of chips they bet.
+*'''Sign Preview:''' Allows the player to view the spectating player's card for that round. The card will be shown to both players.
+*'''Additional Chip:''' The player with this item starts with 1 extra chip.
+
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Betting Rock Paper Scissors
+|season=[[The Genius: Black Garnet]]
+|episode_num=2/12
+}}
+
+{{DeathMatch
+|title1=Betting Rock Paper Scissors
+|season=[[The Genius: Black Garnet]]
+|episode_num=6/12
+}}
+
+{{DeathMatch
+|title1=Betting Rock Paper Scissors
+|season=[[The Genius: Black Garnet]]
+|episode_num=12/12
+}}
+
+{{DeathMatch
+|title1=Betting Rock Paper Scissors
+|season=[[The Genius: Grand Final]]
+|episode_num=3/12
+}}
+
+<mainpage-endcolumn />
+
+[[Category:Death Match]]
+[[Category:The Genius: Black Garnet]]
+[[Category:The Genius: Grand Final]]
+[[Category:Final Match]]

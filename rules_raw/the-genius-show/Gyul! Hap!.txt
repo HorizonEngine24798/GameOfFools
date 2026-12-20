@@ -1,0 +1,62 @@
+﻿[[File:GyulHapTitle.png|600px]]
+
+'''Gyul! Hap!''' is a game that appeared as a final match in [[The Genius: Rules of the Game]], as well as a death match in [[The Genius: Rule Breaker]] and [[The Genius: Grand Final|The Genius: Grand Final.]] It is inspired by the card game [https://en.wikipedia.org/wiki/Set_(card_game) Set].
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:GyulHapRules.png|450px]]
+
+*Each round, 9 pictures will be shown to the players. The pictures will each have three properties: shape, color, and background color.
+*The players have to find 3 pictures which form a Hap. A Hap means that every property of the three pictures are all the same or all different.
+*The players are given 10 seconds each turn to find a Hap. If they do not answer within that time, the turn is automatically passed to their opponent.
+*If the pictures the player chose form a Hap, the player gets 1 point. If they do not, the player loses 1 point. If the player does not answer, there is no change in points.
+*When a player thinks that there are no more Haps on the board, they may call out Gyul. If there are really no more Haps on the board, the player gets 3 points. If there are still Haps remaining, the player loses 1 point.
+*The player with more points after 10 rounds wins.
+
+==Rule Changes==
+*In the Season 2 version, the round will automatically end when both players don't call Hap for six consecutive turns.
+*In the Season 4 version, the possible shapes were changed to sun, moon, and star, and the possible colors were changed to green, purple and orange. In addition, players were given 5 seconds to call Gyul after finding a Hap.
+
+==Final Match Items==
+Gyul! Hap! was used as a final match in [[The Genius: Rules of the Game]]. The following items were available for this game:
+*'''Hap:''' When a player uses this item, they will be shown the total number of Haps on the board for the round. This item must be used before the start of a round.
+*'''Double:''' This item will double points earned and lost in a round for both players. There were 2 Double items.
+
+
+==Strategies==
+*'''Odd One Out:''' First, find the picture with the least common property (let's say that there is only one triangle on the board). Then find Haps with the squares and circles. Finally, find Haps with the triangle included. If there are no more Haps, then you can call Gyul for 3 points.
+
+*'''Dongmin's Four-step Process:''' Finding all the Haps can be done in four steps:
+**Find Haps with the same background color
+**Find Haps with the same picture color
+**Find Haps with the same shape
+**Find Haps where the background color, picture color, and shape are all different.
+If there are no more Haps after going through these steps, then there really are no more Haps and you can call Gyul.
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Gyul! Hap!
+|season=[[The Genius: Rules of the Game]]
+|episode_num=12/12
+}}
+
+{{DeathMatch
+|title1=Gyul! Hap!
+|season=[[The Genius: Rule Breaker]]
+|episode_num=3/12
+|mm_loser(s)=|eliminated=}}
+
+{{DeathMatch
+|title1=Gyul! Hap!
+|season=[[The Genius: Grand Final]]
+|episode_num=8/12
+|mm_loser(s)=|appointed_opponent=|eliminated=}}
+<mainpage-endcolumn />
+
+[[Category:Death Match]]
+[[Category:Final Match]]
+[[Category:The Genius: Rules of the Game]]
+[[Category:The Genius: Rule Breaker]]
+[[Category:The Genius: Grand Final]]

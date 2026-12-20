@@ -1,0 +1,120 @@
+﻿ {{Match
+        |title1=Election Game
+        |image1=Example
+        |caption1=Example
+        |type_of_match=Main Match
+        |played_in=S1E2
+        |winning_condition=Being a candidate with the most votes
+        |losing_condition=Being a candidate with the least votes
+        |won_by=Choi Changyeop
+        |lost_by=Cha Yuram
+        |other_match_in_the_episode=[[Winning Streak Game]] (Death Match)
+        }}
+'''Election Game''' is a Main Match played in second episode of first season (Rules of the Game).
+==Rules==
+In Election Game, players will run as election candidates, and the candidate with the most votes will win.
+
+<span style="font-weight:normal;">Candidates will use their campaign funds to attract voters. </span><span style="font-weight:normal;">Each candidate will receive a campaign donation of 20 chips. After the election, every winning candidate's chip will be exchanged for one garnet. Chips of losing candidates cannot be excanged for garnets.</span>
+
+In order to determine the approval ratings of each candidate, two opinion poll results will be released. Following them, the final vote will take place.
+
+<span style="font-weight:normal;">Candidates may resign at any time during their campaigns and return to being a voter.</span>
+
+<p style="font-weight:normal;">The candidate with the most votes will be the winner. T<span style="font-weight:normal;">he candidate with the least votes will be an Elimination Candidate.</span></p>
+
+<p style="font-weight:normal;"><span style="font-weight:normal;">Therefore, the winner and the loser of Election Game can only be one of the players who ran for an office. Remaining players are just voters and cannot be winners or losers, but may be picked for Death Match by the loser.</span></p>
+=="Three facts" Summary==
+#<span style="font-weight:normal;">The candidate with the most points will be the winner. The one with the least votes will be up for elimination.</span>
+#<span style="font-weight:normal;">Candidates may resign at any time of their campaigns and return to being a voter.</span>
+#<span style="font-weight:normal;">Each candidate will receive a campaign donation of 20 chips and only the winner's chips will be exchanged for garnets.</span>
+==Game's process==
+===Roles at the start of the game:===
+'''CANDIDATES:''' Kim Gura, Kim Minseo, Kim Poong, Park Eunji, Kim Sungkyu, Lee Sangmin, Cha Yuram, Choi Jungmoon, Choi Changyeop and Hong Jinho.
+
+'''VOTERS:''' Kim Kyungran and Cha Minsoo.
+===Results of first opinion poll===
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="col"|Kim Poong
+! scope="col"|Kim Sungkyu
+! scope="col"|Lee Sangmin
+! scope="col"|Kim Gura
+! scope="col"|Kim Minseo
+! scope="col"|Cha Yuram
+! scope="col"|Choi Jungmoon
+! scope="col"|Choi Changyeop
+! scope="col"|Hong Jinho
+! scope="col"|Park Eunji
+|-
+|2 votes
+|2 votes
+|2 votes
+|1 vote
+|1 vote
+|1 vote
+|1 vote
+|1 vote
+|1 vote
+|0 votes
+|-
+| colspan="3" rowspan="1"|Joint 1st
+| colspan="6" rowspan="1"|Joint 4th
+|10th
+|}
+===Results of second opinion poll===
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="col"|Hong Jinho
+! scope="col"|Kim Gura
+! scope="col"|Kim Poong
+! scope="col"|Lee Sangmin
+! scope="col"|Park Eunji
+! scope="col"|Kim Sungkyu
+! scope="col"|Choi Changyeop
+! scope="col"|Kim Minseo
+! scope="col"|Cha Yuram
+! scope="col"|Choi Jungmoon
+|-
+|3 votes
+|2 votes
+|2 votes
+|2 votes
+|1 vote
+|1 vote
+|1 vote
+|0 votes
+|0 votes
+|0 votes
+|-
+|1st
+| colspan="3" rowspan="1"|Joint 2nd
+| colspan="3" rowspan="1"|Joint 5th
+| colspan="3" rowspan="1"|Joint 8th (last)
+|}
+Candidates in order of their resigning (as shown on air):
+#Hong Jinho
+#Kim Minseo
+#Park Eunji
+#Choi Jungmoon
+#Kim Poong
+#Lee Sangmin
+#Kim Sungkyu
+#Kim Gura
+===Roles in The Election===
+'''CANDIDATES:''' Choi Changyeop and Cha Yuram.
+
+'''VOTERS:''' <span style="font-weight:normal;">Kim Kyungran, Cha Minsoo, </span><span style="font-weight:normal;">Kim Gura, Kim Minseo, Kim Poong, Park Eunji, Kim Sungkyu, Lee Sangmin, Choi Jungmoon and Hong Jinho.</span>
+===<span style="font-weight:normal;">Results of The Election</span>===
+<span style="font-weight:normal;">'''Votes for Cha Yuram:''' Cha Yuram, Kim Kyungran, Hong Jinho and Cha Minsoo.</span>
+
+<span style="font-weight:normal;">'''Votes for Choi Changyeop:''' Choi Changyeop, Kim Sungkyu, Kim Minseo, Kim Poong, Choi Jungmoon, Kim Gura, Lee Sangmin and Park Eunji.</span>
+==<span style="font-weight:normal;">Outcome of the Game</span>==
+With 8 votes, Choi Changyeop won the game and earned two Tokens of Life. He gave one to Park Eunji.
+
+With 4 votes, Cha Yuram lost the game and chose Kim Minseo as an opponent for Death Match - [[Winning Streak Game]].
+
+20 Choi Changyeop's chips were exchanged for garnets following way: Kim Sungkyu, Kim Minseo, Kim Poong, Choi Jungmoon, Kim Gura and Lee Sangmin got 3 garnets each, Choi Changyeop got 2 garnets. Cha Yuram, Hong Jihno, Park Eunji, Cha Minsoo and Kim Kyungran got none.
+==<span style="font-weight:normal;">Additional information</span>==
+<span style="font-weight:normal;">This episode was filmed on 12th of April, 2013 (as written on the written promise of Cha Yuram to Lee Sangmin), and aired on 3rd of May, 2013.</span>
+[[Category:Main Matches]]
+[[Category:Rules of the Game's Main Matches]]

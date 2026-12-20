@@ -1,0 +1,44 @@
+﻿[[File:BnWTitle.png|600px]]
+
+'''Black and White''' is a Death Match that appears twice in [[The Genius: Rule Breaker]], and in the first episode of [[The Genius: Grand Final]]. Two modified versions of this game, [[Black and White II]] and [[Betting Black and White]], appeared in [[The Genius: Black Garnet]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:BnWRules.png|450px]]
+
+*Both players will receive 9 numbered tiles ranging from 0 to 8.
+**0, 2, 4, 6, 8 are black tiles, while 1, 3, 5, and 7 are white tiles.
+
+*The starting player will be chosen randomly. Starting from the second round, the player who won the previous round will be the starting player.
+*In each round, the starting player will present one of their remaining tiles, and the following player will then also present one of their remaining tiles.
+*The player who presented the higher numbered tile will win the round and gain a point. In case of a tie, no points are awarded.
+*The presented tiles are then discarded, and cannot be used again. The numbers of the presented tiles will not be revealed even after the result is announced.
+*The player with more points after 9 rounds will win.
+
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Black and White
+|season=[[The Genius: Rule Breaker]]
+|episode_num=9/12
+}}
+
+{{DeathMatch
+|title1=Black and White
+|season=[[The Genius: Rule Breaker]]
+|episode_num=11/12
+}}
+
+{{DeathMatch
+|title1=Black and White
+|season=[[The Genius: Grand Final]]
+|episode_num=1/12
+}}
+
+<mainpage-endcolumn />
+[[Category:Death Match]]
+[[Category:The Genius: Rule Breaker]]
+[[Category:The Genius: Grand Final]]

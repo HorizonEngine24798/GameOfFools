@@ -1,0 +1,33 @@
+﻿'''Laser Chess''' is a Death Match used in the fifth episode of [[The Genius: Rule Breaker]].
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+* Competing players must play a variant of chess against each other. They are each given a king, a laser, five triangle knights, two square knights, and a splitter, which are arranged in a set pattern on a giant chessboard. 
+
+* The knights each have a mirror on one side and reflect the laser if hit on this side, but are removed from play if hit on any other side, 
+
+* The splitter has a diagonal window that both reflects the laser and allows it to pass straight through (thus making it immune from attacks). 
+
+* On each turn, players can either move one of their pieces (except the laser) one space in any direction (including diagonally) or rotate one of their pieces by 90 degrees. 
+
+* At the end of each turn, both lasers are fired. If a player's king is hit by a laser, that player loses.
+
+
+
+
+
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Laser Chess
+|season=[[The Genius: Rule Breaker]]
+|episode_num=5/12
+}}
+
+
+<mainpage-endcolumn />
+[[Category:Death Match]]
+[[Category:The Genius: Rule Breaker]]

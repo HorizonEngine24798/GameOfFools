@@ -1,0 +1,14 @@
+﻿[[File:Placeholder|video|right|300px]] [[File:Placeholder|right|300px]] 
+streak game is death match using at the round 1,2,5 in the genius:rule of game
+
+==Rules==
+
+1.remaing players draw there order of game
+
+2.death match players play rock paper scissors against other players
+
+3.even player lost they play to the last person(unless that lost is decider)
+
+4.player with higher winning streak wins the game
+[[Category:Games]]
+[[Category:Death match]]

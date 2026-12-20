@@ -1,0 +1,21 @@
+﻿[[File:NumberJanggiTitle.png|600px]]
+
+'''Number Janggi''' is a Final Match used in [[The Genius: Grand Final]].
+
+<mainpage-leftcolumn-start />
+
+==Rules==
+[[File:Numberjanggi2.png|450px]]
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Number Janggi
+|season=[[The Genius: Grand Final]]
+|episode_num=12/12
+}}
+
+<mainpage-endcolumn />
+[[Category:Final Match]]
+[[Category:The Genius: Grand Final]]

@@ -1,0 +1,134 @@
+﻿ {{Match
+                |title1=Black and White II
+                |image1=Example
+                |caption1=Example
+                |type_of_match=Death Match
+                |played_in=S3E1 and S3E3
+                |winning_condition=Having more wins than opponent
+                |losing_condition=Having less wins than opponent
+                |won_by=Shin Ahyoung (S3E1) and Choi Yeonseung (S3E3)
+                |lost_by=Kwon Juri (S3E1) and Kang Yongsuk (S3E3)
+                |other_match_in_the_episode=[[Fruit Stand]] (S3E1) and [[Middle Race]] (S3E3) (Main Matches)
+                }}
+'''Black and White II''' is a Death Match played in first and third episodes in third season.
+==Rules==
+In Black and White, players will compete using a portion of a limited pool of points each round. Player with the most wins will win.
+
+Both players will start with having 99 points. There are 9 rounds. In each round, players may use as many points as they wish of their 99 points.
+
+From second round, starting player will be the winner of previous round. When the starting player decides how many points they will use, a single digit amount will be black, and double digit amount will be white. The following player will use the black and white indicators as hints for their turn. Their points will also be shown as black or white. The player who used more points that round will gain one win.
+
+Used points will be subtracted from the total and player's remaining points will be shown on a 5 stage lamp. One stage of the lamp will turn off every 20 points used and this will take effect as soon as player enters round's points. For example, if player used 10 points in first round, they would have 89 points remaining so there would be no change on the lamp. However, if the player used 10 points in second round, player would have 79 points remaining and one stage of the lamp would turn off. If a player uses an amount that takes them below a stage, this will be shown before the next player has their turn.
+
+The player with more wins by the end of round 9 will win. If a player gains 5 wins anytime in a game, it will end immediately.
+==Played games==
+<span style="font-size:16px;">Season 3, Episode 1: Shin Ahyoung vs Kwon Juri</span>
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="row"|Round
+! scope="col"|Shin Ahyoung's number
+! scope="col"|
+! scope="col"|Kwon Juri's number
+|-
+! scope="row"|R1
+|0 - BLACK
+|<
+|10 - WHITE
+|-
+! scope="row"|R2
+|10 - WHITE
+|>
+|0 - BLACK
+|-
+! scope="row"|R3
+|20 - WHITE
+|<
+|21 - WHITE
+|-
+! scope="row"|R4
+|20 - WHITE
+|>
+|19 - WHITE
+|-
+! scope="row"|R5
+|28 - WHITE
+|>
+|21 - WHITE
+|-
+! scope="row"|R6
+|19 - WHITE
+|>
+|18 - WHITE
+|-
+! scope="row"|R7
+|2 - BLACK
+|>
+|1 - BLACK
+|-
+! scope="row"|Total
+|5 wins
+|
+|2 wins
+|}
+'''Outcome:''' Shin Ahyoung wins, Kwon Juri - eliminated.
+===Season 3, Episode 3: Kang Yongsuk vs Choi Yeonseung===
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="row"|Round
+! scope="col"|Kang Yongsuk's number
+! scope="col"|
+! scope="col"|Choi Yeonseung's number
+|-
+! scope="row"|R1
+|20 - WHITE
+|>
+|0 - BLACK
+|-
+! scope="row"|R2
+|20 - WHITE
+|<
+|22 - WHITE
+|-
+! scope="row"|R3
+|0 - BLACK
+|<
+|21 - WHITE
+|-
+! scope="row"|R4
+|0 - BLACK
+|<
+|17 - WHITE
+|-
+! scope="row"|R5
+|10 - WHITE
+|>
+|2 - BLACK
+|-
+! scope="row"|R6
+|11 - WHITE
+|<
+|12 - WHITE
+|-
+! scope="row"|R7
+|10 - WHITE
+|>
+|0 - BLACK
+|-
+! scope="row"|R8
+|27 - WHITE
+|>
+|0 - BLACK
+|-
+! scope="row"|R9
+|1 - BLACK
+|<
+|25 - WHITE
+|-
+! scope="row"|Total
+|4 wins
+|
+|5 wins
+|}
+'''Outcome:''' Choi Yeonseung wins, Kang Yongsuk - eliminated.
+[[Category:Death Matches]]
+[[Category:Black Garnet's Death Matches]]

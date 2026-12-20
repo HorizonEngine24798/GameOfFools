@@ -1,0 +1,205 @@
+{
+  "metadata": {
+    "description": "Dual-mode localization dictionary: 'faithful' (original show/game terminology) vs 'imaginative' (high-fantasy reskin to obscure real-world/Korean game origins so players cannot look up solved strategies and names are easier to remember).",
+    "keep_generic_terms_unchanged": [
+      "board", "player", "round", "turn", "score", "chip", "card", "tile",
+      "bet", "raise", "call", "fold", "pass", "hand", "win", "lose", "draw",
+      "timer", "ready", "start", "leave", "room", "lobby", "bot", "human",
+      "left", "right", "row", "column", "red", "blue", "green", "yellow"
+    ],
+    "lan_room_rule": "In LAN multiplayer, the room host selects 'faithful' or 'imaginative' and the server locks that mode for all connected clients during the match to prevent strategy-lookup cheating.",
+    "icon_guidance": "Keep geometric primitives consistent in both modes (per design.txt/design1.txt). In 'imaginative' mode, swap Korean/show emblems and piece labels for fantasy sigils (crowns, staves, runes, lanterns, shields, goblets) while maintaining crisp 32x32 minimalist line-art."
+  },
+  "global_terms": {
+    "garnet": { "faithful": "Garnet", "imaginative": "Aether Shard" },
+    "piece_currency": { "faithful": "Piece", "imaginative": "Sun Coin" },
+    "token_of_immortality": { "faithful": "Token of Immortality", "imaginative": "Ward of Dawn" },
+    "death_match": { "faithful": "Death Match", "imaginative": "Trial of Ash" },
+    "main_match": { "faithful": "Main Match", "imaginative": "Grand Conclave" },
+    "butler": { "faithful": "Butler", "imaginative": "Oracle" },
+    "dealer": { "faithful": "Dealer", "imaginative": "Archivist" },
+    "guest": { "faithful": "Guest", "imaginative": "Traveler" }
+  },
+  "games": {
+    "black_and_white": {
+      "faithful": { "name": "Black and White", "terms": { "black": "Black Tile", "white": "White Tile" } },
+      "imaginative": { "name": "Obsidian & Ivory", "terms": { "black": "Obsidian Tile", "white": "Ivory Tile" } }
+    },
+    "black_and_white_2": {
+      "faithful": { "name": "Black and White 2", "terms": { "points": "99 Points", "lamp": "Range Lamp" } },
+      "imaginative": { "name": "Candle & Shroud", "terms": { "points": "99 Mana", "lamp": "Brazier" } }
+    },
+    "betting_black_and_white": {
+      "faithful": { "name": "Betting Black and White", "terms": { "black": "Black (Even)", "white": "White (Odd)" } },
+      "imaginative": { "name": "Wager of Dusk & Dawn", "terms": { "black": "Dusk (Even)", "white": "Dawn (Odd)" } }
+    },
+    "indian_poker": {
+      "faithful": { "name": "Indian Poker", "terms": { "forehead": "Forehead Card", "ten_penalty": "10-Fold Penalty" } },
+      "imaginative": { "name": "Crown of Blindness", "terms": { "forehead": "Brow Card", "ten_penalty": "Hubris Tax" } }
+    },
+    "indian_holdem": {
+      "faithful": { "name": "Indian Hold'em", "terms": { "community": "Community Cards", "pair": "Pair", "straight": "Straight", "trips": "Three of a Kind" } },
+      "imaginative": { "name": "Crowned Altar", "terms": { "community": "Altar Cards", "pair": "Twin", "straight": "Run", "trips": "Triad" } }
+    },
+    "double_sided_poker": {
+      "faithful": { "name": "Double-Sided Poker", "terms": { "front": "Front", "back": "Back", "both": "Both Sides" } },
+      "imaginative": { "name": "Janus Ledger", "terms": { "front": "Sunface", "back": "Moonface", "both": "Eclipse Bet" } }
+    },
+    "betting_rps": {
+      "faithful": { "name": "Betting Rock Paper Scissors", "terms": { "rock": "Rock", "paper": "Paper", "scissors": "Scissors" } },
+      "imaginative": { "name": "Trial of Three Seals", "terms": { "rock": "Hammer", "paper": "Scroll", "scissors": "Blade" } }
+    },
+    "twelve_chess": {
+      "faithful": { "name": "Twelve Chess (Janggi)", "terms": { "king": "King", "minister": "Minister", "general": "General", "man": "Man", "feudal_lord": "Feudal Lord", "territory": "Territory" } },
+      "imaginative": { "name": "Courtyard of Four Crowns", "terms": { "king": "Monarch", "minister": "Bishop", "general": "Warden", "man": "Squire", "feudal_lord": "Paladin", "territory": "Sanctum" } }
+    },
+    "monorail": {
+      "faithful": { "name": "Monorail", "terms": { "station": "Train Station", "track": "Track Tile", "impossible": "Declare Impossible" } },
+      "imaginative": { "name": "Leyline Circuit", "terms": { "station": "Nexus", "track": "Conduit Tile", "impossible": "Declare Broken" } }
+    },
+    "quattro": {
+      "faithful": { "name": "Quattro", "terms": { "quattro": "Quattro", "onlooker": "Onlooker" } },
+      "imaginative": { "name": "Fourfold Relic", "terms": { "quattro": "Harmony", "onlooker": "Merchant" } }
+    },
+    "gyul_hap": {
+      "faithful": { "name": "Find a Set (Gyul! Hap!)", "terms": { "gyul": "Gyul! (None Left)", "hap": "Hap! (Set)" } },
+      "imaginative": { "name": "Void! Triad!", "terms": { "gyul": "Void! (None Left)", "hap": "Triad! (Match)" } }
+    },
+    "same_picture_number_hunt": {
+      "faithful": { "name": "Same Picture / Number Hunt", "terms": { "conveyor": "Conveyor Belt", "panel": "Letter Panel" } },
+      "imaginative": { "name": "Vault of Echoes", "terms": { "conveyor": "Bridge of Glyphs", "panel": "Shutter" } }
+    },
+    "memory_maze": {
+      "faithful": { "name": "Memory Maze", "terms": { "wall": "Hidden Wall", "double_chance": "Double Chance" } },
+      "imaginative": { "name": "Labyrinth of Fog", "terms": { "wall": "Phantom Ward", "double_chance": "Haste Rune" } }
+    },
+    "laser_chess": {
+      "faithful": { "name": "Laser Chess", "terms": { "laser": "Laser", "king": "King", "triangle_knight": "Triangle Knight", "square_knight": "Square Knight", "splitter": "Splitter" } },
+      "imaginative": { "name": "Prism Bastion", "terms": { "laser": "Sun Spire", "king": "Lantern Sovereign", "triangle_knight": "Shard Acolyte", "square_knight": "Mirror Guard", "splitter": "Crystal Lens" } }
+    },
+    "mystery_sign": {
+      "faithful": { "name": "Mystery Sign", "terms": { "mystery_sign": "Mystery Sign", "secret": "Secret", "double": "Double", "no_loss": "No Points Lost" } },
+      "imaginative": { "name": "The Unspoken Glyph", "terms": { "mystery_sign": "Hidden Rune", "secret": "Veil", "double": "Amplify", "no_loss": "Aegis" } }
+    },
+    "number_chess": {
+      "faithful": { "name": "Number Chess (Janggi)", "terms": { "king": "King", "mine": "Mine", "soldier": "Number Soldier", "minus": "Minus Zone" } },
+      "imaginative": { "name": "Fogbound Numerals", "terms": { "king": "Banner Bearer", "mine": "Cursed Trap", "soldier": "Numbered Knight", "minus": "Rift Line" } }
+    },
+    "sun_moon_star": {
+      "faithful": { "name": "Sun, Moon, and Star", "terms": { "sun": "Sun", "moon": "Moon", "star": "Star", "cup": "Cup" } },
+      "imaginative": { "name": "Three Chalices", "terms": { "sun": "Sol", "moon": "Luna", "star": "Astra", "cup": "Chalice" } }
+    },
+    "strategy_yutnori": {
+      "faithful": { "name": "Strategy Yutnori", "terms": { "do": "Do (1)", "gae": "Gae (2)", "geol": "Geol (3)", "yut": "Yut (4)", "mo": "Mo (5)", "back_do": "Back-Do (-1)", "yut_sticks": "Yut Sticks" } },
+      "imaginative": { "name": "March of Four Staves", "terms": { "do": "Spark (1)", "gae": "Wind (2)", "geol": "Stone (3)", "yut": "Tide (4)", "mo": "Crown (5)", "back_do": "Ebb (-1)", "yut_sticks": "Fate Staves" } }
+    },
+    "nine_mens_morris": {
+      "faithful": { "name": "Nine Men's Morris", "terms": { "mill": "Mill", "flying": "Flying" } },
+      "imaginative": { "name": "Concentric Keeps", "terms": { "mill": "Citadel Line", "flying": "Gryphon Leap" } }
+    },
+    "hexagon": {
+      "faithful": { "name": "Hexagon", "terms": { "cell": "Hex Tile", "target": "Target Sum" } },
+      "imaginative": { "name": "Hive of Memory", "terms": { "cell": "Comb Seal", "target": "Resonance Sum" } }
+    },
+    "minus_auction": {
+      "faithful": { "name": "Minus Auction", "terms": { "cube": "Minus Cube", "run": "Consecutive Run" } },
+      "imaginative": { "name": "The Cursed Tithe", "terms": { "cube": "Debt Relic", "run": "Bound Chain" } }
+    },
+    "chain_auction": {
+      "faithful": { "name": "Chain Auction", "terms": { "chain": "Seating Chain", "coin": "Coin", "secret_num": "Secret Number" } },
+      "imaginative": { "name": "Shackled Bidding", "terms": { "chain": "Iron Ring", "coin": "Crown", "secret_num": "True Name Digit" } }
+    },
+    "expression_auction": {
+      "faithful": { "name": "Expression Auction", "terms": { "cube": "Bid Cube", "lot": "Tile Lot" } },
+      "imaginative": { "name": "Alchemist's Scales", "terms": { "cube": "Weight Token", "lot": "Reagent Lot" } }
+    },
+    "five_five_game": {
+      "faithful": { "name": "5:5 Game", "terms": { "guest": "Guest", "split": "5:5 Split" } },
+      "imaginative": { "name": "Balance of Ten Voices", "terms": { "guest": "Townsperson", "split": "True Equilibrium" } }
+    },
+    "seed_poker": {
+      "faithful": { "name": "Seed Poker", "terms": { "seed": "Seed Card", "trash": "Trash Pile" } },
+      "imaginative": { "name": "Relic & Burden", "terms": { "seed": "Boon Card", "trash": "Ash Pile" } }
+    },
+    "coop_holdem": {
+      "faithful": { "name": "Coop Hold'em", "terms": { "helper": "Guest Helper", "main": "Main Player" } },
+      "imaginative": { "name": "Twinborne Table", "terms": { "helper": "Squire", "main": "Champion" } }
+    },
+    "how_much": {
+      "faithful": { "name": "How Much?", "terms": { "evaluator": "Guest Evaluator", "bust": "Overbid Bust" } },
+      "imaginative": { "name": "Appraiser's Oath", "terms": { "evaluator": "Guild Assessor", "bust": "Reckless Bid" } }
+    },
+    "doubt_yutnori": {
+      "faithful": { "name": "Doubt Yutnori", "terms": { "do": "Do (1)", "gae": "Gae (2)", "geol": "Geol (3)", "yut": "Yut (4)", "mo": "Mo (5)", "bust": "Bust!", "doubt": "Doubt!" } },
+      "imaginative": { "name": "Liar's Pilgrimage", "terms": { "do": "Step (1)", "gae": "Stride (2)", "geol": "Bound (3)", "yut": "Surge (4)", "mo": "Ascent (5)", "bust": "Falter!", "doubt": "Challenge!" } }
+    },
+    "equation_hi_lo": {
+      "faithful": { "name": "Equation Hi-Lo", "terms": { "high": "High (20)", "low": "Low (1)", "swing": "Swing", "gold": "Gold", "silver": "Silver", "bronze": "Bronze", "black": "Black" } },
+      "imaginative": { "name": "Twin Zenith", "terms": { "high": "Apex (20)", "low": "Nadir (1)", "swing": "Dual Oath", "gold": "Mythril", "silver": "Silver", "bronze": "Copper", "black": "Iron" } }
+    },
+    "formula_game": {
+      "faithful": { "name": "Formula / Strategy Formula Game", "terms": { "envelope": "Envelope", "butler": "Butler", "discard": "Discard" } },
+      "imaginative": { "name": "Codex of Synthesis", "terms": { "envelope": "Sealed Folio", "butler": "Keeper", "discard": "Release" } }
+    },
+    "food_chain": {
+      "faithful": { "name": "Food Chain Game", "terms": { "lion": "Lion", "crocodile": "Crocodile", "eagle": "Eagle", "hyena": "Hyena", "deer": "Deer", "duck": "Duck", "rabbit": "Rabbit", "otter": "Otter", "mouse": "Mouse", "crow": "Crow", "snake": "Snake", "chameleon": "Chameleon", "plover": "Plover", "habitats": ["River", "Sky", "Forest", "Field"] } },
+      "imaginative": { "name": "Ecology of the Realm", "terms": { "lion": "Apex Drake", "crocodile": "Marsh Wyrm", "eagle": "Storm Roc", "hyena": "Ash Jackal", "deer": "Stag Sprite", "duck": "Fenfowl", "rabbit": "Hare Wisp", "otter": "Tide Ferret", "mouse": "Dust Pip", "crow": "Omen Raven", "snake": "Coil Viper", "chameleon": "Veil Mimic", "plover": "Chime Wren", "habitats": ["Tide", "Gale", "Briar", "Plain"] } }
+    },
+    "zombie_game": {
+      "faithful": { "name": "Zombie Game", "terms": { "zombie": "Zombie", "human": "Human", "cure": "Cure", "touch": "Touch" } },
+      "imaginative": { "name": "Hollow Blight", "terms": { "zombie": "Hollow", "human": "Mortal", "cure": "Elixir", "touch": "Contact" } }
+    },
+    "one_two_three": {
+      "faithful": { "name": "1, 2, 3 Game", "terms": { "one": "1", "two": "2", "three": "3" } },
+      "imaginative": { "name": "Triad of Duels", "terms": { "one": "I (Copper)", "two": "II (Silver)", "three": "III (Gold)" } }
+    },
+    "abundance_and_famine": {
+      "faithful": { "name": "Abundance and Famine", "terms": { "abundance": "Abundance Field", "famine": "Famine Field" } },
+      "imaginative": { "name": "Harvest & Barren", "terms": { "abundance": "Sun Orchard", "famine": "Ashen Plain" } }
+    },
+    "scamming_horse_race": {
+      "faithful": { "name": "Scamming Horse Race", "terms": { "horse": "Horse", "clue": "Race Clue" } },
+      "imaginative": { "name": "Rigged Chariot", "terms": { "horse": "Steed", "clue": "Whispered Omen" } }
+    },
+    "open_pass": {
+      "faithful": { "name": "Open, Pass", "terms": { "open": "Open", "pass": "Pass" } },
+      "imaginative": { "name": "Scribe's Gambit", "terms": { "open": "Reveal", "pass": "Seal" } }
+    },
+    "fruit_store": {
+      "faithful": { "name": "Fruit Store", "terms": { "fruit": "Fruit", "price": "Price" } },
+      "imaginative": { "name": "Bazaar of Tithes", "terms": { "fruit": "Wares", "price": "Tariff" } }
+    },
+    "jury_game": {
+      "faithful": { "name": "Jury Game", "terms": { "citizen": "Citizen", "criminal": "Criminal", "citizen_leader": "Citizen Leader", "criminal_boss": "Criminal Boss", "guilty": "Guilty", "not_guilty": "Not Guilty", "foreperson": "Foreperson" } },
+      "imaginative": { "name": "The Magisters' Trial", "terms": { "citizen": "Loyalist", "criminal": "Saboteur", "citizen_leader": "High Seer", "criminal_boss": "Hidden Blade", "guilty": "Condemn", "not_guilty": "Acquit", "foreperson": "Herald" } }
+    },
+    "middle_race": {
+      "faithful": { "name": "Middle Race", "terms": { "middle": "Exact Middle" } },
+      "imaginative": { "name": "The Fulcrum March", "terms": { "middle": "Balance Point" } }
+    },
+    "swords_and_shields": {
+      "faithful": { "name": "Swords and Shields", "terms": { "sword": "Sword", "dual_sword": "Dual Sword", "shield": "Shield", "bare_hand": "Bare Hand", "leader": "Leader", "doubt": "Doubt" } },
+      "imaginative": { "name": "Vanguard of False Arms", "terms": { "sword": "Lance", "dual_sword": "Twin Glaives", "shield": "Buckler", "bare_hand": "Empty Palm", "leader": "Standard-Bearer", "doubt": "Call Bluff" } }
+    },
+    "miner_game": {
+      "faithful": { "name": "Miner Game", "terms": { "gold": "Gold", "silver": "Silver", "bronze": "Bronze", "bomb": "Bomb", "diamond": "Diamond" } },
+      "imaginative": { "name": "Delve of Embers", "terms": { "gold": "Sunstone", "silver": "Moonsteel", "bronze": "Iron Ore", "bomb": "Cinder Trap", "diamond": "Star Shard" } }
+    },
+    "stormy_stock_market": {
+      "faithful": { "name": "Stormy Stock Market", "terms": { "stock": "Stock", "news": "Market News", "dealer_room": "Dealer Room" } },
+      "imaginative": { "name": "Guilds of the Tempest", "terms": { "stock": "Charter", "news": "Courier Rumor", "dealer_room": "Exchange Hall" } }
+    },
+    "virus_game": {
+      "faithful": { "name": "Virus Game", "terms": { "terrorist": "Terrorist", "citizen": "Citizen", "researcher": "Researcher", "journalist": "Journalist", "officer": "Officer", "fanatic": "Fanatic", "antibody": "Antibody", "cure": "Cure", "bullet": "Bullet", "antidote": "Antidote" } },
+      "imaginative": { "name": "Plague of the Ring", "terms": { "terrorist": "Hex-Bearer", "citizen": "Villager", "researcher": "Apothecary", "journalist": "Chronicler", "officer": "Inquisitor", "fanatic": "Martyr", "antibody": "Pureblood", "cure": "Panacea", "bullet": "Silver Bolt", "antidote": "Purge Vial" } }
+    },
+    "rules_race": {
+      "faithful": { "name": "Rules Race", "terms": { "personal_rule": "Personal Rule", "group_rule": "Group Rule", "office": "Office", "prison": "Prison", "escape_ticket": "Escape Ticket" } },
+      "imaginative": { "name": "Decree & Pathway", "terms": { "personal_rule": "Secret Vow", "group_rule": "World Law", "office": "Scriptorium", "prison": "Dungeon", "escape_ticket": "Key of Flight" } }
+    },
+    "distribution_game": {
+      "faithful": { "name": "Distribution Game", "terms": { "king": "King", "queen": "Queen", "butler": "Butler", "exemption": "Elimination Exemption" } },
+      "imaginative": { "name": "The Hidden Court", "terms": { "king": "Sovereign", "queen": "Consort", "butler": "Oracle", "exemption": "Royal Pardon" } }
+    }
+  }
+}

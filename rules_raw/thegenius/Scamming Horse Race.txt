@@ -1,0 +1,285 @@
+﻿ {{Match
+          |title1=Scamming Horse Race
+          |image1=Example
+          |caption1=Example
+          |type_of_match=Main Match
+          |played_in=S1E5
+          |winning_condition=Having most chips in the end
+          |losing_condition=Having least chips in the end
+          |won_by=Kim Kyungran
+          |lost_by=Cha Yuram
+          |other_match_in_the_episode=[[Winning Streak Game]] (Death Match)
+          }}
+'''Scamming Horse Race''' is a Main Match played in fifth episode of first season (Rules of the Game). It's spin-off - Confined Scamming Horse Race was played in tenth episode of first season.
+==Rules==
+In Scamming Horse Race, players need to guess the 1st and 2nd place finishers, regardless of placing. However, unlike a normal horse race, the result is already decided.
+
+Before the game commences, each player will receive a hint about the placings. Also, there are additional hints purchased with garnets.
+
+When the game begins, 8 horses will race for 12 rounds. The race is 20 spaces long, and each horse may move a maximum of 3 spaces per round. At the end of each round players can bet on any horse. <span style="font-weight:normal;">Each player will be given 20 chips to be used for betting.</span> They are allowed to split their bet on several horses, but each player cannot use more than 3 chips in 1 round. Also, players cannot bet on horses in no bet zone (last 3 spaces before the finish).
+
+When the game ends, players who bet on the 1st or 2nd place horses will receive a payout depending on the horse's odds calculated by pari-mutuel betting method. The more bets there are on a horse, the lower the odds. The odds will increase with fewer bets.
+
+Any chips left over at the end will be discarded. The player who receives the biggest payout will be the winner and the player with the lowest payout will be up for elimination.
+=="Three facts" Summary==
+#Each player gets a hint about the horse placings.
+#Players who bet on 1st and 2nd horses get a payout according to that horse's odds.
+#Players get one garnet for every 10 chips.
+==Hints==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px; height: 500px;"
+|-
+! scope="row"|Hint
+! scope="col"|Original owner
+|-
+! scope="row"|The horse in 1st place in the 9th round finishes 1st.
+|Kim Poong
+|-
+! scope="row"|The numbers of 1st + 2nd + 3rd horses = 12.
+|Lee Sangmin
+|-
+! scope="row"|Horse 7 finishes after horse 1.
+|Kim Sungkyu
+|-
+! scope="row"|Horse 8 is slower than horse 3.
+|Choi Jungmoon
+|-
+! scope="row"|Horse 6 finishes right after horse 4.
+|Hong Jinho
+|-
+! scope="row"|Horse 1 is in the top 3.
+|Cha Yuram
+|-
+! scope="row"|Horse 5 can't beat horse 3.
+|Kim Gura
+|-
+! scope="row"|Horse 2 is faster than horse 5, but is slower than horse 4.
+|Park Eunji
+|-
+! scope="row"|1st and 2nd place have higher numbers than 3rd place
+|Kim Kyungran
+|-
+! colspan="2" scope="row" style="text-align:center;"|'''Additional hints'''
+|-
+! scope="row"|Horse 6 is 6th.
+|Kim Sungkyu
+|}
+==Horses' movings==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="col" style="width:800px;"|
+! scope="col"|R1
+! scope="col"|R2
+! scope="col"|R3
+! scope="col"|R4
+! scope="col"|R5
+! scope="col"|R6
+! scope="col"|R7
+! scope="col"|R8
+! scope="col"|R9
+! scope="col"|R10
+! scope="col"|R11
+! scope="col"|R12
+! scope="col"|Place
+|-
+|H1
+|2
+|2
+|3
+|1
+|1
+|3
+|1
+|0
+|2
+|2
+|2
+|0
+|3rd
+|-
+|H2
+|1
+|1
+|0
+|1
+|1
+|1
+|1
+|3
+|1
+|1
+|1
+|3
+|7th
+|-
+|<span style="font-weight:normal;">H3</span>
+|1
+|1
+|1
+|3
+|3
+|1
+|2
+|1
+|2
+|2
+|3
+| -
+|1st
+|-
+|<span style="font-weight:normal;">H4</span>
+|2
+|1
+|3
+|3
+|0
+|1
+|1
+|3
+|0
+|1
+|1
+|1
+|5th
+|-
+|<span style="font-weight:normal;">H5</span>
+|1
+|1
+|1
+|1
+|3
+|1
+|1
+|1
+|1
+|1
+|1
+|1
+|8th
+|-
+|<span style="font-weight:normal;">H6</span>
+|1
+|1
+|2
+|0
+|1
+|1
+|1
+|1
+|2
+|3
+|3
+|0
+|6th
+|-
+|<span style="font-weight:normal;">H7</span>
+|3
+|1
+|1
+|3
+|1
+|0
+|1
+|2
+|1
+|1
+|1
+|3
+|4th
+|-
+|<span style="font-weight:normal;">H8</span>
+|2
+|1
+|1
+|1
+|1
+|2
+|2
+|1
+|2
+|1
+|3
+|3
+|2nd
+|}
+==Player's bets on winning horses==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="row"|Player's bets
+! scope="col"|Kim Poong
+! scope="col"|Lee Sangmin
+! scope="col"|Kim Sungkyu
+! scope="col"|Choi Jungmoon
+! scope="col"|Cha Yuram
+! scope="col"|Hong Jinho
+! scope="col"|Kim Gura
+! scope="col"|Park Eunji
+! scope="col"|Kim Kyungran
+|-
+! scope="row"|Horse 3 (odds: 6.92)
+|2
+|1
+|0
+|3
+|0
+|0
+|2
+|4
+|1
+|-
+! scope="row"|Horse 8 (odds: 9)
+|0
+|2
+|1
+|0
+|0
+|1
+|1
+|1
+|4
+|}
+==Results==
+{| border="0" cellpadding="1" cellspacing="1" class="article-table" style="width: 500px;"
+|-
+! scope="row"|Place
+! scope="col"|Player
+! scope="col"|Payout
+|-
+! scope="row"|1st
+|Kim Kyungran
+|42
+|-
+! scope="row"|2nd
+|Park Eunji
+|36
+|-
+! scope="row"|3rd
+|Lee Sangmin
+|24
+|-
+! scope="row"|4th
+|Kim Gura
+|22
+|-
+! scope="row"|5th
+|Choi Jungmoon
+|20
+|-
+! scope="row"|6th
+|Kim Poong
+|13
+|-
+! colspan="1" rowspan="2" scope="row"|Joint 7th
+|Kim Sungkyu
+|9
+|-
+|Hong Jinho
+|9
+|-
+! scope="row"|9th (last)
+|Cha Yuram
+|0
+|}
+==Outcome of the Game==
+Kim Kyungran, with the biggest payout of 42 chips, won the game and gained two Tokens of Life. She passed one of them to Lee Sangmin.
+
+Cha Yuram, with the smallest payout of 0 chips, become an Elimination Candidate and chose Choi Jungmoon as her opponent in Death Match - [[Winning Streak Game]]. This Death Match was the first game in history of The Genius played with guests.

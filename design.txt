@@ -1,0 +1,133 @@
+{
+  "design_system": {
+    "name": "Transit Logic UI",
+    "aesthetic_direction": "Modernist transit map and Swiss cartography (Mini Metro inspired). High-clarity, flat geometric minimalism on a bright paper-like canvas. Strictly avoids dark-mode casino, neon, gold/crimson broadcast, or skeuomorphic aesthetics.",
+    "legal_differentiation_rules": [
+      "Never use dark-mode black/gold/crimson palettes.",
+      "Never use bespoke animal illustrations, gems, or TV-show-specific symbols.",
+      "Represent all game pieces, roles, currencies, and states exclusively through pure geometric primitives, directional strokes, and transit-line color coding."
+    ]
+  },
+  "color_tokens": {
+    "canvas": {
+      "bg_primary": "#F4F4F4",
+      "bg_surface": "#FFFFFF",
+      "bg_subtle_zone": "#E8EAEB",
+      "grid_line": "#D8DCDF",
+      "border_crisp": "#C4C9CE"
+    },
+    "ink": {
+      "text_primary": "#26292B",
+      "text_secondary": "#646B70",
+      "stroke_default": "#26292B",
+      "tile_dark": "#26292B",
+      "tile_light": "#FFFFFF"
+    },
+    "transit_line_palette": {
+      "usage": "Assign to Player 1, Player 2, factions, suits, or active tracks. Never use gradients.",
+      "line_red": "#E53935",
+      "line_blue": "#0088CC",
+      "line_green": "#008D4C",
+      "line_yellow": "#F2B705",
+      "line_navy": "#1D3557",
+      "line_orange": "#F37021",
+      "line_purple": "#7B3F9E"
+    },
+    "semantic_states": {
+      "valid_move": "#008D4C",
+      "warning_timer": "#F2B705",
+      "error_or_elimination": "#E53935",
+      "focus_ring": "#0088CC"
+    }
+  },
+  "typography": {
+    "font_family_primary": "'Inter', 'Helvetica Neue', 'Arial', sans-serif",
+    "font_family_numeric": "'JetBrains Mono', 'Inter', monospace",
+    "numeric_rendering": "font-variant-numeric: tabular-nums; (mandatory for timers, scores, chips, and hidden-tile counters to prevent layout jitter)",
+    "hierarchy": {
+      "game_title": { "weight": 700, "tracking": "-0.02em", "case": "normal" },
+      "hud_label": { "weight": 600, "size": "12px", "tracking": "0.06em", "case": "uppercase" },
+      "tile_value": { "weight": 700, "size": "20px-28px" }
+    }
+  },
+  "iconography_system": {
+    "construction_rules": {
+      "format": "Inline SVG on a strict 24x24 or 32x32 viewBox",
+      "stroke_width": "2.5px (uniform across all icons, non-scaling-stroke)",
+      "stroke_linecap": "round",
+      "stroke_linejoin": "round",
+      "fill_rule": "Solid fills for active/owned tokens; hollow thick-stroke outlines for neutral/empty stations or slots"
+    },
+    "primitive_mapping": {
+      "player_tokens_and_roles": [
+        "Circle (standard node / citizen / base piece)",
+        "Triangle (attacker / directional / high-priority)",
+        "Square (defender / anchor / stationary)",
+        "Diamond (wild / special ability / hidden role)",
+        "Plus / Cross (modifier / medic / bonus)",
+        "Pentagon (king / leader / target)"
+      ],
+      "game_mechanics": {
+        "currency_or_chips": "Concentric hollow/solid circles or pill-shaped transit tokens",
+        "hidden_card_or_tile": "Rounded rectangle (radius 6px) with subtle diagonal hatch pattern or centered dot",
+        "directional_movement": "Minimalist 45-degree or 90-degree chevron ticks positioned on the perimeter of a piece (e.g., for Twelve Chess)",
+        "tracks_and_links": "Thick 4px-6px solid colored paths with 45-degree or 90-degree rounded bends (border-radius: 8px)"
+      }
+    }
+  },
+  "layout_and_surfaces": {
+    "elevation": "Flat by default. Use crisp 2px borders instead of drop shadows. Only apply a subtle soft shadow (0 4px 12px rgba(0,0,0,0.08)) when a tile or piece is actively being dragged or hovered.",
+    "corner_radius": {
+      "cards_and_tiles": "8px",
+      "buttons": "6px",
+      "pills_and_badges": "9999px"
+    },
+    "board_framing": "Generous whitespace around the play area (minimum 24px padding). Keep HUD elements (scores, timers, turn indicators) pinned to clean top/bottom bars so the central canvas remains uncluttered."
+  },
+  "motion_and_effects": {
+    "philosophy": "Restrained, functional, and tactile. Motion should clarify state changes (turn handoff, piece movement, tile flip) without slowing down gameplay or distracting from strategy.",
+    "strict_exclusions": [
+      "NO particle explosions, confetti, lens flares, or glow shaders",
+      "NO screen shake or camera zoom",
+      "NO idle bobbing, pulsing, or continuous background animations"
+    ],
+    "allowed_micro_interactions": {
+      "piece_placement_and_slide": {
+        "type": "Spring snap or crisp cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "duration_ms": 180
+      },
+      "tile_reveal_flip": {
+        "type": "Clean 2D horizontal scale/flip or crossfade",
+        "duration_ms": 220
+      },
+      "button_and_tile_hover": {
+        "type": "TranslateY(-2px) + border color darken",
+        "duration_ms": 120
+      },
+      "turn_change_indicator": {
+        "type": "Smooth transit-line progress bar or subtle background tint shift",
+        "duration_ms": 250
+      },
+      "invalid_action_feedback": {
+        "type": "Brief 3px horizontal nudge (2 oscillations) + temporary red border",
+        "duration_ms": 200
+      }
+    },
+    "accessibility": "Must respect @media (prefers-reduced-motion: reduce) by replacing slides/flips with instant 100ms opacity fades."
+  },
+  "audio_feedback_optional": {
+    "style": "Minimalist procedural Web Audio API tones (inspired by Mini Metro's clean musicality). Muted by default or toggleable via a single top-right icon.",
+    "events": {
+      "select_tile": "Soft short sine click (440Hz, 40ms)",
+      "confirm_move": "Clean muted marimba/triangle note (523Hz, 80ms)",
+      "round_win": "Two-note ascending major interval",
+      "round_loss": "Single low muted tone"
+    }
+  },
+  "agent_implementation_directives": [
+    "Implement all colors as CSS custom properties (--color-bg-primary, --color-line-blue, etc.) or Tailwind CSS theme tokens so the entire platform stays consistent.",
+    "Build a shared <GameIcon /> component library using pure inline SVGs adhering to the iconography_system rules.",
+    "Use Framer Motion (or CSS transitions) strictly within the durations and easing curves defined in motion_and_effects.",
+    "Ensure responsive layout for both desktop mouse and mobile touch targets (minimum 44x44px hit areas)."
+  ]
+}

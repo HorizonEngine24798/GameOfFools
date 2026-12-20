@@ -1,0 +1,38 @@
+﻿[[File:BettingBnWTitle.png|600px]]
+
+
+'''Betting Black and White''' is a game used as the 11th death match of [[The Genius: Black Garnet]]. It was also one of the final matches in [[The Genius: Grand Final]], but it ended up not being played.
+
+<mainpage-leftcolumn-start />
+==Rules==
+
+[[File:BettingBnWRules1.png|450px]]
+
+*Both players will receive 30 betting chips and 10 numbered tiles ranging from 0 to 9.
+**0, 2, 4, 6, 8 are black tiles, while 1, 3, 5, 7, 9 are white tiles.
+
+*When the game begins, a screen will be placed between the players. The players will then decide the order of their number tiles and place them face down.
+*They will then bet a portion of their 30 chips on each tile. Players must bet at least one chip on each tile, and must bet all 30 of their chips.
+*When both players are finished betting, the screen will be removed. The game will begin starting from the first tile.
+
+*If the players bet a different amount of chips in a turn, the player who bet less can do one of two things:
+** Match the opponent's bet. If they don't have any chips, they can take chips that were bet on another tile. Each tile must have at least 1 chip remaining. In this case, both numbers will be revealed and the player with the higher number will win.
+** Fold. The opponent will then get the chips that were bet. The tiles for both players will not be revealed.
+
+*If both players bet the same amount in a turn, the tiles will be revealed immediately.
+
+*The game ends when all tiles have been played. The player with more chips at the end will win.
+
+
+<mainpage-endcolumn />
+
+<mainpage-rightcolumn-start />
+{{DeathMatch
+|title1=Betting Black and White
+|season=[[The Genius: Black Garnet]]
+|episode_num=11/12
+}}
+
+<mainpage-endcolumn />
+[[Category:Death Match]]
+[[Category:The Genius: Black Garnet]]
