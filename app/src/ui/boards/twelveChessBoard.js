@@ -1,8 +1,7 @@
-import { TRANSIT_PALETTE } from '../../core/types.js';
 import { renderTwelveChessPieceSvg } from '../icons.js';
 import { localizeTerm } from '../../data/catalog.js';
 import { ROWS, COLS } from '../../games/twelveChess.js';
-import { renderSituationBanner } from '../boardHelpers.js';
+import { renderSituationBanner, renderLegendBar, playerColorById } from '../boardHelpers.js';
 
 let selectedSquare = null;
 let selectedReserve = null;
@@ -10,8 +9,11 @@ let selectedReserve = null;
 export function renderTwelveChessBoard(container, view, legalActions, onAction, ctx) {
   const { humanId, themeModes, themeMode } = ctx;
   const opp = view.players.find((p) => p.id !== humanId);
-  const myTurn = view.turnPlayerId === humanId && view.phase === 'playing';
+  const isFinished = view.phase === 'finished';
+  const myTurn = view.turnPlayerId === humanId && !isFinished;
+  const activePlayer = view.players.find((p) => p.id === view.turnPlayerId);
   const p0Id = view.players[0].id;
+  const colorOf = (pid) => playerColorById(view.players, pid);
 
   const labelMap = {
     king: localizeTerm('twelve_chess', 'king', 'King', themeModes, themeMode),
@@ -21,7 +23,6 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
     feudal_lord: localizeTerm('twelve_chess', 'feudal_lord', 'Feudal Lord', themeModes, themeMode),
   };
 
-  // Compute valid targets for current selection
   const validTargets = new Set();
   if (myTurn && selectedSquare) {
     for (const a of legalActions) {
@@ -37,20 +38,14 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
     }
   }
 
-  const colorOf = (pid) => {
-    const pl = view.players.find((p) => p.id === pid);
-    return TRANSIT_PALETTE[pl.colorIndex % TRANSIT_PALETTE.length];
-  };
-
-  const isFinished = view.phase === 'finished';
-  const activePlayer = view.players.find((p) => p.id === view.turnPlayerId);
-
   container.innerHTML = `
     ${renderSituationBanner({
       phaseLabel: `Turn ${view.turnCount} · Twelve Janggi`,
       promptText: isFinished
-        ? `Winner: ${view.players.find((p)=>p.id===view.winnerId)?.displayName || 'Draw'} (${view.winReason})`
-        : myTurn ? 'Select one of your pieces on the 4×3 grid (or a captured piece in your reserve) to move or drop.' : `Waiting for ${opp.displayName}...`,
+        ? `Winner: ${view.players.find((p) => p.id === view.winnerId)?.displayName || 'Draw'} (${view.winReason})`
+        : myTurn
+          ? 'Select one of your pieces on the 4×3 grid (perimeter arrows show legal move directions) or drop a captured piece.'
+          : `Waiting for ${opp.displayName}...`,
       isMyTurn: myTurn,
       isFinished,
       activePlayer,
@@ -58,7 +53,13 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
       rightMetricValue: `${view.reserves[humanId].length} : ${view.reserves[opp.id].length}`,
     })}
 
-    <!-- Opponent Reserve -->
+    ${renderLegendBar([
+      { label: '<strong>KNG:</strong> 8-way (+ enemy zone survival win)' },
+      { label: '<strong>GEN:</strong> 4 orthogonals' },
+      { label: '<strong>MIN:</strong> 4 diagonals' },
+      { label: '<strong>MAN → LRD:</strong> 1 forward (promotes in enemy back row)' },
+    ])}
+
     <div style="text-align:center;margin-bottom:10px;">
       <span class="hud-label">${opp.displayName}'s Captured Reserve:</span>
       <span style="font-size:12px;">
@@ -66,7 +67,6 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
       </span>
     </div>
 
-    <!-- 4x3 Board -->
     <div class="grid-board" style="grid-template-columns: repeat(3, 1fr);">
       ${Array.from({ length: ROWS }).map((_, r) =>
         Array.from({ length: COLS }).map((__, c) => {
@@ -94,7 +94,6 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
       ).join('')}
     </div>
 
-    <!-- My Reserve -->
     <div style="margin-top:14px;text-align:center;">
       <div class="hud-label">Your Captured Reserve (Click to Drop outside opponent's back row)</div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;">

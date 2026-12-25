@@ -1,7 +1,0 @@
-﻿# Each player was given $10 to start with.
-# Every player randomly chose a number. This number was used as the order to randomly select an envelope that contained 3 news about stock activity.
-# 2 players (player 1 and 2), then, entered a room to receive the stock informations. The next turn, player 1 exited the room and player #3 entered the room. So there would always be 2 people receiving 3 news in every turn. In the next turn, player # 2 exited and player #4 entered, and so on.
-# The stock market was commenced in 2 rounds, starting from 1:00-2:00, then a 30 minute pause to receive another stock activity information in the 2nd round, from 2:00-3:00.
-# The stock selling and buying activity was done freely in the time window.
-# Every player needed to enter the dealer room to sell or buy stock. Time limit was 40 seconds.
-# A player could possess up to 7 stocks of a certain company.

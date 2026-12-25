@@ -1,7 +1,0 @@
-﻿# Each player randomly was assigned in a team by picking draw. There were 3 teams consisted of 3 players.
-# There were three rounds by which each team had to play. So, in total there were 9 plays.
-# Each player mined resources that were put in a box. There were 5 resources, gold (3 points), silver (2 points), silver (1 point), bomb (mining 3 bombs resulted in 0 point regardless any resources they mined), and diamond (x2). Before the mining the team needed to declare the order of the player mining. Player in turn could stop their team's turn.
-# The 6 bystanders declared point. The points from all of the bystanders would be summed. 
-#* When the playing team's total point exceeded the bystanders' total point, the playing team members got the round down of the difference point divided by three. The bystanders got round down of the total point they declared divided by six.
-#* When the playing team's total point was equal to the the bystanders' total point, the playing team got 0 and the bystanders got the number they declared.
-#* When the bystanders' total point exceeded the playing team's total point, the playing team members got point they mined. The lowest point from the bystanders' got the point they declared. The highest point from the bystanders' will be reduced as much as the point they declared.

@@ -48,9 +48,9 @@ const NAME_TO_ID = {
 
 export async function loadPlatformData() {
   const [gamesRes, themeRes, broadcastRes] = await Promise.all([
-    fetch('../games.txt'),
-    fetch('../theme_modes.json'),
-    fetch('../broadcast_matches.json'),
+    fetch(new URL('../../data/games.json', import.meta.url)),
+    fetch(new URL('../../data/theme_modes.json', import.meta.url)),
+    fetch(new URL('../../data/broadcast_matches.json', import.meta.url)),
   ]);
   const gamesJson = await gamesRes.json();
   const themeJson = await themeRes.json();

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GameOfFools — Fan-made browser strategy game collection featuring 45 tabletop & survival games with 4-tier AI opponents." />
+  <title>GameOfFools — 45 Survival Strategy Games</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%2326292B'/%3E%3Ccircle cx='11.5' cy='16' r='4.2' fill='%23FFFFFF'/%3E%3Cpolygon points='21,10.5 26.5,21.5 15.5,21.5' fill='%230088CC'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./app/styles/transit.css" />
+</head>
+<body>
+  <header class="app-topbar">
+    <div class="brand-group">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="4" y="4" width="24" height="24" rx="6" fill="#26292B" />
+        <circle cx="12" cy="16" r="4" fill="#FFFFFF" />
+        <polygon points="20,11 25,21 15,21" fill="#0088CC" />
+      </svg>
+      <div>
+        <h1 class="brand-title">GameOfFools</h1>
+        <div class="brand-subtitle">Transit Logic UI · 45 Games · 4-Tier AI</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="pill-toggle" aria-label="Theme Mode">
+        <button id="btn-theme-faithful" class="active">Faithful</button>
+        <button id="btn-theme-imaginative">Imaginative</button>
+      </div>
+      <button id="btn-sound" class="btn btn-sm">Sound: OFF</button>
+      <button id="btn-back-lobby" class="btn btn-sm" style="display:none;">Back to Lobby</button>
+    </div>
+  </header>
+
+  <main id="app-root" class="app-container">
+    <div class="surface-card">Loading GameOfFools platform...</div>
+  </main>
+
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <strong>Fan-Made Creation Disclaimer:</strong> <em>GameOfFools</em> is an independent, non-commercial, fan-made recreational project inspired by strategy games from television survival shows (including <em>The Genius</em>, <em>The Devil's Plan</em>, <em>Bloody Game</em>, and <em>Society Game</em>). These games are fan-made creations and are not affiliated with, endorsed by, or sponsored by CJ ENM, tvN, Netflix, MBC, Wavve, or any original broadcast rights holders. All code, Transit Logic 2D vector graphics, and AI engines are original implementations.
+    </div>
+  </footer>
+
+  <script type="module" src="./app/src/main.js"></script>
+</body>
+</html>

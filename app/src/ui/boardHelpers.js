@@ -1,8 +1,27 @@
 import { TRANSIT_PALETTE } from '../core/types.js';
 
-export function renderSituationBanner({ phaseLabel, promptText, isMyTurn, isFinished, activePlayer, rightMetricLabel = '', rightMetricValue = '' }) {
+export function playerColor(player) {
+  if (!player) return '#26292B';
+  return TRANSIT_PALETTE[player.colorIndex % TRANSIT_PALETTE.length];
+}
+
+export function playerColorById(players, pid) {
+  if (!pid || !players) return '#26292B';
+  const found = players.find((p) => p.id === pid);
+  return playerColor(found);
+}
+
+export function renderSituationBanner({
+  phaseLabel,
+  promptText,
+  isMyTurn,
+  isFinished,
+  activePlayer,
+  rightMetricLabel = '',
+  rightMetricValue = '',
+}) {
   const stateCls = isFinished ? 'finished-turn' : isMyTurn ? 'my-turn' : 'waiting-turn';
-  const color = activePlayer ? TRANSIT_PALETTE[activePlayer.colorIndex % 16] : '#26292B';
+  const color = playerColor(activePlayer);
   const turnBadge = isFinished
     ? '<span class="badge" style="background:#F3E5F5;color:#4A148C;border-color:#7B3F9E;">MATCH COMPLETE</span>'
     : isMyTurn
@@ -28,21 +47,23 @@ export function renderSituationBanner({ phaseLabel, promptText, isMyTurn, isFini
   `;
 }
 
-export function renderTurnHeader(titleLeft, statusText, rightLabel, rightValue) {
-  return renderSituationBanner({
-    phaseLabel: titleLeft,
-    promptText: statusText,
-    isMyTurn: statusText.toLowerCase().includes('your turn') || statusText.toLowerCase().includes('select') || statusText.toLowerCase().includes('click'),
-    isFinished: statusText.toLowerCase().includes('complete') || statusText.toLowerCase().includes('winner'),
-    activePlayer: null,
-    rightMetricLabel: rightLabel,
-    rightMetricValue: rightValue,
-  });
+export function renderLegendBar(items) {
+  if (!items || items.length === 0) return '';
+  return `
+    <div class="legend-bar" role="note" aria-label="Board Legend">
+      ${items.map((it) => `
+        <span class="legend-item">
+          ${it.icon || ''}
+          <span>${it.label}</span>
+        </span>
+      `).join('')}
+    </div>
+  `;
 }
 
 export function renderActionButtons(actions, labelFn, onAction, container, attr = 'data-act-idx', classFn = null) {
   const html = `
-    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0;">
+    <div class="action-bar">
       ${actions.map((a, idx) => {
         const cls = classFn ? classFn(a) : 'btn btn-accent';
         return `<button class="${cls}" ${attr}="${idx}">${labelFn(a)}</button>`;
