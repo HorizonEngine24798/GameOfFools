@@ -108,17 +108,20 @@ export const openPassGame = {
     const decks = {};
     const slots = {};
     const passesLeft = {};
+    const passedBacks = {};
     for (const p of players) {
       decks[p.id] = buildOpenPassDeck(rng);
       slots[p.id] = [];
       passesLeft[p.id] = 10;
+      passedBacks[p.id] = [];
     }
     return {
       gameId: this.id,
       players: players.map((p) => ({ ...p })),
-      decks, // SECRET card faces (only back color is visible before OPEN)!
+      decks, // SECRET card faces (only top card's back color is visible before OPEN)!
       slots,
       passesLeft,
+      passedBacks,
       turnIdx: 0,
       turnPlayerId: players[0].id,
       phase: 'playing',
@@ -144,6 +147,7 @@ export const openPassGame = {
     const decks = { ...state.decks, [playerId]: state.decks[playerId].slice() };
     const slots = { ...state.slots, [playerId]: state.slots[playerId].slice() };
     const passesLeft = { ...state.passesLeft };
+    const passedBacks = { ...state.passedBacks, [playerId]: (state.passedBacks?.[playerId] || []).slice() };
 
     const top = decks[playerId].shift();
     if (action.type === 'OPEN') {
@@ -153,6 +157,7 @@ export const openPassGame = {
         throw new Error('Cannot pass — must fill remaining expression slots');
       }
       passesLeft[playerId] -= 1;
+      passedBacks[playerId].push(top.back);
     } else {
       throw new Error('Unknown action');
     }
@@ -177,6 +182,7 @@ export const openPassGame = {
         decks,
         slots,
         passesLeft,
+        passedBacks,
         turnIdx: nextIdx,
         turnPlayerId: found ? state.players[nextIdx].id : null,
         phase: found ? 'playing' : 'finished',
@@ -188,21 +194,43 @@ export const openPassGame = {
   getPlayerView(state, viewerId) {
     const scores = {};
     const expressions = {};
+    const redactedSlots = {};
+    const slotCounts = {};
+    const passedCounts = {};
     for (const p of state.players) {
-      const ev = evaluateOpenPassSlots(state.slots[p.id]);
-      scores[p.id] = ev.value;
-      expressions[p.id] = ev.text;
+      slotCounts[p.id] = state.slots[p.id].length;
+      passedCounts[p.id] = 10 - state.passesLeft[p.id];
+      if (state.phase === 'finished' || p.id === viewerId) {
+        const ev = evaluateOpenPassSlots(state.slots[p.id]);
+        scores[p.id] = ev.value;
+        expressions[p.id] = ev.text;
+        redactedSlots[p.id] = state.slots[p.id];
+      } else {
+        scores[p.id] = '?';
+        expressions[p.id] = `${state.slots[p.id].length}/10 sealed`;
+        redactedSlots[p.id] = [];
+      }
     }
     const myDeck = viewerId ? state.decks[viewerId] : [];
+    const myPassedBacks = viewerId ? (state.passedBacks?.[viewerId] || []) : [];
+    const remainingBackCounts = { black: 8, red: 6, blue: 6 };
+    if (viewerId) {
+      for (const c of state.slots[viewerId]) remainingBackCounts[c.back]--;
+      for (const b of myPassedBacks) remainingBackCounts[b]--;
+    }
     return {
       gameId: state.gameId,
       viewerId,
       players: state.players,
-      slots: state.slots,
+      slots: redactedSlots,
+      slotCounts,
+      passedCounts,
+      myPassedBacks,
+      remainingBackCounts,
+      myDeckRemaining: myDeck.length,
       expressions,
       scores,
       myNextBackColor: myDeck.length > 0 ? myDeck[0].back : null,
-      myDeckBackQueue: myDeck.map((c) => c.back),
       myPassesLeft: viewerId ? state.passesLeft[viewerId] : 0,
       turnPlayerId: state.turnPlayerId,
       phase: state.phase,

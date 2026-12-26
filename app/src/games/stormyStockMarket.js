@@ -1,4 +1,4 @@
-import { createRng } from '../core/rng.js';
+import { createRng, shuffleWithRng } from '../core/rng.js';
 
 const TICKERS = ['TRN', 'MTN', 'AIR', 'PWR', 'BIO', 'FIN'];
 
@@ -17,11 +17,12 @@ export const stormyStockMarketGame = {
     );
     const cash = {};
     const holdings = {};
+    const shuffledClues = shuffleWithRng([...TICKERS, ...TICKERS, ...TICKERS], rng);
     const clues = {};
     players.forEach((p, i) => {
       cash[p.id] = config.startingCash ?? 10;
       holdings[p.id] = Object.fromEntries(TICKERS.map((t) => [t, 0]));
-      clues[p.id] = TICKERS[i % TICKERS.length];
+      clues[p.id] = shuffledClues[i];
     });
     return {
       gameId: this.id,
@@ -98,9 +99,13 @@ export const stormyStockMarketGame = {
   getPlayerView(state, viewerId) {
     const scores = {};
     for (const p of state.players) {
-      let net = state.cash[p.id];
-      for (const t of TICKERS) net += state.holdings[p.id][t] * state.prices[t];
-      scores[p.id] = net;
+      if (state.phase === 'finished' || p.id === viewerId) {
+        let net = state.cash[p.id];
+        for (const t of TICKERS) net += state.holdings[p.id][t] * state.prices[t];
+        scores[p.id] = net;
+      } else {
+        scores[p.id] = '?';
+      }
     }
     const clueTicker = viewerId ? state.clues[viewerId] : TICKERS[0];
     const clueDelta = state.newsSchedule[state.round - 1]?.[clueTicker] ?? 0;

@@ -221,7 +221,8 @@ export const indianPokerGame = {
         round: state.round,
         type: 'fold',
         foldedBy: playerId,
-        cards: { [playerId]: myCard, [opp.id]: oppCard },
+        // Keep non-penalty folded card mucked face-down ('?') so folding doesn't reveal unpenalized blind card!
+        cards: { [playerId]: penaltyPaid > 0 ? myCard : '?', [opp.id]: '?' },
         winnerId: opp.id,
         potWon: state.pot,
         carryPot: 0,

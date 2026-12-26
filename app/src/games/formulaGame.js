@@ -84,9 +84,21 @@ export const formulaGame = {
 
   getPlayerView(state, viewerId) {
     const scores = {};
+    const nums = {};
+    const ops = {};
+    const handCounts = {};
     for (const p of state.players) {
-      const eq = bestEquationValue(state.nums[p.id], state.ops[p.id], state.target);
-      scores[p.id] = Math.max(0, 50 - eq.dist);
+      handCounts[p.id] = { nums: state.nums[p.id].length, ops: state.ops[p.id].length };
+      if (state.phase === 'finished' || p.id === viewerId) {
+        const eq = bestEquationValue(state.nums[p.id], state.ops[p.id], state.target);
+        scores[p.id] = Math.max(0, 50 - eq.dist);
+        nums[p.id] = state.nums[p.id].slice();
+        ops[p.id] = state.ops[p.id].slice();
+      } else {
+        scores[p.id] = '?';
+        nums[p.id] = null;
+        ops[p.id] = null;
+      }
     }
     return {
       gameId: state.gameId,
@@ -95,9 +107,12 @@ export const formulaGame = {
       target: state.target,
       round: state.round,
       totalRounds: state.totalRounds,
+      numDeckRemaining: state.numDeck.length,
+      opDeckRemaining: state.opDeck.length,
       discardPool: state.discardPool,
-      nums: state.nums,
-      ops: state.ops,
+      nums,
+      ops,
+      handCounts,
       scores,
       turnPlayerId: state.turnPlayerId,
       phase: state.phase,

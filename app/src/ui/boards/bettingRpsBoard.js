@@ -1,4 +1,12 @@
-import { renderSymbolSvg, renderChipStack } from '../visuals.js';
+import {
+  renderSymbolSvg,
+  renderChipStack,
+  renderPlayingCard,
+  renderPeekableCard,
+  bindCasinoPeekInteractions,
+  renderDeckShoe,
+  renderTrashTray,
+} from '../visuals.js';
 import { renderSituationBanner } from '../boardHelpers.js';
 
 let selectedOutcome = 'win';
@@ -58,19 +66,46 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
       }).join('')}
     </div>
 
-    <!-- Remaining Spectator Pool -->
-    <div class="surface-card" style="background:var(--color-bg-primary);margin-bottom:16px;">
-      <div class="hud-label">Unrevealed Spectator Card Pool (${view.rounds - view.revealedSigns.length} cards left)</div>
-      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
-        ${['rock', 'paper', 'scissors'].map((s) => `
-          <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:#FFF;border:2px solid var(--color-border-crisp);border-radius:8px;min-width:118px;">
-            ${renderSymbolSvg(s, 30)}
-            <div>
-              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--color-text-secondary);">${s}</div>
-              <strong class="tabular-nums" style="font-size:18px;">${view.remainingPool[s]}</strong>
-            </div>
+    <!-- Casino Spectator Deck, Clash Mat & Initial 10-Card Distribution (Count Revealed Signs From Memory!) -->
+    <div class="poker-table-felt casino-felt-arena" style="margin-bottom:16px;">
+      <div class="casino-dealer-bar">
+        ${renderDeckShoe(Math.max(0, view.rounds - view.revealedSigns.length), 'SPECTATOR DECK', 'black')}
+        <div style="text-align:center;">
+          <div class="casino-felt-heading">ROUND ${view.round} CLASH CARDS</div>
+          <div style="display:flex;gap:14px;justify-content:center;align-items:center;margin-top:6px;">
+            ${renderPlayingCard(null, { faceDown: true, subLabel: 'SPECTATOR', width: 54, height: 74 })}
+            <span style="color:#FFF;font-weight:800;font-size:13px;">VS</span>
+            ${view.subPhase === 'place_bet'
+              ? (view.chosenSign
+                  ? renderPeekableCard(view.chosenSign.toUpperCase().slice(0, 3), { peekKey: `rps-${view.round}`, color: 'blue', subLabel: 'YOUR SIGN', width: 54, height: 74 })
+                  : renderPlayingCard(null, { faceDown: true, color: 'blue', subLabel: 'LOCKED', width: 54, height: 74 }))
+              : `<div class="casino-empty-slot" style="width:54px;height:74px;">SIGN</div>`}
           </div>
-        `).join('')}
+        </div>
+        ${renderTrashTray({
+          totalCount: view.revealedSigns.length,
+          faceUp: false,
+          label: 'SWEPT ROUNDS',
+          flipPrefix: 'rps-trash',
+        })}
+      </div>
+
+      <div class="casino-center-well" style="margin-top:12px;">
+        <div class="casino-felt-heading">INITIAL 10-CARD SPECTATOR POOL (TRACK REVEALS MENTALLY!)</div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+          ${['rock', 'paper', 'scissors'].map((s) => {
+            const initCnt = (view.initialPool || view.remainingPool)[s];
+            return `
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(255,255,255,0.95);border-radius:8px;color:#26292B;">
+                ${renderSymbolSvg(s, 24)}
+                <div style="text-align:left;">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#646B70;">Start ${s}</div>
+                  <strong class="tabular-nums" style="font-size:15px;">×${initCnt}</strong>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     </div>
 
@@ -118,22 +153,18 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
       </div>
     ` : ''}
 
-    ${view.history.length > 0 ? `
-      <div>
-        <div class="hud-label">Round Results</div>
-        <div class="event-log" style="max-height:140px;">
-          ${view.history.slice().reverse().map((h) => {
-            const pName = view.players.find((p) => p.id === h.playPlayerId)?.displayName;
-            return `
-              <div class="event-log-item">
-                R${h.round}: <strong>${pName}</strong> played <strong>${h.chosenSign.toUpperCase()}</strong> vs Spectator <strong>${h.specSign.toUpperCase()}</strong> → <strong>${h.outcome.toUpperCase()}</strong> (Bet: ${h.betAmount} on ${h.betOutcome.toUpperCase()})
-              </div>
-            `;
-          }).join('')}
+    ${view.history.length > 0 ? (() => {
+      const h = view.history[view.history.length - 1];
+      const pName = view.players.find((p) => p.id === h.playPlayerId)?.displayName;
+      return `
+        <div class="info-callout">
+          <strong>Previous Round (R${h.round}):</strong> <strong>${pName}</strong> played <strong>${h.chosenSign.toUpperCase()}</strong> vs Spectator <strong>${h.specSign.toUpperCase()}</strong> → <strong>${h.outcome.toUpperCase()}</strong> (Bet: ${h.betAmount} on ${h.betOutcome.toUpperCase()})
         </div>
-      </div>
-    ` : ''}
+      `;
+    })() : ''}
   `;
+
+  bindCasinoPeekInteractions(container);
 
   if (myTurn) {
     container.querySelectorAll('button[data-bet-out]').forEach((btn) => {

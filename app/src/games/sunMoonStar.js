@@ -115,6 +115,7 @@ export const sunMoonStarGame = {
       players: state.players,
       round: state.round,
       rounds: state.rounds,
+      initialPool: { ...state.initialPool },
       remainingPool,
       chips: { ...state.chips },
       scores: { ...state.chips },

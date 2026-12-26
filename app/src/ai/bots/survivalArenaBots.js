@@ -26,16 +26,12 @@ export function chooseFoodChainAction(view, legalActions, rng, difficulty) {
     return makeDecision(sorted[0], { tier: 'medium', strategy: 'meta_crowd_density', depthOrRollouts: 0, reasoning: `Role ${myRole} -> ${sorted[0].habitat}.` });
   }
 
-  // HARD & IMPOSSIBLE: Parse predation kill logs to track revealed apex predators and their current habitats
+  // HARD & IMPOSSIBLE: Parse predation kill logs to track habitats where kills recently occurred
   const knownPredHabitats = new Set();
   for (const h of view.history || []) {
     for (const k of h.kills || []) {
-      for (const dangerRole of eatsMe) {
-        if (k.includes(`(${dangerRole})`)) {
-          const predPlayer = view.players.find((pl) => k.startsWith(pl.displayName + ' '));
-          if (predPlayer && view.alive[predPlayer.id]) knownPredHabitats.add(view.habitats[predPlayer.id]);
-        }
-      }
+      const m = k.match(/in (River|Sky|Forest|Field)$/);
+      if (m && eatsMe.length > 0) knownPredHabitats.add(m[1]);
     }
   }
 

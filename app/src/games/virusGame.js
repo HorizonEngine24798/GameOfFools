@@ -29,6 +29,7 @@ export const virusGame = {
       roles, // SECRET!
       alive,
       infected,
+      pendingActions: [], // Queued covertly within each round!
       researchHits: {}, // { [researcherId]: [antibodyTargetId, ...] } — private to researcher team!
       cureProgress: 0,
       round: 1,
@@ -62,23 +63,8 @@ export const virusGame = {
     const infected = { ...state.infected };
     const researchHits = { ...state.researchHits };
     let cureProgress = state.cureProgress;
-    let publicLog = `${playerId}: completed covert turn`;
-
-    if (action.type === 'INFECT') {
-      if (state.roles[action.targetId] !== 'antibody') {
-        infected[action.targetId] = true;
-      }
-      publicLog = `Bio-scanner alert: ${infected[action.targetId] ? action.targetId + ' tested INFECTED' : 'an exposure attempt failed (immune target)'}`;
-    } else if (action.type === 'RESEARCH') {
-      if (state.roles[action.targetId] === 'antibody') {
-        cureProgress += 1;
-        researchHits[playerId] = [...(researchHits[playerId] || []), action.targetId];
-        publicLog = `Lab breakthrough! Cure synthesis advanced to ${cureProgress}/2.`;
-      }
-    } else if (action.type === 'SHOOT') {
-      alive[action.targetId] = false;
-      publicLog = `Officer ${playerId} eliminated ${action.targetId} (Role revealed: ${state.roles[action.targetId].toUpperCase()})!`;
-    }
+    let pendingActions = [...(state.pendingActions || []), { playerId, action }];
+    const newLogs = [];
 
     let nextIdx = (state.turnIdx + 1) % state.players.length;
     let wrapped = nextIdx <= state.turnIdx;
@@ -89,14 +75,54 @@ export const virusGame = {
       if (nextIdx <= prev) wrapped = true;
     }
 
+    // Resolve all covert actions SIMULTANEOUSLY at end of round so turn timing never outs hidden roles!
+    if (wrapped) {
+      let newInfections = 0;
+      let cureDelta = 0;
+      for (const item of pendingActions) {
+        const act = item.action;
+        if (!alive[item.playerId]) continue;
+        if (act.type === 'SHOOT' && alive[act.targetId]) {
+          alive[act.targetId] = false;
+          const tName = state.players.find((p) => p.id === act.targetId)?.displayName || act.targetId;
+          newLogs.push(`R${state.round} Security Strike: ${tName} was eliminated (Role: ${state.roles[act.targetId].toUpperCase()})!`);
+        }
+      }
+      for (const item of pendingActions) {
+        const act = item.action;
+        if (!alive[item.playerId]) continue;
+        if (act.type === 'INFECT' && alive[act.targetId]) {
+          if (state.roles[act.targetId] !== 'antibody' && !infected[act.targetId]) {
+            infected[act.targetId] = true;
+            newInfections++;
+          }
+        } else if (act.type === 'RESEARCH' && alive[act.targetId]) {
+          if (state.roles[act.targetId] === 'antibody') {
+            cureProgress += 1;
+            cureDelta += 1;
+            researchHits[item.playerId] = [...(researchHits[item.playerId] || []), act.targetId];
+          }
+        }
+      }
+      newLogs.push(`End of Round ${state.round}: ${newInfections} new infection(s) detected · Cure synthesis ${cureProgress}/2${cureDelta > 0 ? ' (+ breakthrough!)' : ''}.`);
+      pendingActions = [];
+      // Re-verify nextIdx is still alive after Officer shots
+      let g2 = 0;
+      while (!alive[state.players[nextIdx].id] && g2++ < state.players.length) {
+        nextIdx = (nextIdx + 1) % state.players.length;
+      }
+    }
+
     const round = wrapped ? state.round + 1 : state.round;
     const terroristsAlive = state.players.some((p) => alive[p.id] && state.roles[p.id] === 'terrorist');
     const infectableCitizens = state.players.filter((p) => alive[p.id] && state.roles[p.id] !== 'terrorist' && state.roles[p.id] !== 'antibody');
     const allCitizensInfected = infectableCitizens.length === 0 || infectableCitizens.every((p) => infected[p.id]);
 
     let winnerTeam = null;
-    if (!terroristsAlive || cureProgress >= 2) winnerTeam = 'citizens';
-    else if (allCitizensInfected || round > state.totalRounds) winnerTeam = 'terrorists';
+    if (wrapped || !terroristsAlive) {
+      if (!terroristsAlive || cureProgress >= 2) winnerTeam = 'citizens';
+      else if (allCitizensInfected || round > state.totalRounds) winnerTeam = 'terrorists';
+    }
 
     const finished = Boolean(winnerTeam);
     return {
@@ -104,6 +130,7 @@ export const virusGame = {
         ...state,
         alive,
         infected,
+        pendingActions,
         researchHits,
         cureProgress,
         round: finished ? state.round : round,
@@ -111,9 +138,9 @@ export const virusGame = {
         turnPlayerId: finished ? null : state.players[nextIdx].id,
         winnerTeam,
         phase: finished ? 'finished' : 'playing',
-        history: [...state.history, publicLog],
+        history: newLogs.length > 0 ? [...state.history, ...newLogs] : state.history,
       },
-      events: [{ type: action.type, playerId }],
+      events: [{ type: 'COVERT_ACTION_LOCKED', playerId }],
     };
   },
 

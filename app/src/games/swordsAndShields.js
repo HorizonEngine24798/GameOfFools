@@ -22,8 +22,8 @@ export const swordsAndShieldsGame = {
       if (t === 'A') teamA.push(p.id);
       else teamB.push(p.id);
     });
-    leaders.A = teamA[0];
-    leaders.B = teamB[0];
+    leaders.A = teamA[Math.floor(rng() * teamA.length)];
+    leaders.B = teamB[Math.floor(rng() * teamB.length)];
 
     const equipTeam = (pids) => {
       const pool = shuffleWithRng(['sword', 'sword', 'sword', 'sword', 'dual_sword', 'shield', 'shield', 'shield', 'bare', 'bare', 'sword', 'shield'], rng);

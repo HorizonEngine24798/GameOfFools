@@ -1,0 +1,73 @@
+{
+  "run_name": "devils_plan_s1_mixed_frontier",
+  "ruleset": "devils_plan_s1",
+  "seed": 20261226,
+  "total_days": 7,
+  "starting_pieces": 3,
+  "prison_size": 2,
+  "timing": {
+    "block_minutes": 5,
+    "room_turn_budget": 10,
+    "pre_match_minutes": 30,
+    "between_rounds_minutes": 30,
+    "post_match_minutes": 30,
+    "night_morning_minutes": 30,
+    "interviewer_nudge_interval_minutes": 60
+  },
+  "interviewer_endpoint": {
+    "provider": "openai",
+    "model": "gpt-4o",
+    "api_key_env": "OPENAI_API_KEY",
+    "temperature": 0.6,
+    "max_tokens": 800
+  },
+  "summarizer_endpoint": {
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "api_key_env": "OPENAI_API_KEY",
+    "temperature": 0.2,
+    "max_tokens": 900
+  },
+  "seats": [
+    {
+      "seat_id": "p1",
+      "display_name": "Player 1",
+      "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p2",
+      "display_name": "Player 2",
+      "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p3",
+      "display_name": "Player 3",
+      "endpoint": { "provider": "anthropic", "model": "claude-3-7-sonnet-latest", "api_key_env": "ANTHROPIC_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p4",
+      "display_name": "Player 4",
+      "endpoint": { "provider": "anthropic", "model": "claude-3-7-sonnet-latest", "api_key_env": "ANTHROPIC_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p5",
+      "display_name": "Player 5",
+      "endpoint": { "provider": "gemini", "model": "gemini-2.5-pro", "api_key_env": "GEMINI_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p6",
+      "display_name": "Player 6",
+      "endpoint": { "provider": "gemini", "model": "gemini-2.5-pro", "api_key_env": "GEMINI_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p7",
+      "display_name": "Player 7",
+      "endpoint": { "provider": "openrouter", "model": "qwen/qwen-2.5-72b-instruct", "api_key_env": "OPENROUTER_API_KEY", "temperature": 0.7 }
+    },
+    {
+      "seat_id": "p8",
+      "display_name": "Player 8",
+      "endpoint": { "provider": "openrouter", "model": "deepseek/deepseek-chat", "api_key_env": "OPENROUTER_API_KEY", "temperature": 0.7 }
+    }
+  ]
+}

@@ -1,7 +1,13 @@
 import { renderSituationBanner, renderLegendBar, renderLogBox } from '../boardHelpers.js';
-import { renderPlayingCard, renderChipStack } from '../visuals.js';
+import {
+  renderPlayingCard,
+  renderPeekableCard,
+  bindCasinoPeekInteractions,
+  renderDeckShoe,
+  renderTrashTray,
+  renderChipStack,
+} from '../visuals.js';
 import { computeMinusAuctionScore } from '../../games/minusAuction.js';
-import { bestEquationValue } from '../../core/mathEval.js';
 
 function groupConsecutiveRuns(cubes) {
   const sorted = cubes.slice().sort((a, b) => a - b);
@@ -90,7 +96,8 @@ export function renderAuctionHouseBoard(container, view, legalActions, onAction,
       </div>
     `;
 
-    if (myTurn) {
+    bindCasinoPeekInteractions(container);
+  if (myTurn) {
       container.querySelector('#btn-ma-take')?.addEventListener('click', () => onAction({ type: 'TAKE' }));
       container.querySelector('#btn-ma-pass')?.addEventListener('click', () => onAction({ type: 'PASS' }));
     }
@@ -99,31 +106,45 @@ export function renderAuctionHouseBoard(container, view, legalActions, onAction,
 
   // 2. CHAIN AUCTION, EXPRESSION AUCTION, HOW MUCH?, FORMULA GAME
   const target = view.target || view.targetValue || 10;
-  const myEq = view.nums?.[humanId] ? bestEquationValue(view.nums[humanId], view.ops?.[humanId] || ['+'], target) : null;
 
   container.innerHTML = `
     ${renderSituationBanner({
       phaseLabel: view.lotIdx !== undefined ? `Lot ${Math.min(view.lotIdx + 1, view.totalLots)} / ${view.totalLots}` : `Round ${view.round} / ${view.totalRounds}`,
       promptText: isFinished
-        ? 'Competition Complete!'
+        ? 'Competition Complete — All Hidden Cards & Equations Revealed!'
         : myTurn
           ? (gid === 'how_much'
-              ? `Evaluator hint range is $${view.hintRange[0]}–$${view.hintRange[1]}. Bid high without going over!`
+              ? `Evaluator window is $${view.hintRange[0]}–$${view.hintRange[1]} (true target sits secretly inside). Bid high without busting!`
               : gid === 'formula_game'
-                ? `Build an equation hitting ${target}. Draw a Number/Operator envelope or claim a free Discard!`
-                : `Place your bid for the current lot (Target = ${target})!`)
+                ? `Target = ${target}. Hover your drafted cards to peek, then draw a Number/Operator envelope or claim from Face-Up Discard!`
+                : `Calculate mentally toward Target = ${target} and place your bid for the current lot!`)
           : `Waiting for ${activePlayer?.displayName}...`,
       isMyTurn: myTurn,
       isFinished,
       activePlayer,
-      rightMetricLabel: myEq ? `Best Eq (→${target})` : 'Your Score',
-      rightMetricValue: myEq ? `${myEq.expr} = ${myEq.bestVal}` : `${view.scores[humanId]}`,
+      rightMetricLabel: isFinished ? 'Final Score' : 'Target Goal',
+      rightMetricValue: isFinished ? `${view.scores[humanId]}` : `→ ${target}`,
     })}
+
+    ${gid === 'formula_game' ? `
+      <div class="poker-table-felt casino-felt-arena" style="margin-bottom:14px;">
+        <div class="casino-dealer-bar">
+          ${renderDeckShoe(view.numDeckRemaining ?? 10, 'NUMBER ENVELOPES', 'blue')}
+          ${renderDeckShoe(view.opDeckRemaining ?? 6, 'OPERATOR ENVELOPES', 'red')}
+          ${renderTrashTray({
+            cards: (view.discardPool || []).map((v) => ({ val: v, color: typeof v === 'number' ? 'blue' : 'red' })),
+            faceUp: true,
+            label: 'PUBLIC DISCARD POOL',
+            flipPrefix: 'fg-discard',
+          })}
+        </div>
+      </div>
+    ` : ''}
 
     ${view.currentLot ? `
       <div class="surface-card" style="text-align:center;background:var(--color-bg-primary);margin-bottom:14px;">
         <div class="hud-label">Current Lot Up For Bid</div>
-        <div style="display:flex;justify-content:center;margin:8px 0;">
+        <div style="display:flex;justify-content:center;margin:8px 0;" data-flip-id="auc-lot-${view.round || view.lotIdx}" data-deal-card>
           ${renderPlayingCard(view.currentLot.val, { color: view.currentLot.kind === 'op' ? 'red' : 'blue', subLabel: view.currentLot.kind.toUpperCase() })}
         </div>
       </div>
@@ -138,19 +159,40 @@ export function renderAuctionHouseBoard(container, view, legalActions, onAction,
     ` : ''}
 
     ${view.nums ? `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;margin-bottom:14px;">
-        ${view.players.map((p) => `
-          <div class="surface-card" style="padding:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong style="font-size:12.5px;">${p.displayName}</strong>
-              ${view.coins ? renderChipStack(view.coins[p.id], 'coins') : `<span class="badge tabular-nums">Score: ${view.scores[p.id]}</span>`}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(215px, 1fr));gap:10px;margin-bottom:14px;">
+        ${view.players.map((p) => {
+          const isMe = p.id === humanId;
+          const pNums = view.nums[p.id];
+          const pOps = view.ops[p.id];
+          const hc = view.handCounts?.[p.id];
+
+          return `
+            <div class="surface-card" style="padding:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <strong style="font-size:12.5px;">${p.displayName}</strong>
+                ${view.coins ? renderChipStack(view.coins[p.id], 'coins') : `<span class="badge tabular-nums">Score: ${view.scores[p.id]}</span>`}
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                ${pNums === null && hc ? `
+                  ${Array.from({ length: hc.nums }, () => renderPlayingCard(null, { faceDown: true, color: 'blue', subLabel: 'NUM', width: 36, height: 52 })).join('')}
+                  ${Array.from({ length: hc.ops }, () => renderPlayingCard(null, { faceDown: true, color: 'red', subLabel: 'OP', width: 36, height: 52 })).join('')}
+                ` : `
+                  ${!isMe && !isFinished && view.hasSecretNum ? renderPlayingCard(null, { faceDown: true, color: 'black', subLabel: 'SECRET', width: 36, height: 52 }) : ''}
+                  ${(pNums || []).map((n, idx) =>
+                    isMe && !isFinished && (gid === 'formula_game' || (gid === 'chain_auction' && idx === 0))
+                      ? renderPeekableCard(n, { peekKey: `${gid}-${p.id}-n-${idx}`, color: 'blue', subLabel: idx === 0 && gid === 'chain_auction' ? 'SECRET' : 'NUM', width: 42, height: 58 })
+                      : renderPlayingCard(n, { color: 'blue', width: 38, height: 54 })
+                  ).join('')}
+                  ${(pOps || []).map((o, idx) =>
+                    isMe && !isFinished && gid === 'formula_game'
+                      ? renderPeekableCard(o, { peekKey: `${gid}-${p.id}-o-${idx}`, color: 'red', subLabel: 'OP', width: 42, height: 58 })
+                      : renderPlayingCard(o, { color: 'red', width: 38, height: 54 })
+                  ).join('')}
+                `}
+              </div>
             </div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">
-              ${(view.nums[p.id] || []).map((n) => `<span class="badge tabular-nums" style="background:#E1F5FE;border-color:#0088CC;">${n}</span>`).join('')}
-              ${(view.ops[p.id] || []).map((o) => `<span class="badge tabular-nums" style="background:#FFEBEE;border-color:#E53935;">${o}</span>`).join('')}
-            </div>
-          </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
     ` : ''}
 
@@ -172,6 +214,7 @@ export function renderAuctionHouseBoard(container, view, legalActions, onAction,
     ${view.history?.length ? renderLogBox('Round Log', view.history.map((h) => typeof h === 'string' ? h : `R${h.round}: Hidden Target was $${h.target} — Winner bid $${h.bestBid || 0}`)) : ''}
   `;
 
+  bindCasinoPeekInteractions(container);
   if (myTurn) {
     container.querySelectorAll('button[data-auc-idx]').forEach((b) => {
       b.addEventListener('click', () => onAction(legalActions[Number(b.dataset.aucIdx)]));

@@ -38,21 +38,31 @@ cd GameOfFools
 
 ### 2. Launch with One Click / Command
 
-- **Windows**: Double-click **`start.bat`** (automatically starts a local server on `http://localhost:8765/` and opens your browser).
+- **Windows**: Double-click **`start.bat`** (starts `server.py` on `0.0.0.0:8765` for local play, Wi-Fi LAN multiplayer, and the AI Survival Tournament Inspector).
 - **macOS / Linux**:
   ```bash
   chmod +x start.sh
   ./start.sh
   ```
-- **Manual Command (Python 3 or Node.js)**:
+- **Manual Command (Zero-Dependency Python 3.10+)**:
   ```bash
-  # Using Python 3 (built into macOS/Linux & standard on Windows)
-  python -m http.server 8765
-
-  # OR using Node.js (no install required)
-  npm start
+  python server.py 8765
   ```
-  Then open **`http://localhost:8765/`** in Chrome, Edge, Firefox, or Safari.
+  Then open **`http://localhost:8765/`** (or the printed `http://<YOUR-LAN-IP>:8765/` URL on phones/laptops on the same Wi-Fi for **LAN Multiplayer**).
+
+### 3. Run 7-Day Autonomous Multi-LLM Survival Tournaments (CLI)
+
+See **[`AI_HANDOFF_GUIDE.md`](./AI_HANDOFF_GUIDE.md)** and **[`docs/RESEARCH_AND_PROGRESS_NOTES.md`](./docs/RESEARCH_AND_PROGRESS_NOTES.md)** for full experimental documentation:
+```bash
+# Run Devil's Plan Season 1 ruleset (0-Piece bankruptcy + 2-person Prison)
+python run_tournament.py --config tournament/configs/devils_plan_s1_mixed.json
+
+# Run Guaranteed-Daily-Kill comparison baseline
+python run_tournament.py --config tournament/configs/guaranteed_kill_mixed.json
+
+# Resume after any crash or interruption
+python run_tournament.py --resume experiments/<run_directory>
+```
 
 > **Note:** Always open the app over `http://localhost:...` rather than double-clicking `index.html` as a `file://` URL, because modern browsers block `<script type="module">` and `fetch()` over `file://` for CORS security.
 

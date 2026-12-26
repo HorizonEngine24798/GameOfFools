@@ -55,7 +55,13 @@ export function chooseOpenPassAction(view, legalActions, rng, difficulty) {
   }
 
   const rollouts = difficulty === 'impossible' ? 96 : 16;
-  const backQueue = view.myDeckBackQueue || [nextBack];
+  // Build honest unrevealed back-color pool (NO future order X-ray; only top card `nextBack` is fixed at index 0!)
+  const unseenFutureBacks = [];
+  const rbc = view.remainingBackCounts || { black: 4, red: 3, blue: 3 };
+  for (const col of ['black', 'red', 'blue']) {
+    const cnt = Math.max(0, (rbc[col] || 0) - (col === nextBack ? 1 : 0));
+    for (let k = 0; k < cnt; k++) unseenFutureBacks.push(col);
+  }
 
   function smartInsidePolicy(curSlots, bCol, curPasses, remQueueSlice, byColorPools) {
     const slotIdx = curSlots.length; // 0..9
@@ -87,20 +93,20 @@ export function chooseOpenPassAction(view, legalActions, rng, difficulty) {
     return futureHigh < needSlots;
   }
 
-  function rolloutCompletion(simSlots, queueIdx, pLeft, byColorPools) {
+  function rolloutCompletion(simSlots, queueIdx, pLeft, byColorPools, sampledQueue) {
     const curSlots = simSlots.slice();
     let curPasses = pLeft;
-    for (let q = queueIdx; q < backQueue.length && curSlots.length < 10; q++) {
-      const bCol = backQueue[q];
+    for (let q = queueIdx; q < sampledQueue.length && curSlots.length < 10; q++) {
+      const bCol = sampledQueue[q];
       const pool = byColorPools[bCol];
       const card = pool.length > 0 ? pool[pool.length - 1] : { kind: 'num', val: 4, back: bCol };
       const need = 10 - curSlots.length;
-      const remCardsAfter = backQueue.length - 1 - q;
+      const remCardsAfter = sampledQueue.length - 1 - q;
       let openIt = false;
       if (curPasses <= 0 || remCardsAfter < need) {
         openIt = true;
       } else {
-        openIt = smartInsidePolicy(curSlots, bCol, curPasses, backQueue.slice(q + 1), byColorPools);
+        openIt = smartInsidePolicy(curSlots, bCol, curPasses, sampledQueue.slice(q + 1), byColorPools);
       }
       if (pool.length > 0) pool.pop();
       if (openIt) curSlots.push(card);
@@ -113,6 +119,7 @@ export function chooseOpenPassAction(view, legalActions, rng, difficulty) {
 
   let sumOpen = 0, sumPass = 0;
   for (let r = 0; r < rollouts; r++) {
+    const sampledQueue = [nextBack, ...shuffleWithRng(unseenFutureBacks, rng)];
     const pools1 = {
       black: shuffleWithRng(remPool.filter((c) => c.back === 'black'), rng),
       red: shuffleWithRng(remPool.filter((c) => c.back === 'red'), rng),
@@ -126,8 +133,8 @@ export function chooseOpenPassAction(view, legalActions, rng, difficulty) {
     const top1 = pools1[nextBack].pop() || { kind: 'num', val: 5, back: nextBack };
     pools2[nextBack].pop();
 
-    sumOpen += rolloutCompletion([...mySlots, top1], 1, view.myPassesLeft, pools1);
-    sumPass += rolloutCompletion(mySlots, 1, view.myPassesLeft - 1, pools2);
+    sumOpen += rolloutCompletion([...mySlots, top1], 1, view.myPassesLeft, pools1, sampledQueue);
+    sumPass += rolloutCompletion(mySlots, 1, view.myPassesLeft - 1, pools2, sampledQueue);
   }
 
   const evOpen = sumOpen / rollouts;

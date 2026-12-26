@@ -84,6 +84,37 @@ export function runAllTests(onProgress = null) {
     results.push({ name: 'Leak Test: Memory Maze', passed: ok, detail: ok ? '32 hidden walls stripped.' : 'LEAK!' });
   }
 
+  // Open, Pass: no future deck X-ray & opponent expressions masked during play
+  {
+    const p7 = Array.from({ length: 7 }, (_, i) => makePlayerMeta(i, `P${i + 1}`, i > 0));
+    const s = PLAYABLE_GAMES.open_pass.module.createInitialState(p7, 303);
+    const v = PLAYABLE_GAMES.open_pass.module.getPlayerView(s, 'p1');
+    const ok = !('myDeckBackQueue' in v) && v.scores.p2 === '?' && v.slots.p2.length === 0;
+    results.push({ name: 'Leak Test: Open, Pass Booth Privacy', passed: ok, detail: ok ? 'Future deck order & rival booths sealed.' : 'LEAK!' });
+  }
+
+  // Zombie Game & Stormy Stock Market: rival live points/holdings masked
+  {
+    const p7 = Array.from({ length: 7 }, (_, i) => makePlayerMeta(i, `P${i + 1}`, i > 0));
+    const zs = PLAYABLE_GAMES.zombie_game.module.createInitialState(p7, 404);
+    const zv = PLAYABLE_GAMES.zombie_game.module.getPlayerView(zs, 'p1');
+    const ss = PLAYABLE_GAMES.stormy_stock_market.module.createInitialState(p7, 404);
+    const sv = PLAYABLE_GAMES.stormy_stock_market.module.getPlayerView(ss, 'p1');
+    const ok = zv.scores.p2 === '?' && sv.scores.p2 === '?';
+    results.push({ name: 'Leak Test: Zombie & Stock Market Live Scores', passed: ok, detail: ok ? 'Opponent live touch points & net worth masked.' : 'LEAK!' });
+  }
+
+  // Formula Game & Chain Auction: rival hands/secret starter masked
+  {
+    const p4 = Array.from({ length: 4 }, (_, i) => makePlayerMeta(i, `P${i + 1}`, i > 0));
+    const fs = PLAYABLE_GAMES.formula_game.module.createInitialState(p4, 505);
+    const fv = PLAYABLE_GAMES.formula_game.module.getPlayerView(fs, 'p1');
+    const cs = PLAYABLE_GAMES.chain_auction.module.createInitialState(p4, 505);
+    const cv = PLAYABLE_GAMES.chain_auction.module.getPlayerView(cs, 'p1');
+    const ok = fv.nums.p2 === null && fv.ops.p2 === null && String(cv.scores.p2).includes('?');
+    results.push({ name: 'Leak Test: Formula & Chain Auction Hands', passed: ok, detail: ok ? 'Opponent drawn envelopes & secret starter masked.' : 'LEAK!' });
+  }
+
   return results;
 }
 

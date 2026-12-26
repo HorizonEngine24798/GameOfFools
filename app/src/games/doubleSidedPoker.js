@@ -179,7 +179,8 @@ export const doubleSidedPokerGame = {
       }
 
       const wName = wId ? state.players.find((p) => p.id === wId)?.displayName : 'Tie';
-      const msg = `R${state.round}: Showdown (${c0.front}/${c0.back} [${s0}] vs ${c1.front}/${c1.back} [${s1}]) → ${wName} (${pot}${bonus ? `+${bonus}` : ''} chips).`;
+      const fmtCard = (c, s) => (s === 'front' ? `${c.front}/?` : `${c.front}/${c.back}`);
+      const msg = `R${state.round}: Showdown (${fmtCard(c0, s0)} [${s0}] vs ${fmtCard(c1, s1)} [${s1}]) → ${wName} (${pot}${bonus ? `+${bonus}` : ''} chips).`;
       const finished = chips[p0] <= 0 || chips[p1] <= 0 || state.round >= 20;
       const nextBase = { ...state, chips, rngStep: state.rngStep + 1, history: [...state.history, msg] };
       if (finished) return { nextState: { ...nextBase, phase: 'finished', turnPlayerId: null }, events: [{ type: 'SHOWDOWN', winnerId: wId }] };
@@ -223,6 +224,8 @@ export const doubleSidedPokerGame = {
       scores: { ...state.chips },
       bets: { ...state.bets },
       pot: state.pot,
+      deckRemaining: state.deck.length,
+      muckCount: Math.max(0, (state.round - 1) * 2),
       turnPlayerId: state.turnPlayerId,
       history: state.history.slice(-6),
     };

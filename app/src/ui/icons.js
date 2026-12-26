@@ -68,41 +68,38 @@ export function renderTwelveChessPieceSvg(type, ownerIdx, playerColor, label) {
 }
 
 /**
- * Number Chess Token SVG: distinct Crown for King, Spiked Mine for Mine, bold numeral for Soldiers 1–10,
- * and a top-right movement dot on hidden opponent pieces that have moved (proving they are NOT immobile Mines).
+ * Number Chess Token SVG: distinct Crown for King, Spiked Mine for Mine, bold numeral for Soldiers 1–10.
+ * Opponent pieces stay face-down ('?') without permanent moved/revealed markings so players rely on battlefield memory!
  */
-export function renderNumberChessTokenSvg(piece, ownerColor) {
-  const border = piece.revealed ? '#F2B705' : '#26292B';
-  const movedPip = piece.moved
-    ? `<circle cx="29" cy="7" r="3.2" fill="#008D4C" stroke="#FFFFFF" stroke-width="1.2"><title>Moved (Cannot be a Mine)</title></circle>`
-    : '';
+export function renderNumberChessTokenSvg(piece, ownerColor, isOwnPiece = true, isFinished = false) {
+  const showFace = isOwnPiece || isFinished;
+  const displayVal = showFace ? piece.val : '?';
 
   let glyph = '';
-  if (piece.val === 'king') {
+  if (displayVal === 'king') {
     glyph = `
       <polygon points="10,23 8,13 13,17 18,10 23,17 28,13 26,23" fill="#F2B705" stroke="#26292B" stroke-width="1.5" stroke-linejoin="round"/>
       <text x="18" y="30" text-anchor="middle" font-size="6.5" font-weight="800" fill="#FFFFFF" font-family="Inter, sans-serif">KING</text>
     `;
-  } else if (piece.val === 'mine') {
+  } else if (displayVal === 'mine') {
     glyph = `
       <circle cx="18" cy="18" r="6" fill="#26292B" stroke="#FFFFFF" stroke-width="1.5"/>
       <path d="M18,8v3M18,25v3M8,18h3M25,18h3M11,11l2.2,2.2M22.8,22.8L25,25M25,11l-2.2,2.2M13.2,22.8L11,25" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
       <circle cx="16.2" cy="16.2" r="1.5" fill="#E53935"/>
     `;
-  } else if (piece.val === '?') {
+  } else if (displayVal === '?') {
     glyph = `
       <circle cx="18" cy="18" r="3.5" fill="rgba(255,255,255,0.85)" />
     `;
   } else {
     glyph = `
-      <text x="18" y="23" text-anchor="middle" font-size="14" font-weight="800" fill="#FFFFFF" font-family="JetBrains Mono, monospace">${piece.val}</text>
+      <text x="18" y="23" text-anchor="middle" font-size="14" font-weight="800" fill="#FFFFFF" font-family="JetBrains Mono, monospace">${displayVal}</text>
     `;
   }
 
-  return `<svg width="38" height="38" viewBox="0 0 36 36" aria-label="Piece ${piece.val}">
-    <rect x="2" y="2" width="32" height="32" rx="6" fill="${ownerColor}" stroke="${border}" stroke-width="${piece.revealed ? 2.8 : 2}" />
+  return `<svg width="38" height="38" viewBox="0 0 36 36" aria-label="Piece ${displayVal}">
+    <rect x="2" y="2" width="32" height="32" rx="6" fill="${ownerColor}" stroke="#26292B" stroke-width="2" />
     ${glyph}
-    ${movedPip}
   </svg>`;
 }
 

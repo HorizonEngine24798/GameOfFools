@@ -19,7 +19,7 @@ export function renderNumberChessBoard(container, view, legalActions, onAction, 
     }
   }
 
-  const oppLost = (view.graveyard?.[opp.id] || []).map((v) => v === 'mine' ? 'Mine' : v === 'king' ? 'King' : v);
+  const oppLostCount = (view.graveyard?.[opp.id] || []).length;
   const myLost = (view.graveyard?.[humanId] || []).map((v) => v === 'mine' ? 'Mine' : v === 'king' ? 'King' : v);
 
   container.innerHTML = `
@@ -40,8 +40,7 @@ export function renderNumberChessBoard(container, view, legalActions, onAction, 
     ${renderLegendBar([
       { label: '<strong>Normal (+):</strong> Sum ≥ 10 → Higher wins; Sum &lt; 10 → Lower wins' },
       { icon: '<span style="display:inline-block;width:14px;height:14px;background:#FCE4EC;border:1.5px solid #F48FB1;border-radius:3px;text-align:center;line-height:11px;color:#C2185B;font-weight:800;">−</span>', label: '<strong>Minus (−) Zone:</strong> Lower ALWAYS wins' },
-      { icon: '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#008D4C;border:1.5px solid #26292B;"></span>', label: 'Green pip = Moved (Not a Mine)' },
-      { icon: '<span style="display:inline-block;width:10px;height:10px;border:2px solid #F2B705;border-radius:2px;"></span>', label: 'Gold border = Revealed in battle' },
+      { label: '<strong>Memory Rule:</strong> Surviving enemy blocks turn face-down again after battle—remember their numbers!' },
     ])}
 
     ${view.lastBattle ? `<div class="rules-special-callout" style="margin-bottom:12px;text-align:center;font-weight:700;">${view.lastBattle}</div>` : ''}
@@ -57,7 +56,7 @@ export function renderNumberChessBoard(container, view, legalActions, onAction, 
             style="width:50px;height:48px;${isMinus && !isValid ? 'background:#FCE4EC;border-color:#F48FB1;' : ''}" data-nr="${r}" data-nc="${c}"
             aria-label="Row ${r + 1} Col ${c + 1}${isMinus ? ' Minus Zone' : ''}">
             ${isMinus ? '<span style="position:absolute;top:0px;right:3px;font-size:11px;color:#C2185B;font-weight:800;">−</span>' : ''}
-            ${p ? `<span data-flip-id="${p.uid}" style="display:inline-flex;">${renderNumberChessTokenSvg(p, colorOf(p.owner))}</span>` : ''}
+            ${p ? `<span data-flip-id="${p.uid}" style="display:inline-flex;">${renderNumberChessTokenSvg(p, colorOf(p.owner), p.owner === humanId, isFinished)}</span>` : ''}
           </button>
         `;
       }).join('')).join('')}
@@ -65,16 +64,14 @@ export function renderNumberChessBoard(container, view, legalActions, onAction, 
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
       <div class="info-callout">
-        <span class="hud-label" style="margin:0;">${opp.displayName}'s Eliminated Pieces (${oppLost.length})</span>
-        <div class="tabular-nums" style="margin-top:4px;font-weight:600;">${oppLost.length ? oppLost.join(', ') : 'None yet'}</div>
+        <span class="hud-label" style="margin:0;">${opp.displayName}'s Eliminated Pieces</span>
+        <div class="tabular-nums" style="margin-top:4px;font-weight:600;">${oppLostCount} piece${oppLostCount === 1 ? '' : 's'} removed face-down</div>
       </div>
       <div class="info-callout">
         <span class="hud-label" style="margin:0;">Your Eliminated Pieces (${myLost.length})</span>
         <div class="tabular-nums" style="margin-top:4px;font-weight:600;">${myLost.length ? myLost.join(', ') : 'None yet'}</div>
       </div>
     </div>
-
-    ${view.history?.length ? renderLogBox('Battle Log', view.history) : ''}
   `;
 
   if (myTurn) {

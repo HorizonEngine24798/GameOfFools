@@ -1,5 +1,11 @@
 import { renderSituationBanner, renderLegendBar, renderLogBox } from '../boardHelpers.js';
-import { renderPlayingCard } from '../visuals.js';
+import {
+  renderPlayingCard,
+  renderPeekableCard,
+  bindCasinoPeekInteractions,
+  isMyCardsPinnedOpen,
+  renderDeckShoe,
+} from '../visuals.js';
 import { isQuattro, quattroScore } from '../../games/quattro.js';
 
 let bnw2BidVal = 10;
@@ -270,75 +276,96 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
     return;
   }
 
-  // 3. QUATTRO
+  // 3. QUATTRO — Full Casino Card-Swap Felt Table (4 Opponent Face-Down Cards, Shoe, Pool & Peekable Hand!)
   const myHand = view.visibleHands[humanId];
   const opp = view.players.find((p) => p.id !== humanId);
   const oppHand = view.visibleHands[opp.id];
   const hasQ = isQuattro(myHand);
   const qSum = quattroScore(myHand);
-  const heldSet = new Set(myHand.map((c) => c.color));
-  const missingColors = ['red', 'blue', 'green', 'yellow'].filter((c) => !heldSet.has(c));
 
   container.innerHTML = `
     ${renderSituationBanner({
-      phaseLabel: `Round ${view.round} / ${view.totalRounds}`,
+      phaseLabel: `Swap Round ${view.round} / ${view.totalRounds}`,
       promptText: isFinished
-        ? 'Final Hands Revealed!'
+        ? 'Final Hands Revealed at Showdown!'
         : myTurn
-          ? (quattroSelHand !== null ? 'Now click a Center Pool card to swap with your selected hand card!' : 'Click one of Your Hand cards to swap with the Center Pool, or click Keep Hand.')
-          : `${opp.displayName} is choosing a swap...`,
+          ? (quattroSelHand !== null
+              ? 'Now click a Center Pool card on the felt to swap with your selected hand card!'
+              : 'Hover your 4 face-down hand cards to peek, click Swap Card # below one to exchange with the Center Pool, or Keep Hand.')
+          : `${opp.displayName} is considering a swap...`,
       isMyTurn: myTurn,
       isFinished,
       activePlayer,
-      rightMetricLabel: hasQ ? 'QUATTRO ACTIVE!' : 'Missing Colors',
-      rightMetricValue: hasQ ? `${qSum} pts` : missingColors.map((c) => c.toUpperCase()).join(', '),
+      rightMetricLabel: isFinished ? 'Your Final Score' : 'Hand Status',
+      rightMetricValue: isFinished ? (hasQ ? `${qSum} pts (QUATTRO)` : '0 pts') : 'Hover Hand to Peek',
     })}
 
     ${renderLegendBar([
       { label: '<strong>Quattro Goal:</strong> Hold all 4 colors (◆ Red · ● Blue · ▲ Green · ■ Yellow) to score their sum; missing any color = 0 pts!' },
     ])}
 
-    ${oppHand ? `
-      <div style="margin-bottom:14px;text-align:center;">
-        <div class="hud-label">${opp.displayName}'s Final Hand (${isQuattro(oppHand) ? quattroScore(oppHand) + ' pts' : 'No Quattro — 0 pts'})</div>
-        <div style="display:flex;gap:10px;justify-content:center;">
-          ${oppHand.map((c) => renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase() })).join('')}
+    <div class="poker-table-felt casino-felt-arena">
+      <div class="casino-dealer-bar">
+        ${renderDeckShoe(28, 'UNDEALT SHOE', 'black')}
+        <div style="text-align:center;">
+          <div class="casino-felt-heading">${opp.displayName.toUpperCase()}’S 4-CARD HAND ${oppHand ? `(${isQuattro(oppHand) ? quattroScore(oppHand) + ' PTS' : 'NO QUATTRO — 0 PTS'})` : '(FACE-DOWN)'}</div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;">
+            ${oppHand
+              ? oppHand.map((c) => renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase(), width: 52, height: 74 })).join('')
+              : Array.from({ length: 4 }, (_, i) => `<div data-flip-id="qopp-slot-${i}">${renderPlayingCard(null, { faceDown: true, subLabel: 'OPP', width: 52, height: 74 })}</div>`).join('')}
+          </div>
+        </div>
+        ${!isFinished ? `
+          <button type="button" class="casino-rail-btn" data-toggle-pin-all-cards>
+            ${isMyCardsPinnedOpen() ? 'Cover My Hand' : 'Pin My Hand Uncovered'}
+          </button>
+        ` : '<div></div>'}
+      </div>
+
+      <!-- Center Face-Up Swap Pool -->
+      <div class="casino-center-well" style="margin:14px auto;">
+        <div class="casino-felt-heading">CENTER FACE-UP SWAP POOL ${quattroSelHand !== null ? '— CLICK A CARD TO COMPLETE SWAP' : ''}</div>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+          ${view.pool.map((c, pIdx) => `
+            <button style="background:none;border:none;padding:0;cursor:${myTurn && quattroSelHand !== null ? 'pointer' : 'default'};transform:${myTurn && quattroSelHand !== null ? 'scale(1.04)' : 'none'};"
+              data-q-pool="${pIdx}" data-flip-id="qcard-${c.color}-${c.num}">
+              ${renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase(), width: 60, height: 84 })}
+            </button>
+          `).join('')}
         </div>
       </div>
-    ` : ''}
 
-    <div class="surface-card" style="background:var(--color-bg-primary);text-align:center;margin-bottom:16px;">
-      <div class="hud-label">Center Face-Up Pool (Click after selecting a hand card)</div>
-      <div style="display:flex;gap:12px;justify-content:center;margin-top:8px;">
-        ${view.pool.map((c, pIdx) => `
-          <button style="background:none;border:none;padding:0;cursor:${myTurn && quattroSelHand !== null ? 'pointer' : 'default'};"
-            data-q-pool="${pIdx}" data-flip-id="qpool-${c.color}-${c.num}">
-            ${renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase() })}
-          </button>
-        `).join('')}
+      <!-- Your 4-Card Private Hand (Face-Down Peekable!) -->
+      <div style="text-align:center;margin-top:10px;">
+        <div class="casino-felt-heading">YOUR 4-CARD HAND (HOVER/CLICK TO PEEK · SELECT SLOT TO SWAP)</div>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+          ${myHand.map((c, hIdx) => `
+            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;" data-flip-id="qcard-${c.color}-${c.num}">
+              <div style="border-radius:9px;outline:${quattroSelHand === hIdx ? '3px solid #F2B705' : 'none'};">
+                ${isFinished
+                  ? renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase(), width: 60, height: 84 })
+                  : renderPeekableCard(c.num, {
+                      peekKey: `q-my-${hIdx}-${c.color}-${c.num}`,
+                      color: c.color,
+                      subLabel: c.color.toUpperCase(),
+                      width: 60,
+                      height: 84,
+                    })}
+              </div>
+              ${myTurn ? `
+                <button class="btn btn-sm ${quattroSelHand === hIdx ? 'btn-accent' : ''}" style="min-height:28px;padding:2px 9px;" data-q-hand="${hIdx}">
+                  ${quattroSelHand === hIdx ? 'Selected ✓' : `Swap #${hIdx + 1}`}
+                </button>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${myTurn ? `<div class="action-bar" style="margin-bottom:0;"><button id="btn-q-keep" class="btn btn-success btn-sm">Keep Current Hand</button></div>` : ''}
       </div>
     </div>
-
-    <div style="text-align:center;">
-      <div class="hud-label">Your 4-Card Hand (Click a card to select for swap)</div>
-      <div style="display:flex;gap:12px;justify-content:center;margin-top:8px;">
-        ${myHand.map((c, hIdx) => `
-          <button style="background:none;border:none;padding:0;cursor:${myTurn ? 'pointer' : 'default'};outline:${quattroSelHand === hIdx ? '3px solid var(--color-focus-ring)' : 'none'};border-radius:8px;"
-            data-q-hand="${hIdx}" data-flip-id="qhand-${c.color}-${c.num}">
-            ${renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase() })}
-          </button>
-        `).join('')}
-      </div>
-      ${myTurn ? `<div class="action-bar"><button id="btn-q-keep" class="btn btn-success">Keep Current Hand</button></div>` : ''}
-    </div>
-
-    ${view.history?.length ? renderLogBox('Swap History', view.history.slice(-6).map((h) => {
-      const nm = view.players.find((p) => p.id === h.playerId)?.displayName;
-      return h.type === 'KEEP'
-        ? `<strong>${nm}</strong> kept their hand.`
-        : `<strong>${nm}</strong> dropped [${h.dropped?.color?.toUpperCase()} ${h.dropped?.num}] for [${h.took?.color?.toUpperCase()} ${h.took?.num}].`;
-    })) : ''}
   `;
+
+  bindCasinoPeekInteractions(container);
 
   if (myTurn) {
     container.querySelectorAll('button[data-q-hand]').forEach((b) => {

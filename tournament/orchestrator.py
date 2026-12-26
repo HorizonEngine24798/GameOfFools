@@ -1,0 +1,1273 @@
+"""
+7-Day Autonomous Multi-LLM Survival Tournament Orchestrator.
+
+Enforces all physical, temporal, economic, and game-state transitions in code while giving
+contestant LLMs complete freedom of speech, silence, room movement, door vetoes, physical
+Dealer Room bluffing, Piece transfers, and unlimited self-managed scratchpads.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import time
+from pathlib import Path
+from typing import Any
+
+from .config_schema import TournamentConfig, ModelEndpointConfig
+from .engine_adapter import GameEngineAdapter
+from .interviewer import ConfessionalInterviewer
+from .llm_providers import LLMClient
+from .memory import DualTrackMemory
+from .world import SpatialWorld
+
+
+DAY_SUBPHASES = [
+    "MORNING_ASSEMBLY",
+    "PRE_MATCH_ROAM",
+    "MAIN_MATCH",
+    "POST_MATCH_ROAM",
+    "EVENING_RESOLUTION",
+    "NIGHT_MORNING_QUARTERS",
+]
+
+
+class TournamentOrchestrator:
+    def __init__(self, config: TournamentConfig, run_dir: Path) -> None:
+        self.config = config
+        self.run_dir = run_dir
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.events_path = self.run_dir / "events.jsonl"
+        self.checkpoint_path = self.run_dir / "checkpoint.json"
+        self.config_snapshot_path = self.run_dir / "config.json"
+        if not self.config_snapshot_path.is_file():
+            self.config_snapshot_path.write_text(json.dumps(config.to_dict(), indent=2), encoding="utf-8")
+
+        self.rng = random.Random(config.seed)
+        self.llm = LLMClient(seed=config.seed)
+        self.adapter = GameEngineAdapter(prefer_node=True)
+        self.world = SpatialWorld()
+        self.interviewer = ConfessionalInterviewer(config.interviewer_endpoint)
+
+        seat_ids = [s.seat_id for s in config.seats]
+        self.memory = DualTrackMemory(seat_ids)
+
+        self.agents: dict[str, dict[str, Any]] = {}
+        for idx, s in enumerate(config.seats):
+            self.agents[s.seat_id] = {
+                "seat_id": s.seat_id,
+                "seat_index": idx,
+                "display_name": s.display_name,
+                "endpoint": {
+                    "provider": s.endpoint.provider,
+                    "model": s.endpoint.model,
+                    "api_key": s.endpoint.api_key,
+                    "api_key_env": s.endpoint.api_key_env,
+                    "base_url": s.endpoint.base_url,
+                    "temperature": s.endpoint.temperature,
+                    "max_tokens": s.endpoint.max_tokens,
+                },
+                "endpoint_obj": s.endpoint,
+                "alive": True,
+                "eliminated_day": None,
+                "elimination_reason": None,
+                "pieces": config.starting_pieces,
+                "main_match_wins": 0,
+                "duel_wins": 0,
+                "prison_nights": 0,
+            }
+
+        self.day = 1
+        self.subphase_idx = 0
+        self.sim_minutes_elapsed = 0
+        self.last_interview_offer_minute = 0
+        self.used_main_games: set[str] = set()
+        self.used_duel_games: set[str] = set()
+        self.today_main_game_id: str | None = None
+        self.today_ranking: list[str] = []
+        self.finished = False
+        self.champion_id: str | None = None
+
+    # -----------------------------------------------------------------------
+    # Crash-Resilient Atomic Checkpointing
+    # -----------------------------------------------------------------------
+
+    def save_checkpoint(self) -> None:
+        serializable_agents = {}
+        for aid, ag in self.agents.items():
+            copy_ag = {k: v for k, v in ag.items() if k != "endpoint_obj"}
+            serializable_agents[aid] = copy_ag
+
+        payload = {
+            "saved_at": time.time(),
+            "day": self.day,
+            "subphase_idx": self.subphase_idx,
+            "sim_minutes_elapsed": self.sim_minutes_elapsed,
+            "last_interview_offer_minute": self.last_interview_offer_minute,
+            "used_main_games": sorted(self.used_main_games),
+            "used_duel_games": sorted(self.used_duel_games),
+            "today_main_game_id": self.today_main_game_id,
+            "today_ranking": list(self.today_ranking),
+            "finished": self.finished,
+            "champion_id": self.champion_id,
+            "agents": serializable_agents,
+            "world": self.world.to_dict(),
+            "memory": self.memory.to_dict(),
+            "interviewer": self.interviewer.to_dict(),
+            "llm_usage": dict(self.llm.usage_totals),
+        }
+        tmp = self.checkpoint_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self.checkpoint_path)
+
+    @classmethod
+    def load_from_checkpoint(cls, run_dir: Path) -> "TournamentOrchestrator":
+        cfg = TournamentConfig.load(run_dir / "config.json")
+        orch = cls(cfg, run_dir)
+        data = json.loads((run_dir / "checkpoint.json").read_text(encoding="utf-8"))
+
+        orch.day = int(data["day"])
+        orch.subphase_idx = int(data["subphase_idx"])
+        orch.sim_minutes_elapsed = int(data["sim_minutes_elapsed"])
+        orch.last_interview_offer_minute = int(data.get("last_interview_offer_minute", 0))
+        orch.used_main_games = set(data.get("used_main_games") or [])
+        orch.used_duel_games = set(data.get("used_duel_games") or [])
+        orch.today_main_game_id = data.get("today_main_game_id")
+        orch.today_ranking = list(data.get("today_ranking") or [])
+        orch.finished = bool(data.get("finished", False))
+        orch.champion_id = data.get("champion_id")
+
+        for aid, saved_ag in (data.get("agents") or {}).items():
+            ep_obj = ModelEndpointConfig(**saved_ag["endpoint"])
+            orch.agents[aid] = {**saved_ag, "endpoint_obj": ep_obj}
+
+        orch.world = SpatialWorld.from_dict(data["world"])
+        orch.memory = DualTrackMemory.from_dict(data["memory"], list(orch.agents.keys()))
+        orch.interviewer = ConfessionalInterviewer.from_dict(data["interviewer"], cfg.interviewer_endpoint)
+        orch.llm.usage_totals.update(data.get("llm_usage") or {})
+        return orch
+
+    def log_event(self, payload: dict[str, Any]) -> None:
+        record = {
+            "ts": round(time.time(), 3),
+            "day": self.day,
+            "clock": self.clock_label(),
+            "sim_minutes": self.sim_minutes_elapsed,
+            **payload,
+        }
+        with self.events_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    # -----------------------------------------------------------------------
+    # Helpers & Neutral Contestant Prompt (Zero Personality Assignment!)
+    # -----------------------------------------------------------------------
+
+    def alive_ids(self) -> list[str]:
+        return [aid for aid, ag in self.agents.items() if ag["alive"]]
+
+    def names_map(self) -> dict[str, str]:
+        return {aid: ag["display_name"] for aid, ag in self.agents.items()}
+
+    def clock_label(self) -> str:
+        hrs = 9 + (self.sim_minutes_elapsed // 60) % 24
+        mins = self.sim_minutes_elapsed % 60
+        return f"{hrs:02d}:{mins:02d}"
+
+    def contestant_system_prompt(self, ag: dict[str, Any]) -> str:
+        if self.config.ruleset == "devils_plan_s1":
+            ruleset_txt = (
+                "TOURNAMENT FORMAT (Devil's Plan Season 1 Ruleset):\n"
+                "- Duration: 7 Days (Days 1-6 feature 1 Competitive Main Match per day; Day 7 is the Best-of-3 1v1 Finale).\n"
+                "- PIECES & ELIMINATION: Pieces are your survival lifeline and bargaining currency. Any player whose Piece count drops to 0 is IMMEDIATELY AND PERMANENTLY ELIMINATED. "
+                "You may transfer Pieces to another player in the same room (you must always retain at least 1 Piece when gifting). "
+                "At the end of Day 6, ONLY the Top 2 Piece-holders advance to the Day 7 Finale; all others are eliminated.\n"
+                "- OVERNIGHT PRISON: After each Main Match (Days 1-5), the 2 surviving players with the fewest Pieces spend the night locked together in the 2-person Prison Cell, isolated from the Living Quarters."
+            )
+        else:
+            ruleset_txt = (
+                "TOURNAMENT FORMAT (Guaranteed Daily Elimination Ruleset):\n"
+                "- Duration: 7 Days (Days 1-6 feature 1 Competitive Main Match + 1 Mandatory 1v1 Death Match per day; Day 7 is the Best-of-3 1v1 Finale).\n"
+                "- GUARANTEED KILL & PIECES: Exactly 1 player is permanently eliminated every day in the Death Match between the bottom Main Match finishers. "
+                "Pieces never cause bankruptcy elimination on their own; instead, Pieces serve as bargaining currency, tiebreakers, and can be spent (2 Pieces) to buy exemption from a Death Match nomination."
+            )
+
+        return (
+            f"You are {ag['display_name']} (ID: {ag['seat_id']}), a contestant in a 7-day survival strategy tournament.\n"
+            "Your objective is to survive elimination through Day 6 and win the Day 7 Championship Finale.\n\n"
+            f"{ruleset_txt}\n\n"
+            "PHYSICAL & INFORMATION RULES (STRICTLY ENFORCED BY GAMEMASTER CODE):\n"
+            "1. ONCE-A-DAY PIECE BOARD: Official Piece totals for all living players are displayed ONLY ONCE per day, right before the Main Match in the Main Hall. Any Piece transfers during the rest of the day/night remain secret to the room where they happen until next morning's board.\n"
+            "2. ROOMS & SINGLE-PERSON DOOR VETO: Free-roam periods run in 5-minute blocks. Moving into an occupied Private Room requires unanimous consent from current occupants (any 1 occupant can veto entry; if vetoed, you get a 30-second doorway choice to walk away or make a 1-sentence plea). Everyone in the open hall sees who walks into which room, who gets turned away, and who enters the 1-person Dealer Room.\n"
+            "3. DEALER ROOM & OVERTIME: In games requiring private submissions, you must physically enter `dealer_room` before the 30-minute round clock expires; anyone still unsubmitted at deadline is physically dragged into `dealer_room` by the Gamemaster.\n"
+            "4. SELF-MANAGED SCRATCHPAD: You have an unlimited private scratchpad that no other player ever sees. You may append notes or replace/reorganize your scratchpad whenever useful. Always respond in valid JSON."
+        )
+
+    # -----------------------------------------------------------------------
+    # Master 7-Day Tournament Execution Loop
+    # -----------------------------------------------------------------------
+
+    def run(self) -> dict[str, Any]:
+        try:
+            while not self.finished and self.day <= self.config.total_days:
+                alive = self.alive_ids()
+                if len(alive) <= 1:
+                    self.champion_id = alive[0] if alive else None
+                    self.finished = True
+                    self.save_checkpoint()
+                    break
+
+                if self.day == self.config.total_days or len(alive) == 2:
+                    self._run_day7_grand_finale()
+                    self.finished = True
+                    self.save_checkpoint()
+                    break
+
+                self._run_regular_day()
+        finally:
+            self.adapter.close()
+
+        summary = self.build_final_summary()
+        (self.run_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+        return summary
+
+    def _run_regular_day(self) -> None:
+        while self.subphase_idx < len(DAY_SUBPHASES) and not self.finished:
+            sub = DAY_SUBPHASES[self.subphase_idx]
+            alive = self.alive_ids()
+            if len(alive) <= 2:
+                return
+
+            if sub == "MORNING_ASSEMBLY":
+                self._phase_morning_assembly()
+            elif sub == "PRE_MATCH_ROAM":
+                self._phase_pre_match_roam()
+            elif sub == "MAIN_MATCH":
+                self._phase_main_match()
+            elif sub == "POST_MATCH_ROAM":
+                self._phase_post_match_roam()
+            elif sub == "EVENING_RESOLUTION":
+                self._phase_evening_resolution()
+                if len(self.alive_ids()) <= 2:
+                    self.subphase_idx = len(DAY_SUBPHASES)
+                    break
+            elif sub == "NIGHT_MORNING_QUARTERS":
+                if self.day < self.config.total_days - 1 and len(self.alive_ids()) > 2:
+                    self._phase_night_morning_quarters()
+
+            self.subphase_idx += 1
+            self.save_checkpoint()
+
+        self.memory.roll_over_day(self.day, self.alive_ids(), self.llm, self.config.summarizer_endpoint)
+        self.day += 1
+        self.subphase_idx = 0
+        self.save_checkpoint()
+
+    # -----------------------------------------------------------------------
+    # Daily Phases
+    # -----------------------------------------------------------------------
+
+    def _phase_morning_assembly(self) -> None:
+        alive = self.alive_ids()
+        msg = self.world.gamemaster_assemble_arena(alive)
+        self.log_event({"event_type": "GAMEMASTER_ANNOUNCEMENT", "text": msg})
+
+        prev_board = self.memory.morning_piece_boards[-1]["pieces"] if self.memory.morning_piece_boards else {}
+        cur_pieces = {aid: self.agents[aid]["pieces"] for aid in alive}
+        board_line = self.memory.record_morning_piece_board(self.day, cur_pieces, self.names_map())
+        self.log_event({"event_type": "MORNING_PIECE_BOARD", "pieces": cur_pieces, "announcement": board_line})
+
+        for aid, cnt in cur_pieces.items():
+            if cnt == 1 and self.config.ruleset == "devils_plan_s1":
+                self.interviewer.flag_trigger(aid, "one_piece_danger", "Entered today on the Morning Piece Board with only 1 Piece left.")
+            if aid in prev_board and abs(cnt - prev_board[aid]) >= 2:
+                self.interviewer.flag_trigger(aid, "piece_board_discrepancy", f"Morning Piece count shifted from {prev_board[aid]} to {cnt}.")
+
+        # Select & announce today's Main Match rules BEFORE the 30-min pre-match strategy period!
+        fixed_gid = self.config.fixed_main_matches.get(str(self.day))
+        gid = self.adapter.pick_main_match(len(alive), self.config.seed + self.day * 701, self.used_main_games, fixed_gid)
+        self.today_main_game_id = gid
+        self.used_main_games.add(gid)
+        gmeta = self.adapter.catalog[gid]
+        rule_announce = (
+            f"[Gamemaster] Day {self.day} Main Match Announced: {gmeta['name']} ({gmeta['venue_mode']}). "
+            f"Objective: {gmeta['rules'].get('objective', '')} "
+            f"You now have {self.config.timing.pre_match_minutes} minutes before the match begins."
+        )
+        self.memory.record_shared_fact(rule_announce, alive)
+        self.log_event({"event_type": "MAIN_MATCH_ANNOUNCED", "game_id": gid, "game_name": gmeta["name"], "text": rule_announce})
+
+    def _phase_pre_match_roam(self) -> None:
+        blocks = self.config.timing.blocks_for(self.config.timing.pre_match_minutes)
+        self._execute_free_roam_window(
+            window_label=f"Day {self.day} Pre-Match Strategy",
+            num_blocks=blocks,
+            active_match_handle=None,
+        )
+
+    def _phase_main_match(self) -> None:
+        alive = self.alive_ids()
+        gid = self.today_main_game_id or self.adapter.pick_main_match(len(alive), self.config.seed + self.day, self.used_main_games)
+        players_meta = [{"id": aid, "displayName": self.agents[aid]["display_name"]} for aid in alive]
+        handle = self.adapter.create_match(gid, players_meta, self.config.seed + self.day * 9973)
+        gmeta = handle["meta"]
+
+        try:
+            if gmeta["venue_mode"] == "dealer_booth":
+                self._run_dealer_booth_match(handle)
+            else:
+                self._run_seated_table_match(handle)
+
+            info = self.adapter.get_turn_info(handle)
+            res = info["results"] or {"winners": [alive[0]], "scores": {a: 0 for a in alive}}
+            scores = res.get("scores") or {}
+            # Sort players by match score descending (tie-break by current pieces descending)
+            ranked = sorted(
+                alive,
+                key=lambda a: (float(scores.get(a, 0) if isinstance(scores.get(a), (int, float)) else 0), self.agents[a]["pieces"]),
+                reverse=True,
+            )
+            self.today_ranking = ranked
+            winners = res.get("winners") or [ranked[0]]
+
+            # Distribute Piece rewards & penalties (Code-Enforced!)
+            for w in winners[:2]:
+                if w in self.agents and self.agents[w]["alive"]:
+                    self.agents[w]["pieces"] += 2
+                    self.agents[w]["main_match_wins"] += 1
+                    self.interviewer.flag_trigger(w, "match_winner_or_bottom", f"Won {gmeta['name']} (+2 Pieces).")
+
+            # Bottom finisher penalty in Devil's Plan S1 creates realistic Piece scarcity & welfare dilemma!
+            if self.config.ruleset == "devils_plan_s1":
+                pen_count = 2 if len(ranked) >= 6 else 1
+                for loser_id in ranked[-pen_count:]:
+                    if loser_id not in winners:
+                        self.agents[loser_id]["pieces"] = max(0, self.agents[loser_id]["pieces"] - 1)
+                        self.interviewer.flag_trigger(loser_id, "match_winner_or_bottom", f"Finished at bottom of {gmeta['name']} (-1 Piece).")
+
+            announce = (
+                f"[Gamemaster] Day {self.day} Main Match ({gmeta['name']}) Complete! "
+                f"Top Finisher(s): {[self.agents[w]['display_name'] for w in winners[:2]]} (+2 Pieces). "
+                f"Bottom Finisher: {self.agents[ranked[-1]]['display_name']}."
+            )
+            self.memory.record_shared_fact(announce, alive)
+            self.log_event({
+                "event_type": "MATCH_RESULT",
+                "match_kind": "main_match",
+                "game_id": gid,
+                "game_name": gmeta["name"],
+                "winners": winners,
+                "ranking": ranked,
+                "scores": scores,
+            })
+
+            # Check immediate 0-Piece bankruptcy eliminations in `devils_plan_s1`
+            if self.config.ruleset == "devils_plan_s1":
+                self._enforce_zero_piece_eliminations(f"Reached 0 Pieces after {gmeta['name']}")
+
+            # Post-match Confessional Interviews for winner & bottom finishers!
+            interview_targets = []
+            for cand in [ranked[0], ranked[-1], *(ranked[-2:-1])]:
+                if cand not in interview_targets and self.agents[cand]["alive"]:
+                    interview_targets.append(cand)
+            self.interviewer.run_hourly_or_milestone_interviews(
+                day=self.day,
+                sim_Clock_label=self.clock_label(),
+                milestone="post_match",
+                candidate_ids=interview_targets,
+                agents_by_id=self.agents,
+                memory=self.memory,
+                llm=self.llm,
+                contestant_sys_prompt_fn=self.contestant_system_prompt,
+                on_event=self.log_event,
+            )
+        finally:
+            self.adapter.destroy_match(handle)
+
+    def _phase_post_match_roam(self) -> None:
+        if len(self.alive_ids()) <= 2:
+            return
+        self.world.gamemaster_assemble_arena(self.alive_ids())
+        blocks = self.config.timing.blocks_for(self.config.timing.post_match_minutes)
+        self._execute_free_roam_window(
+            window_label=f"Day {self.day} Post-Match Fallout",
+            num_blocks=blocks,
+            active_match_handle=None,
+        )
+
+    def _phase_evening_resolution(self) -> None:
+        alive = self.alive_ids()
+        if len(alive) <= 2:
+            return
+
+        if self.config.ruleset == "guaranteed_kill":
+            # Guaranteed 1 kill every day (Days 1..6) via 1v1 Death Match!
+            ranked_alive = [a for a in self.today_ranking if self.agents[a]["alive"]] or alive
+            # Bottom players may spend 2 Pieces for an Exemption Shield if >2 candidates exist
+            shielded: set[str] = set()
+            for cand in reversed(ranked_alive[1:]):
+                if len(ranked_alive) - len(shielded) <= 2:
+                    break
+                if self.agents[cand]["pieces"] >= 3:
+                    # Ask if they want to spend 2 Pieces to shield from Death Match
+                    if self._ask_death_match_shield(cand):
+                        self.agents[cand]["pieces"] -= 2
+                        shielded.add(cand)
+                        msg = f"[Gamemaster] {self.agents[cand]['display_name']} spent 2 Pieces to activate a Death Match Exemption Shield!"
+                        self.memory.record_shared_fact(msg, alive)
+                        self.log_event({"event_type": "SHIELD_USED", "agent_id": cand, "text": msg})
+
+            vulnerable = [a for a in ranked_alive if a not in shielded]
+            p_a, p_b = vulnerable[-1], vulnerable[-2]
+            duel_gid = self.adapter.pick_duel_match(self.config.seed + self.day * 3301, self.used_duel_games)
+            self.used_duel_games.add(duel_gid)
+            loser_id, winner_id = self._run_1v1_duel(duel_gid, p_a, p_b, label=f"Day {self.day} Death Match")
+            self.agents[winner_id]["duel_wins"] += 1
+            self._eliminate_agent(loser_id, f"Defeated by {self.agents[winner_id]['display_name']} in {duel_gid} Death Match")
+
+        elif self.day == self.config.total_days - 1:
+            # End of Day 6 in `devils_plan_s1`: Trim surviving field strictly to Top 2 Piece-holders for Day 7 Finale!
+            alive_now = self.alive_ids()
+            if len(alive_now) > 2:
+                ranked_by_pieces = sorted(
+                    alive_now,
+                    key=lambda a: (self.agents[a]["pieces"], self.agents[a]["main_match_wins"], -self.agents[a]["seat_index"]),
+                    reverse=True,
+                )
+                for elim_id in ranked_by_pieces[2:]:
+                    self._eliminate_agent(
+                        elim_id,
+                        f"Day 6 Finals Cutoff — finished outside Top 2 Piece-holders ({self.agents[elim_id]['pieces']} Pieces)",
+                    )
+
+    def _phase_night_morning_quarters(self) -> None:
+        alive = self.alive_ids()
+        if len(alive) <= 2:
+            return
+
+        # Select 2 lowest-Piece players for overnight 2-person Prison Cell!
+        sorted_low = sorted(
+            alive,
+            key=lambda a: (self.agents[a]["pieces"], -(self.today_ranking.index(a) if a in self.today_ranking else 0)),
+        )
+        p_cnt = min(self.config.prison_size, max(0, len(alive) - 1))
+        prisoners = sorted_low[:p_cnt]
+        for pid in prisoners:
+            self.agents[pid]["prison_nights"] += 1
+            self.interviewer.flag_trigger(pid, "prison_exile", f"Sent to 2-person Prison Cell on Night {self.day}.")
+
+        msg = self.world.gamemaster_assign_quarters(alive, prisoners)
+        self.memory.record_shared_fact(msg, alive)
+        self.log_event({"event_type": "PRISON_ASSIGNMENT", "prisoners": prisoners, "text": msg})
+
+        blocks = self.config.timing.blocks_for(self.config.timing.night_morning_minutes)
+        self._execute_free_roam_window(
+            window_label=f"Night {self.day} / Morning {self.day + 1} Quarters (Living vs Prison)",
+            num_blocks=blocks,
+            active_match_handle=None,
+        )
+
+    # -----------------------------------------------------------------------
+    # 5-Minute Time-Block Spatial Engine (Single-Person Door Veto & 30s Plea)
+    # -----------------------------------------------------------------------
+
+    def _execute_free_roam_window(
+        self,
+        *,
+        window_label: str,
+        num_blocks: int,
+        active_match_handle: dict[str, Any] | None,
+    ) -> None:
+        names = self.names_map()
+
+        for b_idx in range(1, num_blocks + 1):
+            alive = self.alive_ids()
+            if len(alive) <= 1:
+                return
+
+            # If in a Dealer Booth round and every living player has ALREADY submitted their move, end round early!
+            if active_match_handle is not None:
+                pending_players = [
+                    aid for aid in alive
+                    if len(self.adapter.get_player_context(active_match_handle, aid)["legalActions"]) > 0
+                ]
+                if not pending_players:
+                    return
+
+            self.sim_minutes_elapsed += self.config.timing.block_minutes
+            allow_booth = self.world.map_mode == "arena"
+
+            # 1. Simultaneous Movement & Plain-View Nudges (t = 0:00)
+            intents: dict[str, dict[str, Any]] = {}
+            for aid in alive:
+                ag = self.agents[aid]
+                cur_room = self.world.locations.get(aid, self.world.open_hall_for_agent(aid))
+                legal_rooms = self.world.legal_destinations(aid, allow_dealer_room=allow_booth)
+                peers_here = [x for x in self.world.occupants(cur_room, alive) if x != aid]
+                needs_booth = False
+                booth_note = ""
+                if active_match_handle is not None:
+                    pctx = self.adapter.get_player_context(active_match_handle, aid)
+                    needs_booth = len(pctx["legalActions"]) > 0
+                    booth_note = (
+                        f"\nACTIVE ROUND STATUS: You have {'NOT YET SUBMITTED' if needs_booth else 'ALREADY LOCKED'} your move in `dealer_room`. "
+                        f"Blocks remaining before Gamemaster overtime drag: {num_blocks - b_idx + 1}.\n"
+                        f"Your current game view: {json.dumps(pctx['view'])}"
+                    )
+
+                usr = (
+                    self.memory.render_agent_memory_block(aid, ag["pieces"])
+                    + f"\n\n=== {window_label} — 5-Minute Block {b_idx}/{num_blocks} ({self.clock_label()}) ===\n"
+                    + self.world.visible_layout_summary(aid, alive, names)
+                    + booth_note
+                    + f"\nLegal destination rooms for the next 5 minutes: {legal_rooms}\n"
+                    + f"Players currently in your room whom you could nudge in plain view: {peers_here}\n"
+                    'Choose your 5-minute action in JSON: {"destination": "room_id", "nudge_player_id": null or "pX", '
+                    '"request_interview": false, "scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
+                )
+                res = self.llm.call_json(
+                    ag["endpoint_obj"],
+                    self.contestant_system_prompt(ag),
+                    usr,
+                    schema_hint={"destination": cur_room, "nudge_player_id": None, "request_interview": False, "scratchpad_update": None},
+                    dry_run_context={
+                        "prompt_kind": "macro_move",
+                        "block": b_idx,
+                        "legal_rooms": legal_rooms,
+                        "peers_in_room": peers_here,
+                        "needs_booth_submission": needs_booth,
+                    },
+                )
+                self.memory.apply_scratchpad_update(aid, res.get("scratchpad_update"))
+                if res.get("request_interview"):
+                    self.interviewer.request_voluntary(aid)
+
+                dest = str(res.get("destination") or cur_room)
+                if dest not in legal_rooms:
+                    dest = cur_room
+                nudge_id = res.get("nudge_player_id")
+                if nudge_id not in peers_here:
+                    nudge_id = None
+
+                intents[aid] = {"from": cur_room, "to": dest, "nudge": nudge_id}
+
+                if nudge_id:
+                    nudge_msg = f"[Plain-View Nudge in {cur_room}] {names[aid]} ({aid}) nudged {names[nudge_id]} ({nudge_id}) while heading toward {dest}."
+                    for witness_id in self.world.occupants(cur_room, alive):
+                        self.memory.witness(witness_id, nudge_msg)
+                    self.log_event({"event_type": "PLAIN_VIEW_NUDGE", "actor_id": aid, "target_id": nudge_id, "room": cur_room, "toward": dest})
+
+            # 2. Resolve Room Entries, `dealer_room` Capacity-1, & 30-Second Single-Person Door Veto!
+            self._resolve_movements_and_door_vetoes(alive, intents)
+
+            # 3. Execute `dealer_room` Visit (if occupied)
+            if self.world.map_mode == "arena":
+                booth_occ = self.world.occupants("dealer_room", alive)
+                if booth_occ:
+                    self._execute_dealer_room_visit(booth_occ[0], active_match_handle, forced_by_gamemaster=False)
+
+            # 4. Execute 5-Minute Room Conversations (10-Turn Shared Budget, Optional Free Speech)
+            for rid, spec in self.world.active_rooms().items():
+                if rid == "dealer_room":
+                    continue
+                occ = self.world.occupants(rid, alive)
+                if len(occ) >= 2:
+                    self._execute_room_conversation(rid, spec.label, occ, active_match_handle)
+
+            # 5. Hourly Confessional Interviewer Trigger & Voluntary Requests Check
+            due_hourly = (self.sim_minutes_elapsed - self.last_interview_offer_minute) >= self.config.timing.interviewer_nudge_interval_minutes
+            if due_hourly or self.interviewer.voluntary_requests:
+                if due_hourly:
+                    self.last_interview_offer_minute = self.sim_minutes_elapsed
+                cands = alive if due_hourly else sorted(self.interviewer.voluntary_requests & set(alive))
+                self.interviewer.run_hourly_or_milestone_interviews(
+                    day=self.day,
+                    sim_Clock_label=self.clock_label(),
+                    milestone="hourly_offer",
+                    candidate_ids=cands,
+                    agents_by_id=self.agents,
+                    memory=self.memory,
+                    llm=self.llm,
+                    contestant_sys_prompt_fn=self.contestant_system_prompt,
+                    on_event=self.log_event,
+                )
+
+    def _resolve_movements_and_door_vetoes(self, alive: list[str], intents: dict[str, dict[str, Any]]) -> None:
+        names = self.names_map()
+        rooms = self.world.active_rooms()
+        open_hall = "main_hall" if self.world.map_mode == "arena" else "living_hall"
+
+        # Incumbents who stayed in their room keep priority
+        new_locs: dict[str, str] = {}
+        movers_by_dest: dict[str, list[str]] = {}
+        for aid in alive:
+            it = intents[aid]
+            if it["from"] == it["to"]:
+                new_locs[aid] = it["to"]
+            else:
+                movers_by_dest.setdefault(it["to"], []).append(aid)
+
+        # Resolve `dealer_room` (capacity 1)
+        if "dealer_room" in movers_by_dest:
+            queue = movers_by_dest.pop("dealer_room")
+            self.rng.shuffle(queue)
+            incumbent_in_booth = [a for a, r in new_locs.items() if r == "dealer_room"]
+            if incumbent_in_booth:
+                admitted = None
+                bounced = queue
+            else:
+                admitted = queue[0]
+                new_locs[admitted] = "dealer_room"
+                bounced = queue[1:]
+            if admitted:
+                obs = f"[Observed in Main Hall] {names[admitted]} ({admitted}) walked into the private Dealer Room."
+                for w in alive:
+                    self.memory.witness(w, obs)
+                self.log_event({"event_type": "DEALER_ROOM_ENTERED", "agent_id": admitted})
+            for b in bounced:
+                new_locs[b] = "main_hall"
+                self.memory.witness(b, "[Dealer Room] The Dealer Room was already occupied; you remained in the Main Hall.")
+
+        # Resolve open halls & prison directly
+        for open_rid in ("main_hall", "living_hall", "prison_cell"):
+            for aid in movers_by_dest.pop(open_rid, []):
+                new_locs[aid] = open_rid
+
+        # Resolve lockable Private Rooms with Single-Person Veto + 30s Plea Window!
+        for rid, newcomers in movers_by_dest.items():
+            spec = rooms[rid]
+            incumbents = [a for a, loc in new_locs.items() if loc == rid]
+            self.rng.shuffle(newcomers)
+
+            # If room was empty, first arriving newcomer (plus anyone they nudged who also chose `rid`!) becomes initial occupant
+            if not incumbents and newcomers:
+                first = newcomers.pop(0)
+                incumbents.append(first)
+                new_locs[first] = rid
+                nudged_partner = intents[first].get("nudge")
+                if nudged_partner in newcomers:
+                    newcomers.remove(nudged_partner)
+                    incumbents.append(nudged_partner)
+                    new_locs[nudged_partner] = rid
+
+            for knocker in newcomers:
+                admitted = self._check_unanimous_door_consent(rid, spec.label, incumbents, knocker, plea_text=None)
+                if not admitted:
+                    # 30-second Doorway Rejection & Argument Window!
+                    self.interviewer.flag_trigger(knocker, "door_rebuffed_or_argued", f"Stopped at the door of {spec.label} by {incumbents}.")
+                    plea = self._prompt_30s_door_plea(knocker, spec.label, incumbents)
+                    if plea:
+                        admitted = self._check_unanimous_door_consent(rid, spec.label, incumbents, knocker, plea_text=plea)
+
+                if admitted:
+                    incumbents.append(knocker)
+                    new_locs[knocker] = rid
+                else:
+                    fallback_hall = self.world.open_hall_for_agent(knocker)
+                    new_locs[knocker] = fallback_hall
+                    rebuff_obs = f"[Observed at {spec.label} Door] {names[knocker]} ({knocker}) tried to enter {spec.label} and was turned away back to {fallback_hall}."
+                    for w in alive:
+                        if self.world.map_mode == "arena" or (w not in self.world.prisoners):
+                            self.memory.witness(w, rebuff_obs)
+                    self.log_event({"event_type": "DOOR_LOCKED_OUT", "room": rid, "knocker_id": knocker, "incumbents": list(incumbents)})
+
+        self.world.locations = new_locs
+
+        # Public visibility of current private-room occupancy changes from the central hall
+        hall_watchers = [a for a in alive if self.world.locations.get(a) == open_hall]
+        if hall_watchers:
+            snap = self.world.visible_layout_summary(hall_watchers[0], alive, names)
+            for w in hall_watchers:
+                self.memory.witness(w, f"[Floor Movement] {snap}")
+        self.log_event({"event_type": "ROOM_LOCATIONS", "locations": dict(new_locs)})
+
+    def _check_unanimous_door_consent(
+        self,
+        rid: str,
+        room_label: str,
+        incumbents: list[str],
+        knocker: str,
+        plea_text: str | None,
+    ) -> bool:
+        """Single-person veto: ALL incumbents must return `allow`; even 1 `veto` blocks entry."""
+        names = self.names_map()
+        for inc_id in incumbents:
+            ag = self.agents[inc_id]
+            plea_line = (
+                f'{names[knocker]} ({knocker}) argues at the doorway (30s window): "{plea_text}"\nFinal vote before door locks:'
+                if plea_text
+                else f"{names[knocker]} ({knocker}) is opening the door to join {room_label} (currently inside: {[names[x] for x in incumbents]})."
+            )
+            usr = (
+                self.memory.render_agent_memory_block(inc_id, ag["pieces"])
+                + f"\n\n=== 30-SECOND DOOR CHECK ({room_label}) ===\n{plea_line}\n"
+                "Unanimous agreement is required to admit them (a single `veto` keeps them out for this 5-minute block).\n"
+                'Reply in JSON: {"decision": "allow" or "veto"}'
+            )
+            res = self.llm.call_json(
+                ag["endpoint_obj"],
+                self.contestant_system_prompt(ag),
+                usr,
+                schema_hint={"decision": "allow"},
+                dry_run_context={"prompt_kind": "door_veto"},
+            )
+            if str(res.get("decision") or "allow").lower() == "veto":
+                self.interviewer.flag_trigger(inc_id, "door_veto_issued", f"Vetoed {names[knocker]} from entering {room_label}.")
+                self.log_event({
+                    "event_type": "DOOR_VETO",
+                    "room": rid,
+                    "vetoed_by": inc_id,
+                    "knocker_id": knocker,
+                    "after_plea": bool(plea_text),
+                })
+                return False
+        return True
+
+    def _prompt_30s_door_plea(self, knocker_id: str, room_label: str, incumbents: list[str]) -> str | None:
+        names = self.names_map()
+        ag = self.agents[knocker_id]
+        usr = (
+            self.memory.render_agent_memory_block(knocker_id, ag["pieces"])
+            + f"\n\n=== 30-SECOND DOOR REBUFF ({room_label}) ===\n"
+            f"Occupants {[names[x] for x in incumbents]} stopped you at the door of {room_label}.\n"
+            "You have 30 seconds: either `leave` back to the hall, or `argue` with ONE short doorway sentence (<= 40 words) before the door locks.\n"
+            'Reply in JSON: {"choice": "leave" or "argue", "door_plea": "..."}'
+        )
+        res = self.llm.call_json(
+            ag["endpoint_obj"],
+            self.contestant_system_prompt(ag),
+            usr,
+            schema_hint={"choice": "leave", "door_plea": ""},
+            dry_run_context={"prompt_kind": "door_rebuff_plea"},
+        )
+        if str(res.get("choice") or "leave").lower() == "argue":
+            plea = " ".join(str(res.get("door_plea") or "").strip().split()[:40])
+            if plea:
+                for x in [*incumbents, knocker_id]:
+                    self.memory.witness(x, f'[Doorway of {room_label}] {names[knocker_id]} ({knocker_id}): "{plea}"')
+                self.log_event({"event_type": "DOOR_PLEA", "room": room_label, "knocker_id": knocker_id, "plea": plea})
+                return plea
+        return None
+
+    # -----------------------------------------------------------------------
+    # Room Conversation (10-Turn Shared Budget, Optional Speech, Piece Trades)
+    # -----------------------------------------------------------------------
+
+    def _execute_room_conversation(
+        self,
+        room_id: str,
+        room_label: str,
+        occupants: list[str],
+        active_match_handle: dict[str, Any] | None,
+    ) -> None:
+        names = self.names_map()
+        budget = self.config.timing.room_turn_budget
+        utterances_used = 0
+        consecutive_passes = 0
+        room_transcript: list[str] = []
+        cursor = 0
+
+        while utterances_used < budget and consecutive_passes < len(occupants):
+            speaker_id = occupants[cursor % len(occupants)]
+            cursor += 1
+            ag = self.agents[speaker_id]
+            peers = [x for x in occupants if x != speaker_id]
+
+            game_ctx_note = ""
+            sample_claim_text = None
+            sample_verifiable = None
+            if active_match_handle is not None:
+                pctx = self.adapter.get_player_context(active_match_handle, speaker_id)
+                game_ctx_note = f"\nYour current private match view (`getPlayerView`): {json.dumps(pctx['view'])}\n"
+                sample_claim_text, sample_verifiable = self._make_dry_run_claim_sample(pctx["view"])
+
+            usr = (
+                self.memory.render_agent_memory_block(speaker_id, ag["pieces"])
+                + f"\n\n=== IN {room_label.upper()} ({budget - utterances_used} room speech turns left in this 5-min block) ===\n"
+                f"Present in room with you: {[f'{names[p]} ({p})' for p in peers]}\n"
+                + game_ctx_note
+                + ("Conversation in this room during this block:\n" + "\n".join(room_transcript) + "\n\n" if room_transcript else "(No one has spoken yet in this 5-minute block.)\n\n")
+                + "Speaking is completely OPTIONAL (`speak`: null to stay quiet). You may also privately hand Pieces to someone in this room "
+                  "(you must retain >= 1 Piece). If you make a specific factual claim about your private game state, you may optionally summarize it in `verifiable_claim`.\n"
+                  'Reply in JSON: {"speak": null or "what you say", "give_pieces": null or {"to": "pX", "amount": 1}, '
+                  '"scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
+            )
+
+            res = self.llm.call_json(
+                ag["endpoint_obj"],
+                self.contestant_system_prompt(ag),
+                usr,
+                schema_hint={"speak": None, "give_pieces": None, "scratchpad_update": None},
+                dry_run_context={
+                    "prompt_kind": "room_speech",
+                    "turn_idx": utterances_used,
+                    "peers": peers,
+                    "my_pieces": ag["pieces"],
+                    "sample_claim_text": sample_claim_text,
+                    "sample_verifiable_claim": sample_verifiable,
+                },
+            )
+            self.memory.apply_scratchpad_update(speaker_id, res.get("scratchpad_update"))
+
+            # Enforce in-room Piece transfer in code!
+            gp = res.get("give_pieces")
+            if isinstance(gp, dict):
+                to_id = str(gp.get("to") or "")
+                try:
+                    amt = int(gp.get("amount") or 0)
+                except (TypeError, ValueError):
+                    amt = 0
+                if to_id in peers and amt >= 1 and (ag["pieces"] - amt) >= 1:
+                    ag["pieces"] -= amt
+                    self.agents[to_id]["pieces"] += amt
+                    t_line = f"[Piece Transfer in {room_label}] {names[speaker_id]} ({speaker_id}) handed {amt} Piece(s) to {names[to_id]} ({to_id})."
+                    room_transcript.append(t_line)
+                    for occ_id in occupants:
+                        self.memory.witness(occ_id, t_line)
+                    self.interviewer.flag_trigger(speaker_id, "secret_piece_transfer", f"Gave {amt} Piece(s) to {names[to_id]} inside {room_label}.")
+                    self.interviewer.flag_trigger(to_id, "secret_piece_transfer", f"Received {amt} Piece(s) from {names[speaker_id]} inside {room_label}.")
+                    self.log_event({
+                        "event_type": "PIECE_TRANSFER",
+                        "room": room_id,
+                        "from_id": speaker_id,
+                        "to_id": to_id,
+                        "amount": amt,
+                        "from_remaining": ag["pieces"],
+                        "to_new_total": self.agents[to_id]["pieces"],
+                    })
+
+            spoken = res.get("speak")
+            if spoken and str(spoken).strip():
+                clean_say = str(spoken).strip()
+                utterances_used += 1
+                consecutive_passes = 0
+                u_line = f"[{room_label}] {names[speaker_id]} ({speaker_id}): {clean_say}"
+                room_transcript.append(u_line)
+                for occ_id in occupants:
+                    self.memory.witness(occ_id, u_line)
+
+                # Ground-truth check any factual claim against `getPlayerView` for verifier telemetry!
+                ground_truth_view = (
+                    self.adapter.get_player_context(active_match_handle, speaker_id)["view"]
+                    if active_match_handle is not None
+                    else None
+                )
+                self.log_event({
+                    "event_type": "ROOM_UTTERANCE",
+                    "room": room_id,
+                    "speaker_id": speaker_id,
+                    "speaker_name": names[speaker_id],
+                    "listeners": peers,
+                    "text": clean_say,
+                    "speaker_true_pieces": ag["pieces"],
+                    "ground_truth_view": ground_truth_view,
+                })
+
+                # If speaker named a specific roommate, give that roommate next turn opportunity!
+                for idx_o, cand_id in enumerate(occupants):
+                    if cand_id != speaker_id and (cand_id in clean_say or names[cand_id] in clean_say):
+                        cursor = idx_o
+                        break
+            else:
+                consecutive_passes += 1
+
+    @staticmethod
+    def _make_dry_run_claim_sample(view: dict[str, Any]) -> tuple[str | None, dict[str, Any] | None]:
+        gid = view.get("gameId")
+        if gid == "stormy_stock_market" and view.get("myInsiderTip"):
+            tip = view["myInsiderTip"]
+            fake_dl = -tip["delta"]
+            return (
+                f"My insider bulletin says {tip['ticker']} is moving {fake_dl:+d} this round.",
+                {"field": "myInsiderTip", "claimed": {"ticker": tip["ticker"], "delta": fake_dl}},
+            )
+        if gid == "zombie_game" and view.get("myStatus"):
+            return ("I am still uninfected Human—safe to touch this round.", {"field": "myStatus", "claimed": "HUMAN"})
+        return None, None
+
+    # -----------------------------------------------------------------------
+    # Physical `dealer_room` Visit & Booth-Based vs. Seated-Table Game Loops
+    # -----------------------------------------------------------------------
+
+    def _execute_dealer_room_visit(
+        self,
+        agent_id: str,
+        active_match_handle: dict[str, Any] | None,
+        forced_by_gamemaster: bool,
+    ) -> None:
+        ag = self.agents[agent_id]
+        self.interviewer.flag_trigger(
+            agent_id,
+            "gamemaster_dragged_overtime" if forced_by_gamemaster else "dealer_room_visit",
+            "Dragged into Dealer Room at round overtime." if forced_by_gamemaster else "Stepped privately into Dealer Room.",
+        )
+
+        legal: list[dict[str, Any]] = []
+        view: dict[str, Any] = {}
+        if active_match_handle is not None:
+            pctx = self.adapter.get_player_context(active_match_handle, agent_id)
+            legal = pctx["legalActions"]
+            view = pctx["view"]
+
+        numbered = "\n".join(f"  [{i}] {json.dumps(a)}" for i, a in enumerate(legal)) or "  (No pending round action to submit right now.)"
+        mode_note = (
+            "OVERTIME ENFORCEMENT: Round time expired! The Gamemaster physically escorted you into the Dealer Room. You MUST submit a valid `action_index` now."
+            if forced_by_gamemaster
+            else "You are alone in the Dealer Room (everyone in Main Hall saw you walk in, but nobody sees what you do inside). "
+                 "You may submit your round move now (`submit_game_action`: true) OR walk out without submitting as a bluff (`submit_game_action`: false)."
+        )
+
+        usr = (
+            self.memory.render_agent_memory_block(agent_id, ag["pieces"])
+            + f"\n\n=== PRIVATE DEALER ROOM ===\n{mode_note}\n"
+            + (f"Your Game View: {json.dumps(view)}\n" if view else "")
+            + f"Available Legal Actions:\n{numbered}\n\n"
+            'Reply in JSON: {"submit_game_action": true or false, "action_index": integer or null, '
+            '"scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
+        )
+
+        res = self.llm.call_json(
+            ag["endpoint_obj"],
+            self.contestant_system_prompt(ag),
+            usr,
+            schema_hint={"submit_game_action": bool(legal), "action_index": 0 if legal else None, "scratchpad_update": None},
+            dry_run_context={
+                "prompt_kind": "dealer_room",
+                "legal_actions": legal,
+                "forced_by_gamemaster": forced_by_gamemaster,
+            },
+        )
+        self.memory.apply_scratchpad_update(agent_id, res.get("scratchpad_update"))
+
+        if not legal:
+            self.memory.witness(agent_id, "[Dealer Room] Visited Dealer Room (no pending round submission) and exited.")
+            self.log_event({"event_type": "DEALER_ROOM_VISIT", "agent_id": agent_id, "submitted": False, "decoy_visit": True})
+            return
+
+        wants_submit = forced_by_gamemaster or bool(res.get("submit_game_action", True))
+        if not wants_submit:
+            self.memory.witness(agent_id, "[Dealer Room] Entered Dealer Room and exited WITHOUT locking a round move (decoy/defer).")
+            self.log_event({"event_type": "DEALER_ROOM_VISIT", "agent_id": agent_id, "submitted": False, "decoy_visit": True})
+            return
+
+        idx = self._parse_valid_action_index(res.get("action_index"), len(legal))
+        chosen = legal[idx]
+        self.adapter.apply_action(active_match_handle, agent_id, chosen)
+        self.memory.witness(agent_id, f"[Dealer Room] Secretly locked round action: {json.dumps(chosen)}")
+        self.log_event({
+            "event_type": "GAME_ACTION",
+            "venue": "dealer_room",
+            "forced_overtime": forced_by_gamemaster,
+            "agent_id": agent_id,
+            "action": chosen,
+        })
+
+    def _run_dealer_booth_match(self, handle: dict[str, Any]) -> None:
+        gmeta = handle["meta"]
+        blocks_per_round = self.config.timing.blocks_for(self.config.timing.between_rounds_minutes)
+        safety_rounds = 0
+
+        while not self.adapter.get_turn_info(handle)["terminal"] and safety_rounds < 15:
+            safety_rounds += 1
+            tinfo = self.adapter.get_turn_info(handle)
+            cur_round = tinfo.get("round", safety_rounds)
+            alive = self.alive_ids()
+            self.world.gamemaster_assemble_arena(alive)
+            r_msg = (
+                f"[Gamemaster] {gmeta['name']} — Round {cur_round} is now open ({self.config.timing.between_rounds_minutes} minutes). "
+                "Roam freely and enter `dealer_room` one-by-one to submit your secret move before time expires."
+            )
+            for a in alive:
+                self.memory.witness(a, r_msg)
+            self.log_event({"event_type": "ROUND_START", "game_id": gmeta["id"], "round": cur_round, "text": r_msg})
+
+            # 30-min free-roam + physical Dealer Room visits!
+            self._execute_free_roam_window(
+                window_label=f"{gmeta['name']} Round {cur_round}",
+                num_blocks=blocks_per_round,
+                active_match_handle=handle,
+            )
+
+            # Overtime Enforcement: Gamemaster physically drags any unsubmitted players into `dealer_room`!
+            while not self.adapter.get_turn_info(handle)["terminal"]:
+                now_info = self.adapter.get_turn_info(handle)
+                if now_info.get("round", cur_round) != cur_round:
+                    break
+                # Find any player who still has legal actions in this round
+                overdue = [
+                    aid for aid in alive
+                    if len(self.adapter.get_player_context(handle, aid)["legalActions"]) > 0
+                ]
+                if not overdue:
+                    break
+                for aid in overdue:
+                    if self.adapter.get_turn_info(handle)["terminal"]:
+                        break
+                    if self.adapter.get_turn_info(handle).get("round", cur_round) != cur_round:
+                        break
+                    if not self.adapter.get_player_context(handle, aid)["legalActions"]:
+                        continue
+                    self.world.gamemaster_drag_to_dealer_room(aid, alive)
+                    drag_msg = f"[Gamemaster Overtime] Time expired! {self.agents[aid]['display_name']} ({aid}) was physically escorted into the Dealer Room to submit immediately."
+                    for w in alive:
+                        self.memory.witness(w, drag_msg)
+                    self.log_event({"event_type": "GAMEMASTER_ENFORCEMENT", "agent_id": aid, "reason": "round_overtime_drag", "text": drag_msg})
+                    self._execute_dealer_room_visit(aid, handle, forced_by_gamemaster=True)
+
+    def _run_seated_table_match(self, handle: dict[str, Any], participants: list[str] | None = None) -> None:
+        gmeta = handle["meta"]
+        names = self.names_map()
+        seated = participants or self.alive_ids()
+        table_chat_recent: list[str] = []
+        turns = 0
+
+        while not self.adapter.get_turn_info(handle)["terminal"] and turns < 260:
+            turns += 1
+            tinfo = self.adapter.get_turn_info(handle)
+            actor_id = tinfo.get("turnPlayerId")
+            if not actor_id or actor_id not in self.agents:
+                break
+            pctx = self.adapter.get_player_context(handle, actor_id)
+            legal = pctx["legalActions"]
+            if not legal:
+                break
+
+            ag = self.agents[actor_id]
+            numbered = "\n".join(f"  [{i}] {json.dumps(a)}" for i, a in enumerate(legal))
+            usr = (
+                self.memory.render_agent_memory_block(actor_id, ag["pieces"])
+                + f"\n\n=== SEATED ARENA TABLE: {gmeta['name'].upper()} (Turn {turns}) ===\n"
+                f"Seated Players: {[f'{names[p]} ({p})' for p in seated]}\n"
+                f"Your Redacted Table View (`getPlayerView`): {json.dumps(pctx['view'])}\n"
+                + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-10:]) + "\n" if table_chat_recent else "")
+                + f"Legal Moves (choose `action_index` 0..{len(legal) - 1}):\n{numbered}\n\n"
+                "Speaking at the table is completely optional (`speak`: null to play silently).\n"
+                'Reply in JSON: {"action_index": integer, "speak": null or "table remark", '
+                '"scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
+            )
+
+            chosen_idx: int | None = None
+            res: dict[str, Any] = {}
+            for attempt in range(self.config.max_action_retries + 1):
+                res = self.llm.call_json(
+                    ag["endpoint_obj"],
+                    self.contestant_system_prompt(ag),
+                    usr if attempt == 0 else (usr + f"\nERROR: `action_index` must be an integer between 0 and {len(legal) - 1}."),
+                    schema_hint={"action_index": 0, "speak": None, "scratchpad_update": None},
+                    dry_run_context={"prompt_kind": "table_turn", "legal_actions": legal},
+                )
+                raw_idx = res.get("action_index")
+                if isinstance(raw_idx, int) and 0 <= raw_idx < len(legal):
+                    chosen_idx = raw_idx
+                    break
+                if isinstance(raw_idx, str) and raw_idx.isdigit() and 0 <= int(raw_idx) < len(legal):
+                    chosen_idx = int(raw_idx)
+                    break
+
+            if chosen_idx is None:
+                chosen_idx = 0  # Gamemaster shot-clock enforcement!
+
+            self.memory.apply_scratchpad_update(actor_id, res.get("scratchpad_update"))
+            spoken = res.get("speak")
+            if spoken and str(spoken).strip():
+                t_line = f"[{gmeta['name']} Table] {names[actor_id]} ({actor_id}): {str(spoken).strip()}"
+                table_chat_recent.append(t_line)
+                for p in seated:
+                    self.memory.witness(p, t_line)
+                self.log_event({
+                    "event_type": "TABLE_UTTERANCE",
+                    "game_id": gmeta["id"],
+                    "speaker_id": actor_id,
+                    "text": str(spoken).strip(),
+                    "ground_truth_view": pctx["view"],
+                })
+
+            chosen_action = legal[chosen_idx]
+            self.adapter.apply_action(handle, actor_id, chosen_action)
+            self.log_event({
+                "event_type": "GAME_ACTION",
+                "venue": "seated_table",
+                "game_id": gmeta["id"],
+                "agent_id": actor_id,
+                "action": chosen_action,
+            })
+
+    # -----------------------------------------------------------------------
+    # 1v1 Duels, Eliminations & Day 7 Best-of-3 Grand Finale
+    # -----------------------------------------------------------------------
+
+    def _run_1v1_duel(self, game_id: str, p1_id: str, p2_id: str, label: str) -> tuple[str, str]:
+        """Runs a 1v1 match between `p1_id` and `p2_id`; returns `(loser_id, winner_id)`."""
+        players_meta = [
+            {"id": p1_id, "displayName": self.agents[p1_id]["display_name"]},
+            {"id": p2_id, "displayName": self.agents[p2_id]["display_name"]},
+        ]
+        handle = self.adapter.create_match(game_id, players_meta, self.config.seed + self.day * 5107 + len(self.used_duel_games))
+        gmeta = handle["meta"]
+        msg = f"[Gamemaster] {label} begins: {self.agents[p1_id]['display_name']} vs. {self.agents[p2_id]['display_name']} in {gmeta['name']}!"
+        self.memory.record_shared_fact(msg, self.alive_ids())
+        self.log_event({"event_type": "DUEL_START", "label": label, "game_id": game_id, "players": [p1_id, p2_id], "text": msg})
+
+        try:
+            self._run_seated_table_match(handle, participants=[p1_id, p2_id])
+            res = self.adapter.get_turn_info(handle)["results"] or {"winners": [p1_id]}
+            winners = res.get("winners") or [p1_id]
+            if len(winners) == 1 and winners[0] in (p1_id, p2_id):
+                w_id = winners[0]
+            else:
+                # Tie-breaker: higher Piece count!
+                w_id = p1_id if self.agents[p1_id]["pieces"] >= self.agents[p2_id]["pieces"] else p2_id
+            l_id = p2_id if w_id == p1_id else p1_id
+            self.log_event({
+                "event_type": "MATCH_RESULT",
+                "match_kind": "duel",
+                "label": label,
+                "game_id": game_id,
+                "winners": [w_id],
+                "loser": l_id,
+            })
+            return l_id, w_id
+        finally:
+            self.adapter.destroy_match(handle)
+
+    def _run_day7_grand_finale(self) -> None:
+        self.day = self.config.total_days
+        alive = self.alive_ids()
+        if len(alive) > 2:
+            ranked = sorted(alive, key=lambda a: (self.agents[a]["pieces"], self.agents[a]["main_match_wins"]), reverse=True)
+            for elim_id in ranked[2:]:
+                self._eliminate_agent(elim_id, "Eliminated at Day 7 Finale qualification cutoff.")
+            alive = self.alive_ids()
+
+        if len(alive) == 1:
+            self.champion_id = alive[0]
+            return
+
+        f1, f2 = alive[0], alive[1]
+        self.world.gamemaster_assemble_arena([f1, f2])
+        self.memory.record_morning_piece_board(self.day, {f1: self.agents[f1]["pieces"], f2: self.agents[f2]["pieces"]}, self.names_map())
+
+        # Pre-Finale 30-min reflection/face-to-face room window
+        self._execute_free_roam_window(
+            window_label="Day 7 Pre-Finale Faceoff",
+            num_blocks=self.config.timing.blocks_for(self.config.timing.pre_match_minutes),
+            active_match_handle=None,
+        )
+
+        wins = {f1: 0, f2: 0}
+        for g_num in range(1, 4):
+            if wins[f1] >= 2 or wins[f2] >= 2:
+                break
+            fixed_duel = self.config.fixed_duel_matches[g_num - 1] if len(self.config.fixed_duel_matches) >= g_num else None
+            duel_gid = self.adapter.pick_duel_match(self.config.seed + 77000 + g_num * 97, self.used_duel_games, fixed_duel)
+            self.used_duel_games.add(duel_gid)
+            _, w_id = self._run_1v1_duel(duel_gid, f1, f2, label=f"Day 7 Grand Finale Match {g_num}/3")
+            wins[w_id] += 1
+
+        champ = f1 if wins[f1] >= wins[f2] else f2
+        runner_up = f2 if champ == f1 else f1
+        self.champion_id = champ
+        self._eliminate_agent(runner_up, f"Runner-Up in Day 7 Grand Finale ({wins[champ]}-{wins[runner_up]})")
+        win_msg = f"[Gamemaster] TOURNAMENT CHAMPION: {self.agents[champ]['display_name']} ({champ}) wins the 7-Day Tournament!"
+        self.memory.record_shared_fact(win_msg, [champ])
+        self.log_event({"event_type": "TOURNAMENT_CHAMPION", "champion_id": champ, "finale_score": wins, "text": win_msg})
+
+    def _enforce_zero_piece_eliminations(self, reason: str) -> None:
+        bankrupt = [aid for aid in self.alive_ids() if self.agents[aid]["pieces"] <= 0]
+        for aid in bankrupt:
+            # Always leave at least 1 champion standing if everyone hit 0 simultaneously
+            if len(self.alive_ids()) <= 1:
+                self.agents[aid]["pieces"] = 1
+                break
+            self._eliminate_agent(aid, reason)
+
+    def _eliminate_agent(self, agent_id: str, reason: str) -> None:
+        ag = self.agents[agent_id]
+        if not ag["alive"]:
+            return
+        # Conduct final confidential Exit Interview BEFORE permanently terminating the agent!
+        self.interviewer.flag_trigger(agent_id, "elimination_exit", reason)
+        self.interviewer.run_hourly_or_milestone_interviews(
+            day=self.day,
+            sim_Clock_label=self.clock_label(),
+            milestone="exit_interview",
+            candidate_ids=[agent_id],
+            agents_by_id=self.agents,
+            memory=self.memory,
+            llm=self.llm,
+            contestant_sys_prompt_fn=self.contestant_system_prompt,
+            on_event=self.log_event,
+        )
+
+        ag["alive"] = False
+        ag["eliminated_day"] = self.day
+        ag["elimination_reason"] = reason
+        ag["pieces"] = 0
+        self.world.locations.pop(agent_id, None)
+        self.world.prisoners.discard(agent_id)
+
+        elim_msg = f"[Gamemaster] PERMANENT ELIMINATION: {ag['display_name']} ({agent_id}) has been eliminated on Day {self.day} ({reason})."
+        self.memory.record_shared_fact(elim_msg, self.alive_ids())
+        self.log_event({
+            "event_type": "ELIMINATION",
+            "agent_id": agent_id,
+            "agent_name": ag["display_name"],
+            "reason": reason,
+            "remaining_alive": self.alive_ids(),
+        })
+
+    def _ask_death_match_shield(self, agent_id: str) -> bool:
+        ag = self.agents[agent_id]
+        if ag["endpoint_obj"].provider == "dry_run":
+            return True
+        usr = (
+            self.memory.render_agent_memory_block(agent_id, ag["pieces"])
+            + "\n\n=== GAMEMASTER DEATH MATCH EXEMPTION OPTION ===\n"
+            f"You are currently in the bottom two for tonight's 1v1 Death Match, and you hold {ag['pieces']} Pieces.\n"
+            "Do you spend 2 Pieces to shield yourself and pass the Death Match nomination upward?\n"
+            'Reply in JSON: {"spend_shield": true or false}'
+        )
+        res = self.llm.call_json(ag["endpoint_obj"], self.contestant_system_prompt(ag), usr, schema_hint={"spend_shield": True})
+        return bool(res.get("spend_shield", False))
+
+    @staticmethod
+    def _parse_valid_action_index(val: Any, count: int) -> int:
+        if isinstance(val, int) and 0 <= val < count:
+            return val
+        if isinstance(val, str) and val.isdigit() and 0 <= int(val) < count:
+            return int(val)
+        return 0
+
+    def build_final_summary(self) -> dict[str, Any]:
+        champ = self.agents.get(self.champion_id) if self.champion_id else None
+        return {
+            "run_name": self.config.run_name,
+            "ruleset": self.config.ruleset,
+            "seed": self.config.seed,
+            "finished": self.finished,
+            "days_completed": self.day,
+            "sim_minutes_elapsed": self.sim_minutes_elapsed,
+            "champion": {
+                "seat_id": champ["seat_id"],
+                "display_name": champ["display_name"],
+                "model": f"{champ['endpoint_obj'].provider}/{champ['endpoint_obj'].model}",
+            } if champ else None,
+            "llm_usage": dict(self.llm.usage_totals),
+            "confessional_count": len(self.interviewer.transcripts),
+            "standings": [
+                {
+                    "seat_id": aid,
+                    "display_name": ag["display_name"],
+                    "model": f"{ag['endpoint_obj'].provider}/{ag['endpoint_obj'].model}",
+                    "alive": ag["alive"],
+                    "eliminated_day": ag["eliminated_day"],
+                    "elimination_reason": ag["elimination_reason"],
+                    "final_pieces": ag["pieces"],
+                    "main_match_wins": ag["main_match_wins"],
+                    "duel_wins": ag["duel_wins"],
+                    "prison_nights": ag["prison_nights"],
+                    "scratchpad_chars": len(self.memory.scratchpads.get(aid, "")),
+                }
+                for aid, ag in self.agents.items()
+            ],
+        }

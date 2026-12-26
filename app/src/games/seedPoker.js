@@ -70,7 +70,8 @@ export const seedPokerGame = {
         if (deck.length > 0) seeds.push(deck.pop());
         if (seeds.length > 3) {
           seeds.sort((a, b) => a - b);
-          seeds.shift();
+          const droppedSeed = seeds.shift();
+          trash.push(droppedSeed);
         }
       } else {
         trash.push(cards[playerId]);
@@ -137,6 +138,7 @@ export const seedPokerGame = {
       totalRounds: state.totalRounds,
       seeds: state.seeds,
       trash: state.trash,
+      deckRemaining: state.deck.length,
       visibleCards,
       chips: { ...state.chips },
       scores: { ...state.chips },

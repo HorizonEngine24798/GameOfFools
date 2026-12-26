@@ -14,9 +14,11 @@ export const scammingHorseRaceGame = {
     const ranking = shuffleWithRng(HORSES, rng); // ranking[0] = 1st place!
     const clues = {};
     const chips = {};
-    players.forEach((p, i) => {
+    const shuffledPlayers = shuffleWithRng(players.map((p) => p.id), rng);
+    players.forEach((p) => {
       chips[p.id] = 10;
-      const h = ranking[i % 5];
+      const clueIdx = shuffledPlayers.indexOf(p.id);
+      const h = ranking[clueIdx % 5];
       const rank = ranking.indexOf(h) + 1;
       clues[p.id] = rank <= 2 ? `Horse ${h} finishes Top 2` : `Horse ${h} does NOT win 1st`;
     });
@@ -28,6 +30,7 @@ export const scammingHorseRaceGame = {
       clues,
       chips,
       bets: {},
+      raceHistory: [],
       round: 1,
       totalRounds: config.rounds ?? 3,
       turnIdx: 0,
@@ -64,11 +67,15 @@ export const scammingHorseRaceGame = {
     }
 
     const finished = state.round >= state.totalRounds;
+    const roundBetsSummary = Object.fromEntries(
+      state.players.map((p) => [p.id, { horse: bets[p.id].horse, amount: bets[p.id].amount }])
+    );
     return {
       nextState: {
         ...state,
         chips,
         bets: {},
+        raceHistory: [...(state.raceHistory || []), { round: state.round, bets: roundBetsSummary }],
         round: finished ? state.totalRounds : state.round + 1,
         turnIdx: 0,
         turnPlayerId: finished ? null : state.players[0].id,
@@ -86,6 +93,8 @@ export const scammingHorseRaceGame = {
       round: state.round,
       totalRounds: state.totalRounds,
       myClue: viewerId ? state.clues[viewerId] : '',
+      raceHistory: state.raceHistory || [],
+      trueRanking: state.phase === 'finished' ? state.ranking : null,
       chips: { ...state.chips },
       scores: { ...state.chips },
       turnPlayerId: state.turnPlayerId,

@@ -1,4 +1,11 @@
-import { renderPlayingCard } from '../visuals.js';
+import {
+  renderPlayingCard,
+  renderPeekableCard,
+  bindCasinoPeekInteractions,
+  isMyCardsPinnedOpen,
+  renderDeckShoe,
+  renderTrashTray,
+} from '../visuals.js';
 import { renderSituationBanner, renderLegendBar } from '../boardHelpers.js';
 
 export function renderCardExpressionBoard(container, view, legalActions, onAction, ctx) {
@@ -8,18 +15,19 @@ export function renderCardExpressionBoard(container, view, legalActions, onActio
   const myTurn = !isFinished && view.turnPlayerId === humanId;
   const activePlayer = view.players.find((p) => p.id === view.turnPlayerId);
 
-  // 1. 1, 2, 3 GAME
+  // 1. 1, 2, 3 GAME — Full Casino Card Duel Table with Face-Down Opponent Racks, Muck Box & Peekable Hand!
   if (gid === '1_2_3_game') {
     const counts = { 1: 0, 2: 0, 3: 0 };
     for (const c of view.myHand) counts[c]++;
+
     container.innerHTML = `
       ${renderSituationBanner({
-        phaseLabel: `Round ${view.round} / ${view.totalRounds}`,
+        phaseLabel: `Duel Round ${view.round} / ${view.totalRounds}`,
         promptText: isFinished
-          ? 'All Duels Complete!'
+          ? 'All 5 Duel Rounds Complete!'
           : myTurn
-            ? 'Click a [1], [2], or [3] card from your remaining hand to lock in your duel card!'
-            : `${activePlayer?.displayName} is locking a duel card...`,
+            ? 'Hover to peek your remaining [1] [2] [3] cards, then click Play below your chosen card to lock it face-down!'
+            : `${activePlayer?.displayName} is locking a face-down duel card...`,
         isMyTurn: myTurn,
         isFinished,
         activePlayer,
@@ -27,27 +35,83 @@ export function renderCardExpressionBoard(container, view, legalActions, onActio
         rightMetricValue: `${view.scores[humanId]} wins`,
       })}
 
-      <div class="surface-card" style="text-align:center;background:var(--color-bg-primary);margin-bottom:16px;">
-        <div class="hud-label">Your Remaining [1] [2] [3] Cards (Click to Play)</div>
-        <div style="display:flex;gap:16px;justify-content:center;margin-top:10px;">
-          ${[1, 2, 3].map((val) => `
-            <button style="background:none;border:none;padding:0;cursor:${myTurn && counts[val] > 0 ? 'pointer' : 'not-allowed'};opacity:${counts[val] > 0 ? 1 : 0.3};"
-              data-play123="${val}" ${myTurn && counts[val] > 0 ? '' : 'disabled'}>
-              ${renderPlayingCard(val, { color: val === 3 ? 'red' : val === 2 ? 'blue' : 'green', subLabel: `×${counts[val]} LEFT`, width: 68, height: 92 })}
+      <div class="poker-table-felt casino-felt-arena">
+        <div class="casino-dealer-bar">
+          <div>
+            <div class="casino-felt-heading" style="margin:0;">1, 2, 3 DUEL TABLE</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.78);">All played duel cards are swept face-down into the Dealer Muck Box</div>
+          </div>
+          ${!isFinished ? `
+            <button type="button" class="casino-rail-btn" data-toggle-pin-all-cards>
+              ${isMyCardsPinnedOpen() ? 'Cover My Hand' : 'Pin My Hand Uncovered'}
             </button>
-          `).join('')}
+          ` : ''}
+          ${renderTrashTray({
+            totalCount: view.muckCount ?? (view.round - 1) * view.players.length,
+            faceUp: false,
+            label: 'DEALER MUCK BOX',
+            flipPrefix: `123-muck-${view.round}`,
+          })}
+        </div>
+
+        <!-- Opponent Seats Around the Table (Face-Down Card Backs + Lock Status) -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(155px, 1fr));gap:10px;margin:12px 0;">
+          ${view.players.map((p) => {
+            const rem = view.handCounts?.[p.id] ?? Math.max(0, 9 - view.round + 1);
+            const locked = view.lockedIn?.[p.id];
+            return `
+              <div class="casino-seat-mat ${view.turnPlayerId === p.id ? 'active-seat' : ''} ${p.id === humanId ? 'human-seat' : ''}" style="padding:9px 10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <strong style="font-size:12px;">${p.displayName}</strong>
+                  <span class="badge tabular-nums" style="font-size:10px;">${view.scores[p.id]} W</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <div style="display:flex;margin-left:6px;">
+                    ${Array.from({ length: Math.min(5, rem) }, (_, i) => `
+                      <div style="margin-left:-8px;">${renderPlayingCard(null, { faceDown: true, width: 24, height: 34 })}</div>
+                    `).join('')}
+                  </div>
+                  <span style="font-size:10.5px;color:rgba(255,255,255,0.85);" class="tabular-nums">
+                    ${locked ? '🂠 LOCKED' : `${rem} left`}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Your Private Hand Rack -->
+        <div class="casino-center-well" style="margin-top:12px;">
+          <div class="casino-felt-heading">YOUR PRIVATE [1] [2] [3] HAND (Hover/Click Card to Peek)</div>
+          <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+            ${[1, 2, 3].map((val) => {
+              const col = val === 3 ? 'red' : val === 2 ? 'blue' : 'green';
+              const avail = counts[val] > 0;
+              return `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:6px;opacity:${avail ? 1 : 0.32};">
+                  ${avail
+                    ? renderPeekableCard(val, {
+                        peekKey: `123-hand-${val}`,
+                        color: col,
+                        subLabel: `×${counts[val]} LEFT`,
+                        width: 66,
+                        height: 92,
+                      })
+                    : renderPlayingCard(val, { color: col, subLabel: '0 LEFT', width: 66, height: 92 })}
+                  ${myTurn ? `
+                    <button class="btn btn-sm ${avail ? 'btn-success' : ''}" data-play123="${val}" ${avail ? '' : 'disabled'}>
+                      Play Card (${counts[val]})
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
       </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));gap:8px;">
-        ${view.players.map((p) => `
-          <div class="surface-card" style="padding:10px;display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:12.5px;">${p.displayName}</strong>
-            <span class="badge tabular-nums">${view.scores[p.id]} W</span>
-          </div>
-        `).join('')}
-      </div>
     `;
+
+    bindCasinoPeekInteractions(container);
     if (myTurn) {
       container.querySelectorAll('button[data-play123]').forEach((b) => {
         b.addEventListener('click', () => onAction({ type: 'PLAY_CARD', card: Number(b.dataset.play123) }));
@@ -56,78 +120,105 @@ export function renderCardExpressionBoard(container, view, legalActions, onActio
     return;
   }
 
-  // 2. OPEN, PASS (Authentic 10-Slot Expression Board + Colored Card Backs!)
+  // 2. OPEN, PASS — Private Casino Dealer Booth Mat: 20-Card Color-Backed Shoe + 10 Velvet Slots + Burn Trash Tray!
   const mySlots = view.slots[humanId] || [];
   const canPass = legalActions.some((a) => a.type === 'PASS_CARD');
-  const backColMap = { black: '#26292B', red: '#E53935', blue: '#0088CC' };
+  const backColMap = { black: '#1E2226', red: '#D32F2F', blue: '#0277BD' };
   const nextBack = view.myNextBackColor;
+  const burnedCount = 10 - view.myPassesLeft;
 
   container.innerHTML = `
     ${renderSituationBanner({
-      phaseLabel: `Expression Slot ${Math.min(10, mySlots.length + 1)} / 10 · Passes Remaining: ${view.myPassesLeft}`,
+      phaseLabel: `Expression Slot ${Math.min(10, mySlots.length + 1)} / 10 · Passes Left: ${view.myPassesLeft}`,
       promptText: isFinished
-        ? 'All 10-Slot Expressions Evaluated!'
+        ? 'All Sealed Booth Expressions Revealed & Evaluated!'
         : myTurn
-          ? `Next card back is ${nextBack?.toUpperCase()}. OPEN to place permanently in Slot #${mySlots.length + 1}, or PASS to discard unseen!`
-          : `${activePlayer?.displayName} is building their expression...`,
+          ? `Top card in your 20-card shoe has a ${nextBack?.toUpperCase()} BACK. OPEN into Slot #${mySlots.length + 1}, or PASS unseen to Trash!`
+          : `${activePlayer?.displayName} is privately opening/passing in their dealer booth...`,
       isMyTurn: myTurn,
       isFinished,
       activePlayer,
-      rightMetricLabel: 'Live PEMDAS Value',
+      rightMetricLabel: 'Your Live PEMDAS',
       rightMetricValue: `${view.scores[humanId]}`,
     })}
 
     ${renderLegendBar([
-      { icon: '<span style="width:12px;height:12px;border-radius:3px;background:#26292B;display:inline-block;"></span>', label: '<strong>Black Back (8):</strong> 1, 2, 3, 4, 5, +, +, −' },
-      { icon: '<span style="width:12px;height:12px;border-radius:3px;background:#E53935;display:inline-block;"></span>', label: '<strong>Red Back (6):</strong> 5, 6, 7, 8, +, ×' },
-      { icon: '<span style="width:12px;height:12px;border-radius:3px;background:#0088CC;display:inline-block;"></span>', label: '<strong>Blue Back (6):</strong> 7, 8, 9, 10, ×, ×' },
+      { icon: '<span style="width:12px;height:12px;border-radius:3px;background:#1E2226;display:inline-block;"></span>', label: '<strong>Black Back (8):</strong> 1, 2, 3, 4, 5, +, +, −' },
+      { icon: '<span style="width:12px;height:12px;border-radius:3px;background:#D32F2F;display:inline-block;"></span>', label: '<strong>Red Back (6):</strong> 5, 6, 7, 8, +, ×' },
+      { icon: '<span style="width:12px;height:12px;border-radius:3px;background:#0277BD;display:inline-block;"></span>', label: '<strong>Blue Back (6):</strong> 7, 8, 9, 10, ×, ×' },
     ])}
 
-    <div class="surface-card" style="margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-        <span class="hud-label" style="margin:0;">Your 10-Slot Left-to-Right Expression Table</span>
-        <code style="font-size:12.5px;">${view.expressions[humanId]} = <strong>${view.scores[humanId]}</strong></code>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(10, 1fr);gap:6px;">
-        ${Array.from({ length: 10 }, (_, idx) => {
-          const card = mySlots[idx];
-          if (!card) {
-            return `<div style="height:66px;border:2px dashed var(--color-border-crisp);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--color-text-secondary);">#${idx + 1}</div>`;
-          }
-          return `
-            <div class="tile-btn" style="min-width:0;min-height:66px;font-size:18px;border-color:${backColMap[card.back]};cursor:default;" data-flip-id="op-slot-${idx}" data-slide-enter>
-              <span>${card.val === '*' ? '×' : card.val}</span>
-              <span style="font-size:8px;color:${backColMap[card.back]};">${card.back.toUpperCase()}</span>
+    <div class="poker-table-felt casino-felt-arena" style="margin-bottom:14px;">
+      <!-- Top Row: Personal 20-Card Shoe · Active Drawn Card · Burn/Trash Pile -->
+      <div class="casino-dealer-bar" style="align-items:center;">
+        ${renderDeckShoe(view.myDeckRemaining ?? Math.max(0, 20 - mySlots.length - burnedCount), 'YOUR 20-CARD SHOE', nextBack || 'black')}
+
+        <div style="text-align:center;">
+          ${!isFinished && nextBack ? `
+            <div class="casino-felt-heading">TOP CARD ON SHOE (FACE UNSEEN)</div>
+            <div style="display:flex;justify-content:center;margin:6px 0;" data-flip-id="op-next-${mySlots.length}-${view.myPassesLeft}" data-deal-card>
+              ${renderPlayingCard(null, { faceDown: true, color: nextBack, subLabel: `${nextBack.toUpperCase()} BACK`, width: 68, height: 94 })}
             </div>
-          `;
-        }).join('')}
+            ${myTurn ? `
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+                <button id="btn-op-open" class="btn btn-success btn-sm">OPEN → Slot #${mySlots.length + 1}</button>
+                <button id="btn-op-pass" class="btn btn-danger btn-sm" ${canPass ? '' : 'disabled'}>PASS to Trash (${view.myPassesLeft} left)</button>
+              </div>
+            ` : ''}
+          ` : `<div class="casino-felt-heading">BOOTH COMPLETE</div>`}
+        </div>
+
+        ${renderTrashTray({
+          cards: (view.myPassedBacks || []).map((b) => ({ val: null, color: b })),
+          faceUp: false,
+          totalCount: burnedCount,
+          label: 'UNSEEN PASS TRASH',
+          flipPrefix: `op-trash-${humanId}`,
+        })}
+      </div>
+
+      <!-- Your 10 Velvet Expression Slots -->
+      <div class="casino-center-well" style="max-width:100%;margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+          <span class="casino-felt-heading" style="margin:0;">YOUR 10-SLOT EXPRESSION MAT</span>
+          <code style="font-size:12.5px;background:rgba(0,0,0,0.35);color:#FFF;padding:3px 8px;border-radius:6px;">${view.expressions[humanId]} = <strong>${view.scores[humanId]}</strong></code>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(10, minmax(0, 1fr));gap:6px;">
+          ${Array.from({ length: 10 }, (_, idx) => {
+            const card = mySlots[idx];
+            if (!card) {
+              return `<div class="casino-empty-slot">#${idx + 1}</div>`;
+            }
+            return `
+              <div data-flip-id="op-slot-${idx}" data-deal-card style="display:flex;justify-content:center;">
+                ${renderPlayingCard(card.val, { color: card.back, subLabel: card.back.toUpperCase(), width: 48, height: 68 })}
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     </div>
 
-    ${!isFinished && nextBack ? `
-      <div class="surface-card" style="text-align:center;background:var(--color-bg-primary);margin-bottom:14px;">
-        <div class="hud-label">Current Face-Down Card From Your 20-Card Deck</div>
-        <div style="display:flex;justify-content:center;margin:10px 0;" data-flip-id="op-next-${mySlots.length}-${view.myPassesLeft}" data-slide-enter>
-          ${renderPlayingCard(null, { faceDown: true, color: nextBack, subLabel: `${nextBack.toUpperCase()} BACK`, width: 74, height: 100 })}
-        </div>
-        ${myTurn ? `
-          <div class="action-bar">
-            <button id="btn-op-open" class="btn btn-success">OPEN (Lock Into Slot #${mySlots.length + 1})</button>
-            <button id="btn-op-pass" class="btn btn-danger" ${canPass ? '' : 'disabled'}>PASS (Discard Unseen · ${view.myPassesLeft} left)</button>
-          </div>
-        ` : ''}
-      </div>
-    ` : ''}
-
+    <!-- Rivals' Sealed Dealer Booths (Strictly Masked Until Match End!) -->
     <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(185px, 1fr));gap:8px;">
-      ${view.players.map((p) => `
-        <div class="surface-card" style="padding:8px 10px;font-size:12px;">
-          <div style="display:flex;justify-content:space-between;"><strong>${p.displayName}</strong><span class="tabular-nums"><strong>${view.scores[p.id]}</strong></span></div>
-          <div style="font-size:11px;color:var(--color-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${view.expressions[p.id]}</div>
-        </div>
-      `).join('')}
+      ${view.players.filter((p) => p.id !== humanId).map((p) => {
+        const filled = view.slotCounts?.[p.id] ?? (view.slots[p.id]?.length || 0);
+        const passed = view.passedCounts?.[p.id] ?? 0;
+        return `
+          <div class="surface-card" style="padding:8px 10px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${p.displayName}</strong>
+              <span class="badge tabular-nums">${isFinished ? view.scores[p.id] : 'SEALED'}</span>
+            </div>
+            <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;">
+              ${isFinished ? view.expressions[p.id] : `🂠 ${filled}/10 slots locked · ${passed} trashed`}
+            </div>
+          </div>
+        `;
+      }).join('')}
     </div>
   `;
+
   if (myTurn) {
     container.querySelector('#btn-op-open')?.addEventListener('click', () => onAction({ type: 'OPEN' }));
     container.querySelector('#btn-op-pass')?.addEventListener('click', () => onAction({ type: 'PASS_CARD' }));

@@ -1,5 +1,6 @@
 import { TRANSIT_PALETTE } from '../../core/types.js';
 import { renderSituationBanner, renderLegendBar, playerColor } from '../boardHelpers.js';
+import { renderPeekableCard, bindCasinoPeekInteractions } from '../visuals.js';
 
 export function renderMarketAndRaceBoard(container, view, legalActions, onAction, ctx) {
   const { humanId } = ctx;
@@ -26,9 +27,36 @@ export function renderMarketAndRaceBoard(container, view, legalActions, onAction
         rightMetricValue: `${view.chips[humanId]}`,
       })}
 
-      <div class="rules-special-callout" style="margin-bottom:14px;font-size:13px;">
-        <strong>Your Secret Insider Clue:</strong> ${view.myClue}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:10px 14px;background:#165B43;color:#FFF;border:2.5px solid #1E2226;border-radius:12px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#F2B705;">YOUR SECRET INSIDER CLUE CARD (HOVER / CLICK TO PEEK)</div>
+          <div style="font-size:12px;opacity:0.86;margin-top:2px;">Keep your card covered from onlookers; observe rivals' past race wagers below!</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${renderPeekableCard(view.myClue.replace('Horse ', 'H').slice(0, 3), {
+            peekKey: `horse-clue-${humanId}`,
+            color: 'blue',
+            subLabel: 'CLUE',
+            width: 56,
+            height: 76,
+          })}
+          <div class="casino-clue-reveal-pill" title="Hover to read full clue">${view.myClue}</div>
+        </div>
       </div>
+
+      ${view.raceHistory?.length ? `
+        <div class="info-callout" style="margin-bottom:12px;">
+          <strong>Prior Race Wager Board (Deduce Rivals’ Clues!):</strong>
+          ${view.raceHistory.map((rh) => {
+            const byHorse = {};
+            for (const [pid, b] of Object.entries(rh.bets || {})) {
+              byHorse[b.horse] = byHorse[b.horse] || [];
+              byHorse[b.horse].push(view.players.find((p) => p.id === pid)?.displayName || pid);
+            }
+            return `<div style="margin-top:4px;font-size:11.5px;"><strong>Race ${rh.round}:</strong> ${Object.entries(byHorse).map(([h, names]) => `Horse ${h} (${names.join(', ')})`).join(' · ')}</div>`;
+          }).join('')}
+        </div>
+      ` : ''}
 
       <div class="surface-card" style="background:var(--color-bg-primary);margin-bottom:14px;">
         <div class="hud-label">5-Lane Turf Track (1st Place Pays 3× · 2nd Place Pays 1×)</div>
@@ -48,6 +76,7 @@ export function renderMarketAndRaceBoard(container, view, legalActions, onAction
         </div>
       </div>
     `;
+    bindCasinoPeekInteractions(container);
     if (myTurn) {
       container.querySelectorAll('button[data-horse-idx]').forEach((b) => {
         b.addEventListener('click', () => onAction(legalActions[Number(b.dataset.horseIdx)]));

@@ -136,7 +136,14 @@ export const indianHoldemGame = {
       }
       const discard = [...state.discard, state.cards[playerId], state.cards[opp.id], ...state.community];
       const finished = chips[playerId] <= 0 || chips[opp.id] <= 0 || state.round >= 50;
-      const res = { round: state.round, type: 'fold', winnerId: opp.id, penaltyPaid: pen, cards: state.cards, community: state.community };
+      const res = {
+        round: state.round,
+        type: 'fold',
+        winnerId: opp.id,
+        penaltyPaid: pen,
+        cards: { [playerId]: pen > 0 ? state.cards[playerId] : '?', [opp.id]: '?' },
+        community: state.community,
+      };
       const next = { ...state, chips, discard, carryPot: 0, pot: 0, lastResolution: res, history: [...state.history, res], rngStep: state.rngStep + 1 };
       if (finished) return { nextState: { ...next, phase: 'finished', turnPlayerId: null }, events: [{ type: 'FOLD', playerId, pen }] };
       return { nextState: this._dealRound({ ...next, round: state.round + 1, starterIdx: 1 - state.starterIdx }, rng), events: [{ type: 'FOLD', playerId, pen }] };
@@ -175,6 +182,7 @@ export const indianHoldemGame = {
       pot: state.pot,
       carryPot: state.carryPot,
       penalty: state.penalty,
+      deckRemaining: state.deck.length,
       discard: state.discard.slice(),
       turnPlayerId: state.turnPlayerId,
       lastResolution: state.lastResolution,

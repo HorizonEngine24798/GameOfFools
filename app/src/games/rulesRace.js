@@ -10,13 +10,14 @@ export const rulesRaceGame = {
   defaultConfig: { targetScore: 15 },
 
   createInitialState(players, seed, config = {}) {
+    const rng = createRng(seed);
     const pos = {};
     const scores = {};
     const personalRules = {};
-    players.forEach((p, i) => {
+    players.forEach((p) => {
       pos[p.id] = 0;
       scores[p.id] = 0;
-      personalRules[p.id] = ZONES[i % 5]; // Bonus zone!
+      personalRules[p.id] = ZONES[Math.floor(rng() * 5)]; // Secret seeded bonus zone!
     });
     return {
       gameId: this.id,

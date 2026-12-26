@@ -124,7 +124,7 @@ export const samePictureNumberHuntGame = {
               indices: [i, j],
               items: [state.grid[i], state.grid[j]],
               isMatch: false,
-              text: `${pName} flipped ${l1} (${state.grid[i].sym}${state.grid[i].id}) & ${l2} (${state.grid[j].sym}${state.grid[j].id}) — no match.`,
+              text: `${pName} flipped ${l1} & ${l2} — no match.`,
             },
           ],
         },

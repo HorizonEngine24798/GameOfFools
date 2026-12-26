@@ -73,7 +73,7 @@ export const foodChainGame = {
         const victim = occupants.find((v) => v.id !== pred.id && alive[v.id] && preyList.includes(state.roles[v.id]));
         if (victim) {
           alive[victim.id] = false;
-          kills.push(`${pred.displayName} (${state.roles[pred.id]}) ate ${victim.displayName} (${state.roles[victim.id]}) in ${h}`);
+          kills.push(`${victim.displayName} (${state.roles[victim.id]}) was hunted in ${h}`);
         }
       }
     }
@@ -103,7 +103,7 @@ export const foodChainGame = {
     const visibleRoles = {};
     const scores = {};
     for (const p of state.players) {
-      visibleRoles[p.id] = p.id === viewerId || state.phase === 'finished' ? state.roles[p.id] : '?';
+      visibleRoles[p.id] = p.id === viewerId || !state.alive[p.id] || state.phase === 'finished' ? state.roles[p.id] : '?';
       scores[p.id] = state.alive[p.id] ? 1 : 0;
     }
     return {

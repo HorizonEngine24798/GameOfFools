@@ -78,6 +78,12 @@ export const oneTwoThreeGame = {
   },
 
   getPlayerView(state, viewerId) {
+    const handCounts = {};
+    const lockedIn = {};
+    for (const p of state.players) {
+      handCounts[p.id] = state.hands[p.id].length;
+      lockedIn[p.id] = p.id in state.pendingCard;
+    }
     return {
       gameId: state.gameId,
       viewerId,
@@ -85,6 +91,9 @@ export const oneTwoThreeGame = {
       round: state.round,
       totalRounds: state.totalRounds,
       myHand: viewerId ? state.hands[viewerId] : [],
+      handCounts,
+      lockedIn,
+      muckCount: (state.round - 1) * state.players.length,
       scores: { ...state.wins },
       turnPlayerId: state.turnPlayerId,
       phase: state.phase,

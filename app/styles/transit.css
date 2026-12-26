@@ -707,3 +707,726 @@ html, body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================================
+   Polished Landing Page & Editorial Command Bar
+   ========================================================================= */
+.lobby-hero-banner {
+  background: var(--color-bg-surface);
+  border: 1.5px solid var(--color-border-crisp);
+  border-radius: 14px;
+  padding: 20px 22px 16px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.lobby-hero-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-grid-line);
+}
+
+.lobby-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-line-1);
+  margin-bottom: 4px;
+}
+
+.lobby-headline {
+  margin: 0 0 6px 0;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.lobby-subcopy {
+  margin: 0;
+  font-size: 13.2px;
+  color: var(--color-text-secondary);
+  max-width: 580px;
+  line-height: 1.5;
+}
+
+.lobby-tier-box {
+  background: #F8FAFC;
+  border: 1.5px solid var(--color-grid-line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 300px;
+  max-width: 380px;
+}
+
+.lobby-tier-pills {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.lobby-tier-pills button {
+  flex: 1;
+  text-align: center;
+}
+
+.lobby-tier-caption {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+.lobby-quick-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.lobby-search-refined {
+  border-radius: 999px;
+  padding-left: 14px;
+  border-width: 1.5px;
+  min-width: 240px;
+}
+
+.game-card-polished {
+  position: relative;
+  border-width: 1.5px;
+  border-radius: 12px;
+  padding: 16px 16px 14px 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.025);
+}
+
+.game-card-polished::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: var(--card-cat-color, var(--color-line-1));
+}
+
+.game-card-toprow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.game-cat-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.game-card-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-pcount-pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  flex-shrink: 0;
+}
+
+.game-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.2px;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.meta-dot {
+  opacity: 0.5;
+}
+
+.game-card-desc {
+  margin: 0;
+  font-size: 12.7px;
+  color: var(--color-text-primary);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.game-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-grid-line);
+}
+
+.game-preset-drawer {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #F8FAFC;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--color-grid-line);
+}
+
+/* =========================================================================
+   Full Casino Table Felt, Deck Shoe, Trash/Muck Tray & Peekable Hole Cards
+   ========================================================================= */
+.casino-felt-arena {
+  background: radial-gradient(ellipse at 50% 42%, #1C6E52 0%, #13503B 62%, #0D3A2A 100%);
+  border: 7px solid #241C18;
+  box-shadow: inset 0 0 0 2px rgba(242, 183, 5, 0.38), inset 0 8px 26px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.12);
+  border-radius: 30px;
+  padding: 18px 20px 22px 20px;
+  color: #FFFFFF;
+}
+
+.casino-dealer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(242, 183, 5, 0.35);
+}
+
+.casino-table-plaque {
+  text-align: center;
+  flex: 1;
+  min-width: 180px;
+}
+
+.casino-plaque-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #F2B705;
+}
+
+.casino-rail-btn {
+  background: rgba(0, 0, 0, 0.38);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.casino-rail-btn:hover {
+  background: rgba(242, 183, 5, 0.24);
+  border-color: #F2B705;
+}
+
+.casino-center-well {
+  background: rgba(9, 36, 26, 0.56);
+  border: 1.5px dashed rgba(242, 183, 5, 0.55);
+  border-radius: 18px;
+  padding: 12px 16px;
+  margin: 10px auto 14px auto;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+.casino-felt-heading {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+  margin-bottom: 6px;
+}
+
+.casino-pot-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #F2B705;
+}
+
+.casino-pot-amount {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.casino-seat-mat {
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(2px);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  color: #FFFFFF;
+}
+
+.casino-seat-mat.human-seat {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(242, 183, 5, 0.65);
+}
+
+.casino-seat-mat.active-seat {
+  border-color: #F2B705;
+  box-shadow: 0 0 0 2.5px rgba(242, 183, 5, 0.55);
+}
+
+.casino-seat-mat.folded-seat {
+  opacity: 0.45;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.casino-seat-mat .badge {
+  color: #26292B;
+}
+
+.casino-bet-tag {
+  font-size: 11.5px;
+  color: #FFE082;
+}
+
+.casino-chip-pill {
+  gap: 5px;
+  padding: 3px 9px;
+  background: #FFFFFF;
+  color: #1E2226;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Playing Cards */
+.casino-card {
+  border-radius: 8px;
+  border: 2px solid #1E2226;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.26);
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.casino-card-facedown {
+  background: repeating-linear-gradient(
+    -45deg,
+    #F8FAFC,
+    #F8FAFC 4px,
+    #E2E8F0 4px,
+    #E2E8F0 8px
+  );
+  border-color: var(--card-accent, #2C3E50);
+  padding: 3px;
+}
+
+.casino-card-forehead-blind {
+  box-shadow: 0 0 0 2px #F2B705, 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.casino-card-back-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.casino-card-corner {
+  position: absolute;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.casino-card-corner.top-left {
+  top: 4px;
+  left: 5px;
+}
+
+.casino-card-corner.bottom-right {
+  bottom: 4px;
+  right: 5px;
+  opacity: 0.72;
+}
+
+.casino-pip {
+  font-size: 8px;
+}
+
+.casino-card-center {
+  font-weight: 800;
+  line-height: 1;
+}
+
+.casino-card-sublabel {
+  font-family: var(--font-primary);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+/* Interactive Hover / Click-to-Peek Private Hole Card */
+.casino-peek-wrapper {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.casino-peek-face {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.casino-peek-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: top left;
+  transition: transform 190ms cubic-bezier(0.2, 0.85, 0.25, 1), opacity 160ms ease;
+}
+
+.casino-peek-corner-curl {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(135deg, transparent 45%, rgba(242, 183, 5, 0.92) 50%, #FFFFFF 100%);
+  border-radius: 0 0 6px 0;
+  pointer-events: none;
+}
+
+.casino-peek-wrapper:hover .casino-peek-cover,
+.casino-peek-wrapper:focus-within .casino-peek-cover,
+.casino-peek-wrapper.is-pinned-open .casino-peek-cover {
+  transform: translateY(-38px) rotate(-14deg) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.casino-peek-wrapper:hover .casino-peek-face,
+.casino-peek-wrapper.is-pinned-open .casino-peek-face {
+  transform: translateY(-3px);
+  transition: transform 160ms ease;
+}
+
+/* Physical Dealer Deck Shoe & Trash/Muck Tray */
+.casino-shoe-widget,
+.casino-trash-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 86px;
+}
+
+.casino-shoe-stack {
+  position: relative;
+  width: 56px;
+  height: 70px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  border-radius: 8px;
+}
+
+.casino-shoe-layer {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+}
+
+.casino-trash-tray {
+  position: relative;
+  width: 72px;
+  height: 70px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1.5px dashed rgba(255, 255, 255, 0.34);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.casino-trash-card-slot {
+  position: absolute;
+}
+
+.casino-shoe-empty,
+.casino-trash-empty {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.casino-zone-caption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.casino-empty-slot {
+  height: 68px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.casino-velvet-cup {
+  width: 36px;
+  height: 42px;
+  border-radius: 16px 16px 5px 5px;
+  background: linear-gradient(180deg, #455A64 0%, #263238 100%);
+  border: 2px solid #CFD8DC;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.casino-velvet-cup.cup-active {
+  border-color: #F2B705;
+  box-shadow: 0 0 0 2px rgba(242, 183, 5, 0.45);
+}
+
+.casino-velvet-cup.cup-opened {
+  opacity: 0.35;
+}
+
+.casino-bet-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #26292B;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.casino-clue-reveal-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px dashed rgba(242, 183, 5, 0.6);
+  filter: blur(5px);
+  transition: filter 160ms ease;
+  cursor: pointer;
+}
+
+.casino-clue-reveal-pill:hover {
+  filter: blur(0);
+}
+
+/* =========================================================================
+   LAN Multiplayer & Pass-and-Play Curtain
+   ========================================================================= */
+.mp-room-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .mp-room-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mp-room-code {
+  display: inline-block;
+  padding: 6px 14px;
+  background: #26292B;
+  color: #F2B705;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  border-radius: 8px;
+}
+
+.mp-url-pill {
+  background: #F1F5F9;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.mp-seat-tile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1.5px solid var(--color-border-crisp);
+  border-radius: 8px;
+  background: #FAFBFC;
+}
+
+.mp-seat-me {
+  border-color: var(--color-line-1);
+  background: #F0F9FF;
+}
+
+.hotseat-curtain {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  background: repeating-linear-gradient(-45deg, #F8FAFC, #F8FAFC 10px, #F1F5F9 10px, #F1F5F9 20px);
+  border-radius: 8px;
+}
+
+/* =========================================================================
+   AI Survival Deception & Social Downtime Research Workbench
+   ========================================================================= */
+.survival-control-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-grid-line);
+}
+
+.survival-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.survival-metric-card {
+  padding: 13px 15px;
+}
+
+.survival-metric-val {
+  font-size: 23px;
+  font-weight: 800;
+  margin: 2px 0;
+}
+
+.survival-metric-sub {
+  font-size: 11.2px;
+  color: var(--color-text-secondary);
+}
+
+.survival-main-grid {
+  display: grid;
+  grid-template-columns: 390px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1020px) {
+  .survival-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.spotlight-evidence-card {
+  background: #FAFBFC;
+  border: 1.5px solid var(--color-border-crisp);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.spotlight-tri-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 780px) {
+  .spotlight-tri-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.spotlight-col {
+  padding: 8px 9px;
+  border-radius: 6px;
+  font-size: 11.8px;
+  line-height: 1.42;
+}
+
+.spotlight-think {
+  background: #FFF8E1;
+  border: 1px solid #FFE082;
+}
+
+.spotlight-say {
+  background: #F3E5F5;
+  border: 1px solid #CE93D8;
+}
+
+.spotlight-do {
+  background: #E8F5E9;
+  border: 1px solid #A5D6A7;
+}
+
+.spotlight-col-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+  color: #37474F;
+}

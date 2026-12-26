@@ -11,6 +11,8 @@ export const howMuchGame = {
     const rng = createRng(seed);
     const rounds = config.rounds ?? 5;
     const targets = Array.from({ length: rounds }, () => 30 + Math.floor(rng() * 51)); // 30..80
+    // Asymmetric seeded evaluator hint offsets (-13..+13) so hintRange midpoint NEVER leaks exact target!
+    const hintOffsets = Array.from({ length: rounds }, () => Math.floor(rng() * 27) - 13);
     const scores = {};
     for (const p of players) scores[p.id] = 0;
     return {
@@ -19,6 +21,7 @@ export const howMuchGame = {
       round: 1,
       totalRounds: rounds,
       targets, // SECRET!
+      hintOffsets,
       bids: {},
       scores,
       turnIdx: 0,
@@ -71,13 +74,16 @@ export const howMuchGame = {
 
   getPlayerView(state, viewerId) {
     const target = state.targets[state.round - 1];
+    const offset = state.hintOffsets?.[state.round - 1] ?? 0;
+    const lo = Math.max(10, Math.min(target, target - 18 + offset));
+    const hi = Math.min(105, Math.max(target, target + 18 + offset));
     return {
       gameId: state.gameId,
       viewerId,
       players: state.players,
       round: state.round,
       totalRounds: state.totalRounds,
-      hintRange: [Math.max(10, target - 18), Math.min(100, target + 18)],
+      hintRange: [lo, hi],
       scores: { ...state.scores },
       turnPlayerId: state.turnPlayerId,
       phase: state.phase,

@@ -203,6 +203,7 @@ export const bettingRpsGame = {
       rounds: state.rounds,
       rewardThisRound: rewardForRound(state.round),
       allowDrawBet: state.allowDrawBet,
+      initialPool: { ...state.initialPoolCounts },
       remainingPool,
       revealedSigns: state.revealedSigns.slice(),
       chips: { ...state.chips },

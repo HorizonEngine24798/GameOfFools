@@ -83,6 +83,10 @@ export const zombieGame = {
   },
 
   getPlayerView(state, viewerId) {
+    const scores = {};
+    for (const p of state.players) {
+      scores[p.id] = state.phase === 'finished' || p.id === viewerId ? state.points[p.id] : '?';
+    }
     return {
       gameId: state.gameId,
       viewerId,
@@ -91,7 +95,7 @@ export const zombieGame = {
       totalRounds: state.totalRounds,
       myInfected: viewerId ? state.infected[viewerId] : false,
       myCures: viewerId ? state.cures[viewerId] : 0,
-      scores: { ...state.points },
+      scores,
       turnPlayerId: state.turnPlayerId,
       phase: state.phase,
       history: state.history.slice(-8),

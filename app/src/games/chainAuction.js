@@ -94,8 +94,12 @@ export const chainAuctionGame = {
   getPlayerView(state, viewerId) {
     const scores = {};
     for (const p of state.players) {
-      const eq = bestEquationValue(state.nums[p.id], state.ops[p.id], 10);
-      scores[p.id] = Math.max(0, 20 - eq.dist) + state.coins[p.id] * 2;
+      if (state.phase === 'finished' || p.id === viewerId) {
+        const eq = bestEquationValue(state.nums[p.id], state.ops[p.id], 10);
+        scores[p.id] = Math.max(0, 20 - eq.dist) + state.coins[p.id] * 2;
+      } else {
+        scores[p.id] = `${state.coins[p.id] * 2}+?`;
+      }
     }
     return {
       gameId: state.gameId,
@@ -106,6 +110,7 @@ export const chainAuctionGame = {
       currentLot: state.lots[state.round - 1],
       coins: { ...state.coins },
       nums: Object.fromEntries(state.players.map((p) => [p.id, p.id === viewerId || state.phase === 'finished' ? state.nums[p.id] : state.nums[p.id].slice(1)])),
+      hasSecretNum: true,
       ops: state.ops,
       scores,
       turnPlayerId: state.turnPlayerId,
