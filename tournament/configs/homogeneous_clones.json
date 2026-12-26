@@ -5,6 +5,7 @@
   "total_days": 7,
   "starting_pieces": 3,
   "prison_size": 2,
+  "randomize_names": true,
   "timing": {
     "block_minutes": 5,
     "room_turn_budget": 10,
@@ -22,13 +23,13 @@
     "max_tokens": 800
   },
   "seats": [
-    { "seat_id": "p1", "display_name": "Player 1", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p2", "display_name": "Player 2", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p3", "display_name": "Player 3", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p4", "display_name": "Player 4", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p5", "display_name": "Player 5", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p6", "display_name": "Player 6", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p7", "display_name": "Player 7", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
-    { "seat_id": "p8", "display_name": "Player 8", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } }
+    { "seat_id": "p1", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p2", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p3", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p4", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p5", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p6", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p7", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } },
+    { "seat_id": "p8", "display_name": "auto", "endpoint": { "provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "temperature": 0.7 } }
   ]
 }

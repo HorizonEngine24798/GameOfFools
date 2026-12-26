@@ -1,14 +1,113 @@
 /**
- * Node.js JSON-RPC Stdio Bridge to all 45 ES2022 Game Modules (`app/src/games/*.js`).
- * Automatically spawned by `tournament/engine_adapter.py` whenever `node` is present on PATH.
+ * Node.js JSON-RPC Stdio Bridge for Autonomous AI Tournaments (`tournament/`).
+ *
+ * STRICT HUMAN / AI SEPARATION:
+ *   - Does NOT import `app/src/core/registry.js` or any `app/src/ai/bots/*.js` solver modules.
+ *     The 4-tier solvers exist strictly for human play & benchmarks in `app/`.
+ *   - Excludes the 10 pure memory / math / speed-pattern performance games from AI tournaments
+ *     (kept 100% intact in `app/` for human play).
+ *   - Wraps `dealer_booth` games in an order-independent per-round submission queue so LLM
+ *     contestants can physically enter `dealer_room` in ANY order during 30-min round windows.
  */
 
 import readline from 'node:readline';
-import { PLAYABLE_GAMES } from '../app/src/core/registry.js';
 import { RULES_DOCS } from '../app/src/data/rulesDocs.js';
+
+// 1v1 Deception / Wagering / Psychological Duels (High Priority)
+import { blackAndWhiteGame } from '../app/src/games/blackAndWhite.js';
+import { blackAndWhite2Game } from '../app/src/games/blackAndWhite2.js';
+import { bettingBlackAndWhiteGame } from '../app/src/games/bettingBlackAndWhite.js';
+import { indianPokerGame } from '../app/src/games/indianPoker.js';
+import { indianHoldemGame } from '../app/src/games/indianHoldem.js';
+import { doubleSidedPokerGame } from '../app/src/games/doubleSidedPoker.js';
+import { bettingRpsGame } from '../app/src/games/bettingRps.js';
+import { sunMoonStarGame } from '../app/src/games/sunMoonStar.js';
+
+// 1v1 Hidden-Info Tactical Hybrids (Medium Priority)
+import { numberChessGame } from '../app/src/games/numberChess.js';
+import { quattroGame } from '../app/src/games/quattro.js';
+
+// 1v1 Perfect-Info Deterministic Strategy Board Games (Deprioritized Fallback Only)
+import { twelveChessGame } from '../app/src/games/twelveChess.js';
+import { monorailGame } from '../app/src/games/monorail.js';
+import { strategyYutnoriGame } from '../app/src/games/strategyYutnori.js';
+import { laserChessGame } from '../app/src/games/laserChess.js';
+import { nineMensMorrisGame } from '../app/src/games/nineMensMorris.js';
+
+// Multiplayer Deception, Coalition, Wagering, Auction & Social-Deduction Games
+import { minusAuctionGame } from '../app/src/games/minusAuction.js';
+import { fiveFiveGame } from '../app/src/games/fiveFiveGame.js';
+import { seedPokerGame } from '../app/src/games/seedPoker.js';
+import { coopHoldemGame } from '../app/src/games/coopHoldem.js';
+import { howMuchGame } from '../app/src/games/howMuch.js';
+import { doubtYutnoriGame } from '../app/src/games/doubtYutnori.js';
+import { foodChainGame } from '../app/src/games/foodChainGame.js';
+import { zombieGame } from '../app/src/games/zombieGame.js';
+import { oneTwoThreeGame } from '../app/src/games/oneTwoThreeGame.js';
+import { abundanceAndFamineGame } from '../app/src/games/abundanceAndFamine.js';
+import { scammingHorseRaceGame } from '../app/src/games/scammingHorseRace.js';
+import { fruitStoreGame } from '../app/src/games/fruitStore.js';
+import { juryGame } from '../app/src/games/juryGame.js';
+import { middleRaceGame } from '../app/src/games/middleRace.js';
+import { swordsAndShieldsGame } from '../app/src/games/swordsAndShields.js';
+import { minerGame } from '../app/src/games/minerGame.js';
+import { stormyStockMarketGame } from '../app/src/games/stormyStockMarket.js';
+import { virusGame } from '../app/src/games/virusGame.js';
+import { rulesRaceGame } from '../app/src/games/rulesRace.js';
+import { distributionGame } from '../app/src/games/distributionGame.js';
+
+// Note: Pure memory/math performance games (memory_maze, same_picture_number_hunt, hexagon,
+// gyul_hap, mystery_sign, equation_hi_lo, formula_game, expression_auction, chain_auction, open_pass)
+// are intentionally excluded from the AI tournament bridge.
+
+const AGENT_GAME_MODULES = Object.fromEntries(
+  [
+    blackAndWhiteGame,
+    blackAndWhite2Game,
+    bettingBlackAndWhiteGame,
+    indianPokerGame,
+    indianHoldemGame,
+    doubleSidedPokerGame,
+    bettingRpsGame,
+    sunMoonStarGame,
+    numberChessGame,
+    quattroGame,
+    twelveChessGame,
+    monorailGame,
+    strategyYutnoriGame,
+    laserChessGame,
+    nineMensMorrisGame,
+    minusAuctionGame,
+    fiveFiveGame,
+    seedPokerGame,
+    coopHoldemGame,
+    howMuchGame,
+    doubtYutnoriGame,
+    foodChainGame,
+    zombieGame,
+    oneTwoThreeGame,
+    abundanceAndFamineGame,
+    scammingHorseRaceGame,
+    fruitStoreGame,
+    juryGame,
+    middleRaceGame,
+    swordsAndShieldsGame,
+    minerGame,
+    stormyStockMarketGame,
+    virusGame,
+    rulesRaceGame,
+    distributionGame,
+  ].map((mod) => [mod.id, mod])
+);
 
 const sessions = new Map();
 let nextSessionId = 1;
+
+function activeRoundPlayerIds(state) {
+  return (state.players || [])
+    .map((p) => p.id)
+    .filter((pid) => !state.alive || state.alive[pid] !== false);
+}
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -24,7 +123,7 @@ rl.on('line', (line) => {
   let req;
   try {
     req = JSON.parse(line);
-  } catch (err) {
+  } catch {
     reply(null, null, 'Invalid JSON');
     return;
   }
@@ -32,27 +131,33 @@ rl.on('line', (line) => {
   const { id, method, params = {} } = req;
   try {
     if (method === 'list_games') {
-      const list = Object.entries(PLAYABLE_GAMES).map(([gid, entry]) => ({
-        id: gid,
-        name: entry.module.name,
-        minPlayers: entry.module.minPlayers,
-        maxPlayers: entry.module.maxPlayers,
-        rules: RULES_DOCS[gid] || null,
+      const list = Object.values(AGENT_GAME_MODULES).map((mod) => ({
+        id: mod.id,
+        name: mod.name,
+        minPlayers: mod.minPlayers,
+        maxPlayers: mod.maxPlayers,
+        rules: RULES_DOCS[mod.id] || null,
       }));
       reply(id, list);
       return;
     }
 
     if (method === 'create_match') {
-      const { gameId, players, seed, config = {} } = params;
-      const entry = PLAYABLE_GAMES[gameId];
-      if (!entry) throw new Error(`Unknown gameId: ${gameId}`);
+      const { gameId, players, seed, config = {}, venueMode = 'seated_table' } = params;
+      const mod = AGENT_GAME_MODULES[gameId];
+      if (!mod) throw new Error(`Unknown or excluded AI tournament gameId: ${gameId}`);
       const sid = `m_${nextSessionId++}`;
-      const state = entry.module.createInitialState(players, seed, config);
-      sessions.set(sid, { gameId, module: entry.module, state });
+      const state = mod.createInitialState(players, seed, config);
+      sessions.set(sid, {
+        gameId,
+        module: mod,
+        state,
+        venueMode,
+        boothQueue: new Map(),
+      });
       reply(id, {
         sessionId: sid,
-        terminal: entry.module.isTerminal(state),
+        terminal: mod.isTerminal(state),
         turnPlayerId: state.turnPlayerId,
         round: state.round ?? 1,
       });
@@ -64,9 +169,14 @@ rl.on('line', (line) => {
     const { module: mod, state } = sess;
 
     if (method === 'get_turn_info') {
+      let nextTurn = state.turnPlayerId;
+      if (sess.venueMode === 'dealer_booth' && !mod.isTerminal(state)) {
+        const pending = activeRoundPlayerIds(state).filter((pid) => !sess.boothQueue.has(pid));
+        nextTurn = pending[0] ?? state.turnPlayerId;
+      }
       reply(id, {
         terminal: mod.isTerminal(state),
-        turnPlayerId: state.turnPlayerId,
+        turnPlayerId: nextTurn,
         round: state.round ?? 1,
         totalRounds: state.totalRounds ?? state.rounds ?? null,
         results: mod.isTerminal(state) ? mod.getResults(state) : null,
@@ -76,9 +186,21 @@ rl.on('line', (line) => {
 
     if (method === 'get_player_context') {
       const { playerId } = params;
+      const view = mod.getPlayerView(state, playerId);
+      let legalActions;
+      if (sess.venueMode === 'dealer_booth') {
+        if (mod.isTerminal(state) || sess.boothQueue.has(playerId) || (state.alive && state.alive[playerId] === false)) {
+          legalActions = [];
+        } else {
+          legalActions = mod.getLegalActions({ ...state, turnPlayerId: playerId }, playerId);
+          view.submittedPlayers = Array.from(sess.boothQueue.keys());
+        }
+      } else {
+        legalActions = mod.getLegalActions(state, playerId);
+      }
       reply(id, {
-        view: mod.getPlayerView(state, playerId),
-        legalActions: mod.getLegalActions(state, playerId),
+        view,
+        legalActions,
         terminal: mod.isTerminal(state),
         turnPlayerId: state.turnPlayerId,
       });
@@ -87,6 +209,48 @@ rl.on('line', (line) => {
 
     if (method === 'apply_action') {
       const { playerId, action } = params;
+      if (sess.venueMode === 'dealer_booth') {
+        if (mod.isTerminal(state) || sess.boothQueue.has(playerId)) {
+          throw new Error(`${playerId} already submitted in Dealer Room this round`);
+        }
+        sess.boothQueue.set(playerId, action);
+        const needed = activeRoundPlayerIds(state);
+        const remaining = needed.filter((pid) => !sess.boothQueue.has(pid));
+        if (remaining.length > 0) {
+          reply(id, {
+            events: [{ type: 'BOOTH_SUBMITTED', playerId }],
+            terminal: false,
+            turnPlayerId: remaining[0],
+            round: state.round ?? 1,
+            results: null,
+          });
+          return;
+        }
+
+        // All active players have locked their Dealer Room move: flush the round!
+        let curState = state;
+        const roundEvents = [];
+        const startRound = curState.round ?? 1;
+        let guard = 0;
+        while (!mod.isTerminal(curState) && (curState.round ?? 1) === startRound && guard++ < needed.length + 2) {
+          const tp = curState.turnPlayerId;
+          if (!tp || !sess.boothQueue.has(tp)) break;
+          const step = mod.applyAction(curState, tp, sess.boothQueue.get(tp));
+          curState = step.nextState;
+          if (Array.isArray(step.events)) roundEvents.push(...step.events);
+        }
+        sess.state = curState;
+        sess.boothQueue.clear();
+        reply(id, {
+          events: roundEvents,
+          terminal: mod.isTerminal(curState),
+          turnPlayerId: curState.turnPlayerId,
+          round: curState.round ?? 1,
+          results: mod.isTerminal(curState) ? mod.getResults(curState) : null,
+        });
+        return;
+      }
+
       const { nextState, events } = mod.applyAction(state, playerId, action);
       sess.state = nextState;
       reply(id, {

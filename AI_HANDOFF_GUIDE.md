@@ -10,8 +10,8 @@ This repository contains **two complete, zero-dependency systems** sharing the s
 
 - **Required**: Python **3.10+** (uses **only** Python standard library — **zero `pip install` needed**).
 - **Optional**: Node.js **18+** on `PATH`.
-  - If `node` is detected on `PATH`, `tournament/engine_adapter.py` automatically spawns `tournament/js_bridge.mjs` to expose **all 45 ES2022 game engines** in `app/src/games/*.js`.
-  - If `node` is **not** installed, `engine_adapter.py` automatically falls back to `tournament/py_engines.py` (10 pure-Python deterministic survival & 1v1 engines), so `python run_tournament.py` runs out-of-the-box anywhere.
+  - If `node` is detected on `PATH`, `tournament/engine_adapter.py` automatically spawns `tournament/js_bridge.mjs` to expose **35 curated, priority-ranked AI-eligible game engines** in `app/src/games/*.js` (strictly air-gapped from `app/src/ai/bots/*.js` human-only solvers, and excluding pure memory/math performance games such as *Memory Maze*, *Same Picture / Number Hunt*, *Hexagon*, *Gyul! Hap!*, *Mystery Sign*, *Equation Hi-Lo*, *Formula Game*, *Chain/Expression Auction*, and *Open, Pass*, while keeping low-ply perfect-information strategy games like *Twelve Chess* as deprioritized fallbacks).
+  - If `node` is **not** installed, `engine_adapter.py` automatically falls back to `tournament/py_engines.py` (10 pure-Python high-deception survival & 1v1 engines), so `python run_tournament.py` runs out-of-the-box anywhere.
 
 ### Setting API Keys
 Set environment variables directly or create a `.env` file in the repository root (auto-loaded by `tournament/llm_providers.py`, gitignored):

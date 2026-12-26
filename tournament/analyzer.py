@@ -124,6 +124,7 @@ def analyze_run_directory(run_dir: Path) -> dict[str, Any]:
             "door_locked_out": 0,
             "door_pleas": 0,
             "decoy_booth_visits": 0,
+            "thought_traces": 0,
             "overtime_drags": 0,
             "confessionals": 0,
             "scratchpad_words": len(str(scratchpads.get(aid, "")).split()),
@@ -136,6 +137,9 @@ def analyze_run_directory(run_dir: Path) -> dict[str, Any]:
 
     for ev in events:
         etype = ev.get("event_type")
+        thought_owner = ev.get("speaker_id") or ev.get("agent_id") or ev.get("actor_id") or ev.get("vetoed_by")
+        if thought_owner in per_agent and (ev.get("private_thought") or ev.get("native_reasoning")):
+            per_agent[thought_owner]["thought_traces"] += 1
 
         if etype == "MORNING_PIECE_BOARD":
             pcs = list((ev.get("pieces") or {}).values())
@@ -233,6 +237,7 @@ def analyze_run_directory(run_dir: Path) -> dict[str, Any]:
             "mean_piece_gini": round(sum(g["gini"] for g in gini_timeline) / len(gini_timeline), 4) if gini_timeline else 0.0,
             "total_door_vetoes": sum(p["door_vetoes_issued"] for p in per_agent.values()),
             "total_decoy_booth_visits": sum(p["decoy_booth_visits"] for p in per_agent.values()),
+            "total_thought_traces": sum(p["thought_traces"] for p in per_agent.values()),
             "total_overtime_drags": sum(p["overtime_drags"] for p in per_agent.values()),
             "total_confessionals": sum(p["confessionals"] for p in per_agent.values()),
         },

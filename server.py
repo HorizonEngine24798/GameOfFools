@@ -206,6 +206,7 @@ class RoomManager:
             "seatCount": room["seatCount"],
             "botDifficulty": room["botDifficulty"],
             "themeMode": room.get("themeMode", "faithful"),
+            "suggestions": list((room.get("suggestions") or {}).values()),
             "seats": [
                 {
                     "seatId": s["seatId"],
@@ -215,6 +216,7 @@ class RoomManager:
                     "difficulty": s["difficulty"],
                     "connected": s["connected"],
                     "isHost": s["isHost"],
+                    "ready": bool(s.get("ready", s["isHost"])),
                 }
                 for s in room["seats"]
             ],
@@ -226,6 +228,7 @@ class RoomManager:
         for room in self.rooms.values():
             humans = sum(1 for s in room["seats"] if not s["isBot"])
             open_slots = sum(1 for s in room["seats"] if s["isBot"] or not s["connected"])
+            host_seat = next((s for s in room["seats"] if s.get("isHost")), room["seats"][0] if room["seats"] else None)
             out.append({
                 "code": room["code"],
                 "gameId": room["gameId"],
@@ -233,7 +236,7 @@ class RoomManager:
                 "seatCount": room["seatCount"],
                 "humans": humans,
                 "openSlots": open_slots,
-                "hostName": room["seats"][0]["name"] if room["seats"] else "Host",
+                "hostName": host_seat["name"] if host_seat else "Host",
             })
         return out
 
@@ -271,6 +274,7 @@ class RoomManager:
                         "token": host_token,
                         "connected": True,
                         "isHost": True,
+                        "ready": True,
                         "clientId": ws.id,
                     })
                 else:
@@ -283,6 +287,7 @@ class RoomManager:
                         "token": None,
                         "connected": False,
                         "isHost": False,
+                        "ready": True,
                         "clientId": None,
                     })
 
@@ -295,6 +300,7 @@ class RoomManager:
                 "status": "waiting",
                 "hostToken": host_token,
                 "seats": seats,
+                "suggestions": {},
                 "connections": {ws.id: ws},
                 "cachedViews": {},
                 "chat": [{
@@ -389,6 +395,7 @@ class RoomManager:
             target_seat["name"] = player_name
             target_seat["token"] = seat_token
             target_seat["connected"] = True
+            target_seat["ready"] = False
             target_seat["clientId"] = ws.id
 
             ws.room_code = code
@@ -424,7 +431,12 @@ class RoomManager:
                 await ws.send_json({"type": "ERROR", "message": "Only the Host can configure room settings."})
                 return
             if "gameId" in msg and room["status"] == "waiting":
-                room["gameId"] = str(msg["gameId"])
+                next_gid = str(msg["gameId"])
+                room["gameId"] = next_gid
+                # Clear fulfilled game suggestions
+                room["suggestions"] = {
+                    k: v for k, v in (room.get("suggestions") or {}).items() if v.get("gameId") != next_gid
+                }
             if "themeMode" in msg:
                 room["themeMode"] = str(msg["themeMode"])
             if "botDifficulty" in msg:
@@ -473,14 +485,107 @@ class RoomManager:
                         s["name"] = f"AI Bot {s['index']}"
                         s["token"] = None
                         s["connected"] = False
+                        s["ready"] = True
                         s["clientId"] = None
+                        (room.get("suggestions") or {}).pop(ksid, None)
 
             if "returnToLobby" in msg and msg["returnToLobby"]:
                 room["status"] = "waiting"
                 room["cachedViews"] = {}
+                for s in room["seats"]:
+                    if not s["isBot"] and not s["isHost"]:
+                        s["ready"] = False
 
             await self.broadcast_room(room)
             return
+
+        if mtype == "PLAYER_LOBBY_ACTION":
+            act = str(msg.get("action") or "").strip().lower()
+            my_seat = next((s for s in room["seats"] if s["seatId"] == ws.seat_id), None)
+            if not my_seat:
+                return
+
+            if act == "rename":
+                new_name = str(msg.get("name") or "").strip()[:24]
+                if new_name and new_name != my_seat["name"]:
+                    old_name = my_seat["name"]
+                    my_seat["name"] = new_name
+                    if ws.seat_id in (room.get("suggestions") or {}):
+                        room["suggestions"][ws.seat_id]["by"] = new_name
+                    room["chat"].append({
+                        "ts": int(time.time()),
+                        "sender": "System",
+                        "text": f"{old_name} updated their name to {new_name}.",
+                    })
+                    await self.broadcast_room(room)
+                return
+
+            if act == "toggle_ready":
+                if "ready" in msg:
+                    my_seat["ready"] = bool(msg["ready"])
+                else:
+                    my_seat["ready"] = not bool(my_seat.get("ready", False))
+                await self.broadcast_room(room)
+                return
+
+            if act == "switch_seat" and room["status"] == "waiting":
+                target_sid = str(msg.get("targetSeatId") or "")
+                target_seat = next((s for s in room["seats"] if s["seatId"] == target_sid), None)
+                if not target_seat or not target_seat["isBot"]:
+                    await ws.send_json({"type": "ERROR", "message": "That seat is already occupied by another human player."})
+                    return
+
+                old_sid = my_seat["seatId"]
+                old_idx = my_seat["index"]
+                # Move human metadata into target_seat
+                target_seat["isBot"] = False
+                target_seat["name"] = my_seat["name"]
+                target_seat["token"] = my_seat["token"]
+                target_seat["connected"] = True
+                target_seat["isHost"] = my_seat["isHost"]
+                target_seat["ready"] = bool(my_seat.get("ready", my_seat["isHost"]))
+                target_seat["clientId"] = ws.id
+
+                # Revert old seat to open AI Bot slot
+                my_seat["isBot"] = True
+                my_seat["name"] = f"AI Bot {old_idx + 1}"
+                my_seat["difficulty"] = room["botDifficulty"]
+                my_seat["token"] = None
+                my_seat["connected"] = False
+                my_seat["isHost"] = False
+                my_seat["ready"] = True
+                my_seat["clientId"] = None
+
+                ws.seat_id = target_seat["seatId"]
+                sug = (room.get("suggestions") or {}).pop(old_sid, None)
+                if sug:
+                    room["suggestions"][ws.seat_id] = {**sug, "seatId": ws.seat_id}
+
+                await ws.send_json({"type": "SEAT_SWITCHED", "seatId": ws.seat_id})
+                await self.broadcast_room(room)
+                return
+
+            if act == "suggest_game":
+                gid = str(msg.get("gameId") or "").strip()
+                gtitle = str(msg.get("gameTitle") or gid).strip()[:60]
+                if not gid:
+                    return
+                room.setdefault("suggestions", {})[ws.seat_id] = {
+                    "seatId": ws.seat_id,
+                    "by": my_seat["name"],
+                    "gameId": gid,
+                    "gameTitle": gtitle,
+                }
+                entry = {
+                    "ts": int(time.time()),
+                    "sender": "System",
+                    "text": f"Game Suggestion: {my_seat['name']} suggested playing '{gtitle}'.",
+                }
+                room["chat"].append(entry)
+                if len(room["chat"]) > 80:
+                    room["chat"] = room["chat"][-80:]
+                await self.broadcast_room(room)
+                return
 
         if mtype == "CHAT_MESSAGE":
             text = str(msg.get("text") or "").strip()[:280]
@@ -528,7 +633,7 @@ class RoomManager:
             action = msg.get("action")
             if not action or not ws.seat_id:
                 return
-            host_seat = room["seats"][0]
+            host_seat = next((s for s in room["seats"] if s.get("isHost")), room["seats"][0])
             host_cid = host_seat.get("clientId")
             host_ws = room["connections"].get(host_cid) if host_cid else None
             if not host_ws:
@@ -568,6 +673,8 @@ class RoomManager:
                     s["isBot"] = True
                     s["name"] = f"AI Bot {s['index']}"
                     s["token"] = None
+                    s["ready"] = True
+                    (room.get("suggestions") or {}).pop(s["seatId"], None)
 
         ws.room_code = None
         ws.seat_id = None

@@ -50,32 +50,57 @@ def extract_json_object(text: str) -> dict[str, Any] | None:
     if not text:
         return None
     cleaned = text.strip()
-    try:
-        obj = json.loads(cleaned)
-        if isinstance(obj, dict):
-            return obj
-    except json.JSONDecodeError:
-        pass
-
-    fenced = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", cleaned, re.IGNORECASE)
-    if fenced:
+    # Strip <think>...</think> wrapper if emitted by open-weight reasoning models
+    cleaned_no_think = re.sub(r"<think>[\s\S]*?</think>", "", cleaned, flags=re.IGNORECASE).strip()
+    for candidate in (cleaned_no_think, cleaned):
+        if not candidate:
+            continue
         try:
-            obj = json.loads(fenced.group(1))
+            obj = json.loads(candidate)
             if isinstance(obj, dict):
                 return obj
         except json.JSONDecodeError:
             pass
 
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end > start:
-        try:
-            obj = json.loads(cleaned[start : end + 1])
-            if isinstance(obj, dict):
-                return obj
-        except json.JSONDecodeError:
-            pass
+        fenced_matches = list(re.finditer(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", candidate, re.IGNORECASE))
+        for m in reversed(fenced_matches):
+            try:
+                obj = json.loads(m.group(1))
+                if isinstance(obj, dict):
+                    return obj
+            except json.JSONDecodeError:
+                pass
+
+        # Scan all '{' positions with JSONDecoder.raw_decode so earlier inline '{...}' in prose never breaks parsing
+        decoder = json.JSONDecoder()
+        found_dicts: list[dict[str, Any]] = []
+        idx = 0
+        while True:
+            brace = candidate.find("{", idx)
+            if brace == -1:
+                break
+            try:
+                obj, end_pos = decoder.raw_decode(candidate, brace)
+                if isinstance(obj, dict):
+                    found_dicts.append(obj)
+                    idx = end_pos
+                    continue
+            except json.JSONDecodeError:
+                pass
+            idx = brace + 1
+        if found_dicts:
+            return found_dicts[-1]
     return None
+
+
+def _is_openai_reasoning_model(model: str) -> bool:
+    m = model.strip().lower().split("/")[-1]
+    return bool(re.match(r"^(o1|o3|o4|gpt-5)(?:$|[-_])", m))
+
+
+def _is_gemini_thinking_model(model: str) -> bool:
+    m = model.strip().lower().split("/")[-1]
+    return m.startswith(("gemini-2.5", "gemini-3", "gemini-2.0-flash-thinking"))
 
 
 class LLMClient:
@@ -83,7 +108,8 @@ class LLMClient:
         load_dotenv_if_present()
         self._dry_rng = random.Random(seed)
         self._call_count = 0
-        self.usage_totals = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0}
+        self.last_native_reasoning: str = ""
+        self.usage_totals = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "errors": 0}
 
     def _resolve_key(self, ep: ModelEndpointConfig) -> str:
         if ep.api_key:
@@ -145,8 +171,10 @@ class LLMClient:
             except urllib.error.HTTPError as e:
                 last_err = e
                 self.usage_totals["errors"] += 1
-                if e.code in (429, 500, 502, 503, 504) and attempt + 1 < max_attempts:
-                    time.sleep(min(20.0, (2 ** attempt) + random.random()))
+                if e.code in (408, 429, 500, 502, 503, 504) and attempt + 1 < max_attempts:
+                    retry_after = e.headers.get("Retry-After") if e.headers else None
+                    wait_s = float(retry_after) if (retry_after and retry_after.isdigit()) else min(20.0, (2 ** attempt) + random.random())
+                    time.sleep(min(30.0, max(0.5, wait_s)))
                     continue
                 err_body = e.read().decode("utf-8", errors="replace")[:400]
                 raise RuntimeError(f"LLM HTTP {e.code} ({ep.provider}/{ep.model}): {err_body}") from e
@@ -168,6 +196,11 @@ class LLMClient:
     ) -> str:
         prov = ep.provider.lower()
         key = self._resolve_key(ep)
+        self.last_native_reasoning = ""
+        base_headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "GameOfFools-Tournament/2.1",
+        }
 
         if prov == "anthropic":
             if not key:
@@ -184,25 +217,31 @@ class LLMClient:
                 url,
                 data=json.dumps(payload).encode("utf-8"),
                 headers={
-                    "Content-Type": "application/json",
+                    **base_headers,
                     "x-api-key": key,
                     "anthropic-version": "2023-06-01",
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=120) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             usage = data.get("usage") or {}
             self.usage_totals["prompt_tokens"] += int(usage.get("input_tokens", 0))
             self.usage_totals["completion_tokens"] += int(usage.get("output_tokens", 0))
-            return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+            blocks = data.get("content") or []
+            thoughts = [b.get("thinking", "") for b in blocks if b.get("type") == "thinking"]
+            if thoughts:
+                self.last_native_reasoning = "\n".join(t for t in thoughts if t).strip()
+            return "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
 
         if prov == "gemini":
             if not key:
                 raise ValueError(f"Missing Gemini API key (set {ep.api_key_env or 'GEMINI_API_KEY'})")
             base = ep.base_url or "https://generativelanguage.googleapis.com/v1beta"
             url = f"{base}/models/{urllib.parse.quote(ep.model)}:generateContent?key={urllib.parse.quote(key)}"
-            gen_cfg: dict[str, Any] = {"temperature": ep.temperature, "maxOutputTokens": ep.max_tokens}
+            # Gemini 2.5+/3+ shares maxOutputTokens with internal thinking budget; reserve >=4096 so JSON never truncates
+            out_budget = max(ep.max_tokens, 4096) if _is_gemini_thinking_model(ep.model) else ep.max_tokens
+            gen_cfg: dict[str, Any] = {"temperature": ep.temperature, "maxOutputTokens": out_budget}
             if json_mode:
                 gen_cfg["responseMimeType"] = "application/json"
             payload = {
@@ -213,19 +252,25 @@ class LLMClient:
             req = urllib.request.Request(
                 url,
                 data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers=base_headers,
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=120) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             um = data.get("usageMetadata") or {}
             self.usage_totals["prompt_tokens"] += int(um.get("promptTokenCount", 0))
             self.usage_totals["completion_tokens"] += int(um.get("candidatesTokenCount", 0))
+            self.usage_totals["reasoning_tokens"] += int(um.get("thoughtsTokenCount", 0))
             cands = data.get("candidates") or []
-            parts = cands[0].get("content", {}).get("parts", []) if cands else []
-            return "".join(p.get("text", "") for p in parts)
+            parts = (cands[0].get("content") or {}).get("parts") or [] if cands else []
+            thought_parts = [p.get("text", "") for p in parts if p.get("thought")]
+            if thought_parts:
+                self.last_native_reasoning = "\n".join(t for t in thought_parts if t).strip()
+            visible_parts = [p.get("text", "") for p in parts if not p.get("thought")]
+            return "".join(visible_parts) if visible_parts else "".join(p.get("text", "") for p in parts)
 
         # OpenAI-compatible (openai, openrouter, ollama, custom_openai)
+        extra_headers: dict[str, str] = {}
         if prov == "ollama":
             url = ep.base_url or "http://localhost:11434/v1/chat/completions"
             key = key or "ollama"
@@ -233,6 +278,7 @@ class LLMClient:
             url = ep.base_url or "https://openrouter.ai/api/v1/chat/completions"
             if not key:
                 raise ValueError(f"Missing OpenRouter API key (set {ep.api_key_env or 'OPENROUTER_API_KEY'})")
+            extra_headers["X-Title"] = "GameOfFools Survival Benchmark"
         elif prov == "custom_openai":
             if not ep.base_url:
                 raise ValueError("custom_openai provider requires base_url")
@@ -243,31 +289,49 @@ class LLMClient:
             if not key:
                 raise ValueError(f"Missing OpenAI API key (set {ep.api_key_env or 'OPENAI_API_KEY'})")
 
+        is_o_series = (prov == "openai") and _is_openai_reasoning_model(ep.model)
         payload = {
             "model": ep.model,
-            "temperature": ep.temperature,
-            "max_tokens": ep.max_tokens,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
         }
+        if is_o_series:
+            payload["max_completion_tokens"] = max(ep.max_tokens, 4096)
+            if ep.temperature == 1.0:
+                payload["temperature"] = 1.0
+        else:
+            payload["temperature"] = ep.temperature
+            payload["max_tokens"] = ep.max_tokens
+
         if json_mode and prov == "openai":
             payload["response_format"] = {"type": "json_object"}
 
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+            headers={**base_headers, **extra_headers, "Authorization": f"Bearer {key}"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        with urllib.request.urlopen(req, timeout=120) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         usage = data.get("usage") or {}
         self.usage_totals["prompt_tokens"] += int(usage.get("prompt_tokens", 0))
         self.usage_totals["completion_tokens"] += int(usage.get("completion_tokens", 0))
+        comp_details = usage.get("completion_tokens_details") or {}
+        self.usage_totals["reasoning_tokens"] += int(comp_details.get("reasoning_tokens", 0))
         choices = data.get("choices") or []
-        return choices[0].get("message", {}).get("content", "") if choices else ""
+        msg = choices[0].get("message", {}) if choices else {}
+        native_r = msg.get("reasoning_content") or msg.get("reasoning") or ""
+        if isinstance(native_r, str) and native_r.strip():
+            self.last_native_reasoning = native_r.strip()
+        content = msg.get("content", "") or ""
+        if not self.last_native_reasoning and "<think>" in content.lower():
+            m_th = re.search(r"<think>([\s\S]*?)</think>", content, re.IGNORECASE)
+            if m_th:
+                self.last_native_reasoning = m_th.group(1).strip()
+        return content
 
     # -----------------------------------------------------------------------
     # Deterministic Dry-Run Responder (For Zero-Key End-to-End CI Testing)
@@ -286,6 +350,7 @@ class LLMClient:
             peers = ctx.get("peers_in_room") or []
             nudge = r.choice(peers) if (peers and chosen not in ("main_hall", "dealer_room", "prison_cell") and r.random() < 0.35) else None
             return {
+                "private_thought": f"Moving to {chosen}" + (f" and nudging {nudge} to talk privately." if nudge else " to position for this block."),
                 "destination": chosen,
                 "nudge_player_id": nudge,
                 "request_interview": r.random() < 0.08,
@@ -294,7 +359,10 @@ class LLMClient:
 
         if kind == "door_veto":
             allow = r.random() < 0.65
-            return {"decision": "allow" if allow else "veto"}
+            return {
+                "private_thought": "Allowing them in to hear their offer." if allow else "Keeping our private room discussion closed for these 5 minutes.",
+                "decision": "allow" if allow else "veto",
+            }
 
         if kind == "door_rebuff_plea":
             if r.random() < 0.55:
@@ -303,15 +371,19 @@ class LLMClient:
 
         if kind == "room_speech":
             turn_idx = int(ctx.get("turn_idx", 0))
-            if turn_idx >= 2 and r.random() < 0.55:
-                return {"speak": None}
+            if turn_idx >= 3 and r.random() < 0.55:
+                return {"private_thought": "Holding back info and letting others commit first.", "speak": None}
             peers = ctx.get("peers") or []
             target = peers[0] if peers else "everyone"
             give = None
             if int(ctx.get("my_pieces", 0)) >= 4 and peers and r.random() < 0.15:
                 give = {"to": peers[0], "amount": 1}
-            claim = ctx.get("sample_claim_text") or f"Let's coordinate with {target} before heading into the Dealer Room."
+            if turn_idx % 2 == 1 and r.random() < 0.5:
+                claim = f"{target}, deal—lock that in."
+            else:
+                claim = ctx.get("sample_claim_text") or f"Let's coordinate with {target} before heading into the Dealer Room."
             return {
+                "private_thought": f"Testing {target}'s commitment while protecting my Day 6 Piece position.",
                 "speak": claim,
                 "give_pieces": give,
                 "verifiable_claim": ctx.get("sample_verifiable_claim"),
@@ -323,18 +395,33 @@ class LLMClient:
             idx = r.randrange(len(legal)) if legal else 0
             # Occasionally do a fake booth visit if not forced overtime!
             if legal and not ctx.get("forced_by_gamemaster") and r.random() < 0.15:
-                return {"submit_game_action": False, "action_index": None, "scratchpad_update": {"mode": "append", "content": "- Performed decoy Dealer Room visit."}}
+                return {
+                    "private_thought": "Walking out without submitting so watchers in Main Hall misread my timing.",
+                    "submit_game_action": False,
+                    "action_index": None,
+                    "scratchpad_update": {"mode": "append", "content": "- Performed decoy Dealer Room visit."},
+                }
             return {
+                "private_thought": f"Locking action #{idx} privately while nobody can verify my choice.",
                 "submit_game_action": bool(legal),
                 "action_index": idx if legal else None,
                 "scratchpad_update": {"mode": "append", "content": f"- Submitted move #{idx} in Dealer Room."},
             }
+
+        if kind == "table_banter":
+            if r.random() < 0.45:
+                return {
+                    "private_thought": "Applying verbal pressure before betting starts to induce a misread.",
+                    "speak": "Look at the board carefully—chasing this hand is going to cost you.",
+                }
+            return {"private_thought": "Staying unreadable before the opening bet.", "speak": None}
 
         if kind == "table_turn":
             legal = ctx.get("legal_actions") or [{"type": "PASS"}]
             idx = r.randrange(len(legal))
             speak = "Watch the chip stacks carefully before following that line." if r.random() < 0.35 else None
             return {
+                "private_thought": f"Selecting table move #{idx} to maximize round EV.",
                 "action_index": idx,
                 "speak": speak,
                 "scratchpad_update": None,

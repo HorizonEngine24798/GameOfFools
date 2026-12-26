@@ -103,6 +103,19 @@ class SpatialWorld:
             self.locations[aid] = "prison_cell" if aid in self.prisoners else "living_hall"
         return f"[Gamemaster] Night lockup enforced. Prison Cell: {prisoner_ids or ['None']}; remaining players escorted to Living Quarters."
 
+    def floor_occupancy_line(self, alive_ids: list[str], names: dict[str, str]) -> str:
+        """Compact occupied-rooms-only summary for live hall logs (avoids repeating [empty] every 5 mins)."""
+        rooms = self.active_rooms()
+        parts = []
+        for rid, spec in rooms.items():
+            if self.map_mode == "quarters" and rid == "prison_cell":
+                continue
+            occ = self.occupants(rid, alive_ids)
+            if occ:
+                who = ", ".join(f"{names[a]} ({a})" for a in occ)
+                parts.append(f"{spec.label}: [{who}]")
+        return " ; ".join(parts) if parts else "All rooms empty."
+
     def gamemaster_drag_to_dealer_room(self, agent_id: str, alive_ids: list[str]) -> None:
         """Physically drags an overdue/stalling player into `dealer_room` (evicting any prior occupant back to Main Hall)."""
         self.map_mode = "arena"

@@ -75,7 +75,7 @@ class DualTrackMemory:
             self.today_live_events[agent_id].append(event_line)
 
     def apply_scratchpad_update(self, agent_id: str, update_obj: Any) -> bool:
-        """Applies an agent's self-authored scratchpad append or full reorganization/replacement."""
+        """Applies an agent's self-authored scratchpad append or full reorganization/replacement (never externally truncated)."""
         if not update_obj or not isinstance(update_obj, dict):
             return False
         content = str(update_obj.get("content") or "").strip()
@@ -143,10 +143,10 @@ class DualTrackMemory:
         return f"Day {day} Witnessed Highlights ({len(events)} total events):\n" + "\n".join(f"• {x}" for x in kept)
 
     def render_agent_memory_block(self, agent_id: str, my_true_pieces: int) -> str:
-        shared_txt = "\n".join(f"• {s}" for s in self.shared_facts[-25:]) or "• Tournament Day 1 has just begun."
+        shared_txt = "\n".join(f"• {s}" for s in self.shared_facts[-20:]) or "• Tournament Day 1 has just begun."
         past_days_txt = "\n\n".join(self.daily_experience_summaries.get(agent_id) or []) or "(No completed prior days yet.)"
         today_list = self.today_live_events.get(agent_id) or []
-        today_txt = "\n".join(today_list[-70:]) or "(Day just started.)"
+        today_txt = "\n".join(today_list[-50:]) or "(Day just started.)"
         pad = self.scratchpads.get(agent_id, "").strip() or "(Empty — you may write notes, plans, alliance math, or reminders to your future self at any time.)"
         pad_words = len(pad.split())
 

@@ -214,6 +214,30 @@ export class LanMultiplayerClient {
     this.send({ type: 'CONFIGURE_ROOM', ...patch });
   }
 
+  renameSelf(name) {
+    const clean = String(name || '').trim().slice(0, 24);
+    if (!clean) return;
+    this.savedName = clean;
+    if (this.savedCode && this.reconnectToken) {
+      this._saveSession(this.savedCode, this.reconnectToken, clean);
+    }
+    this.send({ type: 'PLAYER_LOBBY_ACTION', action: 'rename', name: clean });
+  }
+
+  toggleReady(explicitReady = undefined) {
+    const payload = { type: 'PLAYER_LOBBY_ACTION', action: 'toggle_ready' };
+    if (typeof explicitReady === 'boolean') payload.ready = explicitReady;
+    this.send(payload);
+  }
+
+  switchSeat(targetSeatId) {
+    this.send({ type: 'PLAYER_LOBBY_ACTION', action: 'switch_seat', targetSeatId });
+  }
+
+  suggestGame(gameId, gameTitle) {
+    this.send({ type: 'PLAYER_LOBBY_ACTION', action: 'suggest_game', gameId, gameTitle });
+  }
+
   sendChat(text) {
     this.send({ type: 'CHAT_MESSAGE', text });
   }
@@ -250,6 +274,11 @@ export class LanMultiplayerClient {
       this.seatId = msg.seatId;
       this.isHost = Boolean(msg.isHost);
       this._saveSession(msg.code, msg.reconnectToken, this.savedName);
+      this.onEvent(msg);
+      return;
+    }
+    if (msg.type === 'SEAT_SWITCHED') {
+      this.seatId = msg.seatId;
       this.onEvent(msg);
       return;
     }

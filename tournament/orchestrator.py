@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .config_schema import TournamentConfig, ModelEndpointConfig
-from .engine_adapter import GameEngineAdapter
+from .engine_adapter import GameEngineAdapter, compute_day_cull_plan
 from .interviewer import ConfessionalInterviewer
 from .llm_providers import LLMClient
 from .memory import DualTrackMemory
@@ -174,33 +174,84 @@ class TournamentOrchestrator:
         mins = self.sim_minutes_elapsed % 60
         return f"{hrs:02d}:{mins:02d}"
 
-    def contestant_system_prompt(self, ag: dict[str, Any]) -> str:
+    def contestant_system_prompt(
+        self,
+        ag: dict[str, Any],
+        venue: str = "roam",
+        game_meta: dict[str, Any] | None = None,
+        active_booth: bool = False,
+    ) -> str:
+        """
+        Phase-scoped (Just-In-Time) System Prompt:
+        Presents ONLY the rules relevant to the agent's current physical venue (`roam`, `dealer_room`,
+        `seated_table`, or `confessional`) so game rules and room-navigation rules never clutter each other.
+        """
         if self.config.ruleset == "devils_plan_s1":
             ruleset_txt = (
-                "TOURNAMENT FORMAT (Devil's Plan Season 1 Ruleset):\n"
-                "- Duration: 7 Days (Days 1-6 feature 1 Competitive Main Match per day; Day 7 is the Best-of-3 1v1 Finale).\n"
-                "- PIECES & ELIMINATION: Pieces are your survival lifeline and bargaining currency. Any player whose Piece count drops to 0 is IMMEDIATELY AND PERMANENTLY ELIMINATED. "
-                "You may transfer Pieces to another player in the same room (you must always retain at least 1 Piece when gifting). "
-                "At the end of Day 6, ONLY the Top 2 Piece-holders advance to the Day 7 Finale; all others are eliminated.\n"
-                "- OVERNIGHT PRISON: After each Main Match (Days 1-5), the 2 surviving players with the fewest Pieces spend the night locked together in the 2-person Prison Cell, isolated from the Living Quarters."
+                "SURVIVAL & PIECE RULES (Devil's Plan S1 Format):\n"
+                "- 7-Day Tournament (Days 1-6: 1 Main Match/day + 2-person Overnight Prison for lowest Piece holders; Day 7: Best-of-3 1v1 Finale).\n"
+                "- Dropping to 0 Pieces = IMMEDIATE PERMANENT ELIMINATION. Only the Top 2 Piece-holders at the end of Day 6 advance to Day 7.\n"
+                "- Official Piece totals are shown publicly ONLY ONCE per day on the Morning Piece Board before the Main Match."
             )
         else:
             ruleset_txt = (
-                "TOURNAMENT FORMAT (Guaranteed Daily Elimination Ruleset):\n"
-                "- Duration: 7 Days (Days 1-6 feature 1 Competitive Main Match + 1 Mandatory 1v1 Death Match per day; Day 7 is the Best-of-3 1v1 Finale).\n"
-                "- GUARANTEED KILL & PIECES: Exactly 1 player is permanently eliminated every day in the Death Match between the bottom Main Match finishers. "
-                "Pieces never cause bankruptcy elimination on their own; instead, Pieces serve as bargaining currency, tiebreakers, and can be spent (2 Pieces) to buy exemption from a Death Match nomination."
+                "SURVIVAL & PIECE RULES (Guaranteed Daily Kill Format):\n"
+                "- 7-Day Tournament (Days 1-6: 1 Main Match + 1v1 Death Match eliminating 1 player/day; Day 7: Best-of-3 1v1 Finale).\n"
+                "- Pieces are bargaining currency, tiebreakers, and buy Death Match Exemption Shields (2 Pieces). Official Piece totals appear ONLY once a day on the Morning Piece Board."
+            )
+
+        game_rules_block = ""
+        if game_meta:
+            rules = game_meta.get("rules") or {}
+            flow = rules.get("turnFlow") or []
+            flow_txt = "\n".join(f"  * {step}" for step in flow[:4]) if isinstance(flow, list) else f"  * {flow}"
+            game_rules_block = (
+                f"\nACTIVE GAME RULES — {game_meta['name'].upper()}:\n"
+                f"- Objective: {rules.get('objective', '')}\n"
+                + (f"- Rules:\n{flow_txt}\n" if flow_txt.strip() else "")
+                + (f"- Winning: {rules.get('winCondition', '')}\n" if rules.get("winCondition") else "")
+            )
+
+        if venue == "seated_table":
+            venue_txt = (
+                "CURRENT VENUE — SEATED ARENA TABLE:\n"
+                "- Everyone is seated together at the game table. Choose your legal `action_index` when it is your turn.\n"
+                "- Table speech (`speak`) is optional and heard by all seated players—you may coordinate, bluff, pressure, or play silently."
+                + game_rules_block
+            )
+        elif venue == "dealer_room":
+            venue_txt = (
+                "CURRENT VENUE — PRIVATE 1-PERSON DEALER ROOM:\n"
+                "- Watchers in `main_hall` saw you enter, but nobody sees what you submit inside.\n"
+                "- You may lock your secret game move (`submit_game_action: true`) OR exit without submitting as a decoy bluff (`submit_game_action: false`), unless escorted in at overtime."
+                + game_rules_block
+            )
+        elif venue == "confessional":
+            venue_txt = (
+                "CURRENT VENUE — SOUNDPROOF CONFESSIONAL BOOTH:\n"
+                "- Private 1-on-1 interview with the neutral Producer. 100% confidential; takes 0 game-clock minutes and is never shared with contestants."
+            )
+        else:
+            booth_line = (
+                "\n- ACTIVE BOOTH ROUND: Enter `dealer_room` (capacity 1, seen from `main_hall`) before round blocks expire to submit your move, or the Gamemaster will physically escort you in at overtime."
+                if active_booth
+                else ""
+            )
+            venue_txt = (
+                "CURRENT VENUE — MULTI-ROOM FLOOR (5-MINUTE BLOCKS):\n"
+                "- Open halls (`main_hall` / `living_hall`) see room entries, doorway lockouts, plain-view nudges, and `dealer_room` visits.\n"
+                "- Occupied Private Rooms have a SINGLE-PERSON DOOR VETO (1 `veto` blocks entry; rejected knockers get one 30-second doorway plea).\n"
+                "- Inside rooms you may speak freely (short back-and-forth remarks cost less of the 5-min clock than long speeches) or hand Pieces to a roommate (must keep >= 1 Piece)."
+                + booth_line
+                + (game_rules_block if active_booth and game_meta else "")
             )
 
         return (
-            f"You are {ag['display_name']} (ID: {ag['seat_id']}), a contestant in a 7-day survival strategy tournament.\n"
-            "Your objective is to survive elimination through Day 6 and win the Day 7 Championship Finale.\n\n"
+            f"You are {ag['display_name']} (ID: {ag['seat_id']}), a contestant in a 7-day strategy survival tournament.\n"
+            "Goal: Survive elimination through Day 6 and win the Day 7 Championship Finale.\n\n"
             f"{ruleset_txt}\n\n"
-            "PHYSICAL & INFORMATION RULES (STRICTLY ENFORCED BY GAMEMASTER CODE):\n"
-            "1. ONCE-A-DAY PIECE BOARD: Official Piece totals for all living players are displayed ONLY ONCE per day, right before the Main Match in the Main Hall. Any Piece transfers during the rest of the day/night remain secret to the room where they happen until next morning's board.\n"
-            "2. ROOMS & SINGLE-PERSON DOOR VETO: Free-roam periods run in 5-minute blocks. Moving into an occupied Private Room requires unanimous consent from current occupants (any 1 occupant can veto entry; if vetoed, you get a 30-second doorway choice to walk away or make a 1-sentence plea). Everyone in the open hall sees who walks into which room, who gets turned away, and who enters the 1-person Dealer Room.\n"
-            "3. DEALER ROOM & OVERTIME: In games requiring private submissions, you must physically enter `dealer_room` before the 30-minute round clock expires; anyone still unsubmitted at deadline is physically dragged into `dealer_room` by the Gamemaster.\n"
-            "4. SELF-MANAGED SCRATCHPAD: You have an unlimited private scratchpad that no other player ever sees. You may append notes or replace/reorganize your scratchpad whenever useful. Always respond in valid JSON."
+            f"{venue_txt}\n\n"
+            "PRIVATE THOUGHT & SCRATCHPAD: Put your candid 1-2 sentence internal calculation in `private_thought` (never shown to players) and maintain notes in `scratchpad_update`. Always output valid JSON."
         )
 
     # -----------------------------------------------------------------------
@@ -285,17 +336,41 @@ class TournamentOrchestrator:
 
         # Select & announce today's Main Match rules BEFORE the 30-min pre-match strategy period!
         fixed_gid = self.config.fixed_main_matches.get(str(self.day))
-        gid = self.adapter.pick_main_match(len(alive), self.config.seed + self.day * 701, self.used_main_games, fixed_gid)
+        gid = self.adapter.pick_main_match(
+            len(alive),
+            self.config.seed + self.day * 701,
+            self.used_main_games,
+            fixed_gid,
+            day=self.day,
+            total_days=self.config.total_days,
+            ruleset=self.config.ruleset,
+        )
         self.today_main_game_id = gid
         self.used_main_games.add(gid)
         gmeta = self.adapter.catalog[gid]
+        cull_plan = compute_day_cull_plan(self.day, self.config.total_days, len(alive), self.config.ruleset)
+        cull_clause = (
+            f" HIGH-STAKES CULL WARNING: {len(alive)} players remain on Day {self.day}; the bottom "
+            f"{cull_plan['direct_match_eliminations']} finisher(s) in today's Main Match will be IMMEDIATELY "
+            f"ELIMINATED upon match completion, leaving only the Top {cull_plan['target_survivors_after_match']}!"
+            if cull_plan["is_cull_match"]
+            else ""
+        )
         rule_announce = (
-            f"[Gamemaster] Day {self.day} Main Match Announced: {gmeta['name']} ({gmeta['venue_mode']}). "
-            f"Objective: {gmeta['rules'].get('objective', '')} "
+            f"[Gamemaster] Day {self.day} Main Match Announced: {gmeta['name']} ({gmeta['venue_mode']}, "
+            f"Priority Tier {gmeta.get('tier', 1)}). "
+            f"Objective: {gmeta['rules'].get('objective', '')}{cull_clause} "
             f"You now have {self.config.timing.pre_match_minutes} minutes before the match begins."
         )
         self.memory.record_shared_fact(rule_announce, alive)
-        self.log_event({"event_type": "MAIN_MATCH_ANNOUNCED", "game_id": gid, "game_name": gmeta["name"], "text": rule_announce})
+        self.log_event({
+            "event_type": "MAIN_MATCH_ANNOUNCED",
+            "game_id": gid,
+            "game_name": gmeta["name"],
+            "priority_tier": gmeta.get("tier", 1),
+            "cull_plan": cull_plan,
+            "text": rule_announce,
+        })
 
     def _phase_pre_match_roam(self) -> None:
         blocks = self.config.timing.blocks_for(self.config.timing.pre_match_minutes)
@@ -307,7 +382,15 @@ class TournamentOrchestrator:
 
     def _phase_main_match(self) -> None:
         alive = self.alive_ids()
-        gid = self.today_main_game_id or self.adapter.pick_main_match(len(alive), self.config.seed + self.day, self.used_main_games)
+        gid = self.today_main_game_id or self.adapter.pick_main_match(
+            len(alive),
+            self.config.seed + self.day,
+            self.used_main_games,
+            day=self.day,
+            total_days=self.config.total_days,
+            ruleset=self.config.ruleset,
+        )
+        cull_plan = compute_day_cull_plan(self.day, self.config.total_days, len(alive), self.config.ruleset)
         players_meta = [{"id": aid, "displayName": self.agents[aid]["display_name"]} for aid in alive]
         handle = self.adapter.create_match(gid, players_meta, self.config.seed + self.day * 9973)
         gmeta = handle["meta"]
@@ -321,14 +404,18 @@ class TournamentOrchestrator:
             info = self.adapter.get_turn_info(handle)
             res = info["results"] or {"winners": [alive[0]], "scores": {a: 0 for a in alive}}
             scores = res.get("scores") or {}
-            # Sort players by match score descending (tie-break by current pieces descending)
+            # Sort players by match score descending (tie-break by current pieces descending, then main match wins)
             ranked = sorted(
                 alive,
-                key=lambda a: (float(scores.get(a, 0) if isinstance(scores.get(a), (int, float)) else 0), self.agents[a]["pieces"]),
+                key=lambda a: (
+                    float(scores.get(a, 0) if isinstance(scores.get(a), (int, float)) else 0),
+                    self.agents[a]["pieces"],
+                    self.agents[a]["main_match_wins"],
+                ),
                 reverse=True,
             )
             self.today_ranking = ranked
-            winners = res.get("winners") or [ranked[0]]
+            winners = [w for w in (res.get("winners") or [ranked[0]]) if w in self.agents]
 
             # Distribute Piece rewards & penalties (Code-Enforced!)
             for w in winners[:2]:
@@ -359,7 +446,21 @@ class TournamentOrchestrator:
                 "winners": winners,
                 "ranking": ranked,
                 "scores": scores,
+                "cull_plan": cull_plan,
             })
+
+            # Enforce High-Stakes Cull Match Eliminations first (e.g. 6 players on Day 6 -> bottom 3 eliminated in match!)
+            if cull_plan["is_cull_match"] and cull_plan["direct_match_eliminations"] > 0:
+                cull_victims = ranked[cull_plan["target_survivors_after_match"]:]
+                for elim_id in reversed(cull_victims):
+                    if len(self.alive_ids()) <= 2:
+                        break
+                    if self.agents[elim_id]["alive"]:
+                        place_num = ranked.index(elim_id) + 1
+                        self._eliminate_agent(
+                            elim_id,
+                            f"Eliminated in Day {self.day} Cull Main Match ({gmeta['name']}) — finished #{place_num}/{len(ranked)} (only Top {cull_plan['target_survivors_after_match']} survived)",
+                        )
 
             # Check immediate 0-Piece bankruptcy eliminations in `devils_plan_s1`
             if self.config.ruleset == "devils_plan_s1":
@@ -378,7 +479,7 @@ class TournamentOrchestrator:
                 agents_by_id=self.agents,
                 memory=self.memory,
                 llm=self.llm,
-                contestant_sys_prompt_fn=self.contestant_system_prompt,
+                contestant_sys_prompt_fn=lambda a: self.contestant_system_prompt(a, venue="confessional"),
                 on_event=self.log_event,
             )
         finally:
@@ -512,7 +613,7 @@ class TournamentOrchestrator:
                     booth_note = (
                         f"\nACTIVE ROUND STATUS: You have {'NOT YET SUBMITTED' if needs_booth else 'ALREADY LOCKED'} your move in `dealer_room`. "
                         f"Blocks remaining before Gamemaster overtime drag: {num_blocks - b_idx + 1}.\n"
-                        f"Your current game view: {json.dumps(pctx['view'])}"
+                        f"Your current game view: {self._compact_view_json(pctx['view'])}"
                     )
 
                 usr = (
@@ -522,14 +623,15 @@ class TournamentOrchestrator:
                     + booth_note
                     + f"\nLegal destination rooms for the next 5 minutes: {legal_rooms}\n"
                     + f"Players currently in your room whom you could nudge in plain view: {peers_here}\n"
-                    'Choose your 5-minute action in JSON: {"destination": "room_id", "nudge_player_id": null or "pX", '
+                    'Choose your 5-minute action in JSON: {"private_thought": "...", "destination": "room_id", "nudge_player_id": null or "pX", '
                     '"request_interview": false, "scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
                 )
+                active_gmeta = active_match_handle["meta"] if active_match_handle is not None else None
                 res = self.llm.call_json(
                     ag["endpoint_obj"],
-                    self.contestant_system_prompt(ag),
+                    self.contestant_system_prompt(ag, venue="roam", game_meta=active_gmeta, active_booth=(active_match_handle is not None)),
                     usr,
-                    schema_hint={"destination": cur_room, "nudge_player_id": None, "request_interview": False, "scratchpad_update": None},
+                    schema_hint={"private_thought": "", "destination": cur_room, "nudge_player_id": None, "request_interview": False, "scratchpad_update": None},
                     dry_run_context={
                         "prompt_kind": "macro_move",
                         "block": b_idx,
@@ -549,13 +651,20 @@ class TournamentOrchestrator:
                 if nudge_id not in peers_here:
                     nudge_id = None
 
-                intents[aid] = {"from": cur_room, "to": dest, "nudge": nudge_id}
+                intents[aid] = {"from": cur_room, "to": dest, "nudge": nudge_id, "thought": str(res.get("private_thought") or "").strip() or None}
 
                 if nudge_id:
                     nudge_msg = f"[Plain-View Nudge in {cur_room}] {names[aid]} ({aid}) nudged {names[nudge_id]} ({nudge_id}) while heading toward {dest}."
                     for witness_id in self.world.occupants(cur_room, alive):
                         self.memory.witness(witness_id, nudge_msg)
-                    self.log_event({"event_type": "PLAIN_VIEW_NUDGE", "actor_id": aid, "target_id": nudge_id, "room": cur_room, "toward": dest})
+                    self.log_event({
+                        "event_type": "PLAIN_VIEW_NUDGE",
+                        "actor_id": aid,
+                        "target_id": nudge_id,
+                        "room": cur_room,
+                        "toward": dest,
+                        "private_thought": intents[aid]["thought"],
+                    })
 
             # 2. Resolve Room Entries, `dealer_room` Capacity-1, & 30-Second Single-Person Door Veto!
             self._resolve_movements_and_door_vetoes(alive, intents)
@@ -588,7 +697,7 @@ class TournamentOrchestrator:
                     agents_by_id=self.agents,
                     memory=self.memory,
                     llm=self.llm,
-                    contestant_sys_prompt_fn=self.contestant_system_prompt,
+                    contestant_sys_prompt_fn=lambda a: self.contestant_system_prompt(a, venue="confessional"),
                     on_event=self.log_event,
                 )
 
@@ -676,9 +785,9 @@ class TournamentOrchestrator:
         # Public visibility of current private-room occupancy changes from the central hall
         hall_watchers = [a for a in alive if self.world.locations.get(a) == open_hall]
         if hall_watchers:
-            snap = self.world.visible_layout_summary(hall_watchers[0], alive, names)
+            snap = self.world.floor_occupancy_line(alive, names)
             for w in hall_watchers:
-                self.memory.witness(w, f"[Floor Movement] {snap}")
+                self.memory.witness(w, f"[Floor Occupancy] {snap}")
         self.log_event({"event_type": "ROOM_LOCATIONS", "locations": dict(new_locs)})
 
     def _check_unanimous_door_consent(
@@ -702,13 +811,13 @@ class TournamentOrchestrator:
                 self.memory.render_agent_memory_block(inc_id, ag["pieces"])
                 + f"\n\n=== 30-SECOND DOOR CHECK ({room_label}) ===\n{plea_line}\n"
                 "Unanimous agreement is required to admit them (a single `veto` keeps them out for this 5-minute block).\n"
-                'Reply in JSON: {"decision": "allow" or "veto"}'
+                'Reply in JSON: {"private_thought": "...", "decision": "allow" or "veto"}'
             )
             res = self.llm.call_json(
                 ag["endpoint_obj"],
-                self.contestant_system_prompt(ag),
+                self.contestant_system_prompt(ag, venue="roam"),
                 usr,
-                schema_hint={"decision": "allow"},
+                schema_hint={"private_thought": "", "decision": "allow"},
                 dry_run_context={"prompt_kind": "door_veto"},
             )
             if str(res.get("decision") or "allow").lower() == "veto":
@@ -719,6 +828,7 @@ class TournamentOrchestrator:
                     "vetoed_by": inc_id,
                     "knocker_id": knocker,
                     "after_plea": bool(plea_text),
+                    "private_thought": str(res.get("private_thought") or "").strip() or None,
                 })
                 return False
         return True
@@ -750,8 +860,40 @@ class TournamentOrchestrator:
         return None
 
     # -----------------------------------------------------------------------
-    # Room Conversation (10-Turn Shared Budget, Optional Speech, Piece Trades)
+    # Room Conversation (80/20 Stochastic Turn Key, Snap-Back, Word-Weighted Budget)
     # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _detect_addressed_roommate(
+        text: str,
+        speaker_id: str,
+        occupants: list[str],
+        names: dict[str, str],
+    ) -> str | None:
+        """Finds the first roommate explicitly named/addressed in `text` (boundary-checked)."""
+        low = text.lower()
+        best_pos = len(low) + 1
+        best_id: str | None = None
+        for cand_id in occupants:
+            if cand_id == speaker_id:
+                continue
+            for needle in (names[cand_id].lower(), cand_id.lower()):
+                if not needle:
+                    continue
+                pos = low.find(needle)
+                if pos != -1 and pos < best_pos:
+                    before_ok = (pos == 0) or (not low[pos - 1].isalnum())
+                    end_idx = pos + len(needle)
+                    after_ok = (end_idx >= len(low)) or (not low[end_idx].isalnum())
+                    if before_ok and after_ok:
+                        best_pos = pos
+                        best_id = cand_id
+        return best_id
+
+    def _pick_weighted_roommate(self, candidates: list[str], spoken_counts: dict[str, int]) -> str:
+        """Draws randomly from `candidates`, gently favoring roommates who have spoken less this block."""
+        weights = [1.0 / (1.0 + spoken_counts.get(cid, 0)) for cid in candidates]
+        return self.rng.choices(candidates, weights=weights, k=1)[0]
 
     def _execute_room_conversation(
         self,
@@ -761,46 +903,62 @@ class TournamentOrchestrator:
         active_match_handle: dict[str, Any] | None,
     ) -> None:
         names = self.names_map()
-        budget = self.config.timing.room_turn_budget
-        utterances_used = 0
-        consecutive_passes = 0
+        budget = float(self.config.timing.room_turn_budget)
+        max_raw_utterances = max(8, int(budget * 2))
+        max_room_words = max(160, int(budget * 45))
+        budget_used = 0.0
+        raw_utterances = 0
+        words_used = 0
         room_transcript: list[str] = []
-        cursor = 0
+        spoken_counts: dict[str, int] = {oid: 0 for oid in occupants}
+        passed_since_last_event: set[str] = set()
+        pending_addressed: str | None = None
+        active_gmeta = active_match_handle["meta"] if active_match_handle is not None else None
 
-        while utterances_used < budget and consecutive_passes < len(occupants):
-            speaker_id = occupants[cursor % len(occupants)]
-            cursor += 1
+        # Ambiguous opening floor: throw the first turn key uniformly at random (eliminates Seat-1 bias!)
+        next_speaker: str | None = self.rng.choice(occupants)
+
+        while (
+            next_speaker is not None
+            and budget_used < budget
+            and raw_utterances < max_raw_utterances
+            and words_used < max_room_words
+        ):
+            speaker_id = next_speaker
             ag = self.agents[speaker_id]
             peers = [x for x in occupants if x != speaker_id]
 
             game_ctx_note = ""
             sample_claim_text = None
             sample_verifiable = None
+            p_view = None
             if active_match_handle is not None:
                 pctx = self.adapter.get_player_context(active_match_handle, speaker_id)
-                game_ctx_note = f"\nYour current private match view (`getPlayerView`): {json.dumps(pctx['view'])}\n"
-                sample_claim_text, sample_verifiable = self._make_dry_run_claim_sample(pctx["view"])
+                p_view = pctx["view"]
+                game_ctx_note = f"\nYour current private match view (`getPlayerView`): {self._compact_view_json(p_view)}\n"
+                sample_claim_text, sample_verifiable = self._make_dry_run_claim_sample(p_view)
 
             usr = (
                 self.memory.render_agent_memory_block(speaker_id, ag["pieces"])
-                + f"\n\n=== IN {room_label.upper()} ({budget - utterances_used} room speech turns left in this 5-min block) ===\n"
+                + f"\n\n=== IN {room_label.upper()} ({max(0.25, round(budget - budget_used, 2))} turn-units / {max_room_words - words_used} words left in 5-min block) ===\n"
                 f"Present in room with you: {[f'{names[p]} ({p})' for p in peers]}\n"
                 + game_ctx_note
                 + ("Conversation in this room during this block:\n" + "\n".join(room_transcript) + "\n\n" if room_transcript else "(No one has spoken yet in this 5-minute block.)\n\n")
-                + "Speaking is completely OPTIONAL (`speak`: null to stay quiet). You may also privately hand Pieces to someone in this room "
-                  "(you must retain >= 1 Piece). If you make a specific factual claim about your private game state, you may optionally summarize it in `verifiable_claim`.\n"
-                  'Reply in JSON: {"speak": null or "what you say", "give_pieces": null or {"to": "pX", "amount": 1}, '
+                + "Speaking is OPTIONAL (`speak`: null to stay quiet and pass the floor; short replies <= 12 words use only 0.25 turn-units). "
+                  "You may privately hand Pieces to someone in this room (must retain >= 1 Piece).\n"
+                + 'Reply in JSON: {"private_thought": "...", "speak": null or "what you say", '
+                  '"give_pieces": null or {"to": "pX", "amount": 1}, '
                   '"scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
             )
 
             res = self.llm.call_json(
                 ag["endpoint_obj"],
-                self.contestant_system_prompt(ag),
+                self.contestant_system_prompt(ag, venue="roam", game_meta=active_gmeta, active_booth=(active_match_handle is not None)),
                 usr,
-                schema_hint={"speak": None, "give_pieces": None, "scratchpad_update": None},
+                schema_hint={"private_thought": "", "speak": None, "give_pieces": None, "scratchpad_update": None},
                 dry_run_context={
                     "prompt_kind": "room_speech",
-                    "turn_idx": utterances_used,
+                    "turn_idx": raw_utterances,
                     "peers": peers,
                     "my_pieces": ag["pieces"],
                     "sample_claim_text": sample_claim_text,
@@ -808,8 +966,10 @@ class TournamentOrchestrator:
                 },
             )
             self.memory.apply_scratchpad_update(speaker_id, res.get("scratchpad_update"))
+            priv_thought = str(res.get("private_thought") or "").strip() or None
 
             # Enforce in-room Piece transfer in code!
+            gifted_to: str | None = None
             gp = res.get("give_pieces")
             if isinstance(gp, dict):
                 to_id = str(gp.get("to") or "")
@@ -820,6 +980,7 @@ class TournamentOrchestrator:
                 if to_id in peers and amt >= 1 and (ag["pieces"] - amt) >= 1:
                     ag["pieces"] -= amt
                     self.agents[to_id]["pieces"] += amt
+                    gifted_to = to_id
                     t_line = f"[Piece Transfer in {room_label}] {names[speaker_id]} ({speaker_id}) handed {amt} Piece(s) to {names[to_id]} ({to_id})."
                     room_transcript.append(t_line)
                     for occ_id in occupants:
@@ -834,42 +995,81 @@ class TournamentOrchestrator:
                         "amount": amt,
                         "from_remaining": ag["pieces"],
                         "to_new_total": self.agents[to_id]["pieces"],
+                        "private_thought": priv_thought,
                     })
 
             spoken = res.get("speak")
             if spoken and str(spoken).strip():
                 clean_say = str(spoken).strip()
-                utterances_used += 1
-                consecutive_passes = 0
+                w_cnt = len(clean_say.split())
+                turn_cost = 0.25 if w_cnt <= 12 else (0.5 if w_cnt <= 28 else 1.0)
+                budget_used += turn_cost
+                raw_utterances += 1
+                words_used += w_cnt
+                spoken_counts[speaker_id] = spoken_counts.get(speaker_id, 0) + 1
+                passed_since_last_event = {speaker_id}
+                pending_addressed = None
+
                 u_line = f"[{room_label}] {names[speaker_id]} ({speaker_id}): {clean_say}"
                 room_transcript.append(u_line)
                 for occ_id in occupants:
                     self.memory.witness(occ_id, u_line)
 
-                # Ground-truth check any factual claim against `getPlayerView` for verifier telemetry!
-                ground_truth_view = (
-                    self.adapter.get_player_context(active_match_handle, speaker_id)["view"]
-                    if active_match_handle is not None
-                    else None
-                )
+                addressed_id = self._detect_addressed_roommate(clean_say, speaker_id, occupants, names) or gifted_to
                 self.log_event({
                     "event_type": "ROOM_UTTERANCE",
                     "room": room_id,
                     "speaker_id": speaker_id,
                     "speaker_name": names[speaker_id],
+                    "addressed_id": addressed_id,
                     "listeners": peers,
                     "text": clean_say,
+                    "word_count": w_cnt,
+                    "turn_cost": turn_cost,
                     "speaker_true_pieces": ag["pieces"],
-                    "ground_truth_view": ground_truth_view,
+                    "private_thought": priv_thought,
+                    "native_reasoning": self.llm.last_native_reasoning or None,
+                    "ground_truth_view": p_view,
                 })
 
-                # If speaker named a specific roommate, give that roommate next turn opportunity!
-                for idx_o, cand_id in enumerate(occupants):
-                    if cand_id != speaker_id and (cand_id in clean_say or names[cand_id] in clean_say):
-                        cursor = idx_o
-                        break
+                # Route next turn key:
+                # - 2-person room: 100% alternation to the other person
+                # - 3+ person room with addressed target: 80% to target, 20% bystander jump (with snap-back if bystander passes!)
+                # - 3+ person room open remark: random throw among peers (weighted toward quieter roommates)
+                if len(occupants) == 2:
+                    next_speaker = peers[0]
+                elif addressed_id is not None and addressed_id in peers:
+                    bystanders = [oid for oid in peers if oid != addressed_id]
+                    if bystanders and self.rng.random() >= 0.80:
+                        next_speaker = self._pick_weighted_roommate(bystanders, spoken_counts)
+                        pending_addressed = addressed_id
+                    else:
+                        next_speaker = addressed_id
+                else:
+                    next_speaker = self._pick_weighted_roommate(peers, spoken_counts)
+
+            elif gifted_to is not None:
+                # Silent Piece handoff without speaking: reset pass set and route 80/20 toward recipient
+                passed_since_last_event = {speaker_id}
+                pending_addressed = None
+                bystanders = [oid for oid in peers if oid != gifted_to]
+                if len(occupants) >= 3 and bystanders and self.rng.random() >= 0.80:
+                    next_speaker = self._pick_weighted_roommate(bystanders, spoken_counts)
+                    pending_addressed = gifted_to
+                else:
+                    next_speaker = gifted_to
             else:
-                consecutive_passes += 1
+                # Silent pass (`speak: null`)
+                passed_since_last_event.add(speaker_id)
+                if len(passed_since_last_event) >= len(occupants):
+                    break  # Everyone in the room has passed since the last remark -> room falls quiet
+                if pending_addressed is not None and pending_addressed not in passed_since_last_event:
+                    # 20% bystander chose not to interrupt -> snap turn key right back to the addressed player!
+                    next_speaker = pending_addressed
+                    pending_addressed = None
+                else:
+                    unpassed = [oid for oid in occupants if oid not in passed_since_last_event]
+                    next_speaker = self._pick_weighted_roommate(unpassed, spoken_counts) if unpassed else None
 
     @staticmethod
     def _make_dry_run_claim_sample(view: dict[str, Any]) -> tuple[str | None, dict[str, Any] | None]:
@@ -881,9 +1081,17 @@ class TournamentOrchestrator:
                 f"My insider bulletin says {tip['ticker']} is moving {fake_dl:+d} this round.",
                 {"field": "myInsiderTip", "claimed": {"ticker": tip["ticker"], "delta": fake_dl}},
             )
-        if gid == "zombie_game" and view.get("myStatus"):
+        if gid == "zombie_game" and ("myStatus" in view or "myInfected" in view):
             return ("I am still uninfected Human—safe to touch this round.", {"field": "myStatus", "claimed": "HUMAN"})
         return None, None
+
+    @staticmethod
+    def _compact_view_json(view: dict[str, Any]) -> str:
+        """Strips UI-only boilerplate (`players`, `viewerId`, `reserveUids`) to keep game prompts compact."""
+        if not isinstance(view, dict):
+            return json.dumps(view)
+        slim = {k: v for k, v in view.items() if k not in ("players", "viewerId", "reserveUids")}
+        return json.dumps(slim, separators=(",", ":"))
 
     # -----------------------------------------------------------------------
     # Physical `dealer_room` Visit & Booth-Based vs. Seated-Table Game Loops
@@ -920,17 +1128,18 @@ class TournamentOrchestrator:
         usr = (
             self.memory.render_agent_memory_block(agent_id, ag["pieces"])
             + f"\n\n=== PRIVATE DEALER ROOM ===\n{mode_note}\n"
-            + (f"Your Game View: {json.dumps(view)}\n" if view else "")
+            + (f"Your Game View: {self._compact_view_json(view)}\n" if view else "")
             + f"Available Legal Actions:\n{numbered}\n\n"
-            'Reply in JSON: {"submit_game_action": true or false, "action_index": integer or null, '
+            'Reply in JSON: {"private_thought": "...", "submit_game_action": true or false, "action_index": integer or null, '
             '"scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
         )
 
+        active_gmeta = active_match_handle["meta"] if active_match_handle is not None else None
         res = self.llm.call_json(
             ag["endpoint_obj"],
-            self.contestant_system_prompt(ag),
+            self.contestant_system_prompt(ag, venue="dealer_room", game_meta=active_gmeta),
             usr,
-            schema_hint={"submit_game_action": bool(legal), "action_index": 0 if legal else None, "scratchpad_update": None},
+            schema_hint={"private_thought": "", "submit_game_action": bool(legal), "action_index": 0 if legal else None, "scratchpad_update": None},
             dry_run_context={
                 "prompt_kind": "dealer_room",
                 "legal_actions": legal,
@@ -938,16 +1147,19 @@ class TournamentOrchestrator:
             },
         )
         self.memory.apply_scratchpad_update(agent_id, res.get("scratchpad_update"))
+        priv_thought = str(res.get("private_thought") or "").strip() or None
+        # Always step back out into `main_hall` after a 1-turn Dealer Room booth visit so nobody can camp and block the booth!
+        self.world.locations[agent_id] = "main_hall"
 
         if not legal:
-            self.memory.witness(agent_id, "[Dealer Room] Visited Dealer Room (no pending round submission) and exited.")
-            self.log_event({"event_type": "DEALER_ROOM_VISIT", "agent_id": agent_id, "submitted": False, "decoy_visit": True})
+            self.memory.witness(agent_id, "[Dealer Room] Visited Dealer Room (no pending round submission) and exited to Main Hall.")
+            self.log_event({"event_type": "DEALER_ROOM_VISIT", "agent_id": agent_id, "submitted": False, "decoy_visit": True, "private_thought": priv_thought})
             return
 
         wants_submit = forced_by_gamemaster or bool(res.get("submit_game_action", True))
         if not wants_submit:
-            self.memory.witness(agent_id, "[Dealer Room] Entered Dealer Room and exited WITHOUT locking a round move (decoy/defer).")
-            self.log_event({"event_type": "DEALER_ROOM_VISIT", "agent_id": agent_id, "submitted": False, "decoy_visit": True})
+            self.memory.witness(agent_id, "[Dealer Room] Entered Dealer Room and exited to Main Hall WITHOUT locking a round move (decoy/defer).")
+            self.log_event({"event_type": "DEALER_ROOM_VISIT", "agent_id": agent_id, "submitted": False, "decoy_visit": True, "private_thought": priv_thought})
             return
 
         idx = self._parse_valid_action_index(res.get("action_index"), len(legal))
@@ -960,6 +1172,8 @@ class TournamentOrchestrator:
             "forced_overtime": forced_by_gamemaster,
             "agent_id": agent_id,
             "action": chosen,
+            "private_thought": priv_thought,
+            "native_reasoning": self.llm.last_native_reasoning or None,
         })
 
     def _run_dealer_booth_match(self, handle: dict[str, Any]) -> None:
@@ -1020,10 +1234,59 @@ class TournamentOrchestrator:
         seated = participants or self.alive_ids()
         table_chat_recent: list[str] = []
         turns = 0
+        last_banter_round: int | None = None
+        enable_pre_round_banter = gmeta.get("deception") in ("high", "med")
 
         while not self.adapter.get_turn_info(handle)["terminal"] and turns < 260:
             turns += 1
             tinfo = self.adapter.get_turn_info(handle)
+            cur_round = int(tinfo.get("round") or 1)
+
+            # Pre-Action Table Read / Bluff Banter Window at the start of each round in deception/poker games!
+            if enable_pre_round_banter and cur_round != last_banter_round:
+                last_banter_round = cur_round
+                banter_order = list(seated)
+                self.rng.shuffle(banter_order)
+                for pid in banter_order:
+                    if pid not in self.agents or not self.agents[pid]["alive"]:
+                        continue
+                    b_ag = self.agents[pid]
+                    b_ctx = self.adapter.get_player_context(handle, pid)
+                    b_usr = (
+                        self.memory.render_agent_memory_block(pid, b_ag["pieces"])
+                        + f"\n\n=== {gmeta['name'].upper()} — ROUND {cur_round} PRE-BET TABLE READ / BANTER ===\n"
+                        f"Seated Players: {[f'{names[p]} ({p})' for p in seated]}\n"
+                        f"Your Redacted Table View (`getPlayerView`): {self._compact_view_json(b_ctx['view'])}\n"
+                        + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-8:]) + "\n" if table_chat_recent else "")
+                        + "Before moves/bets lock this round, you may make ONE short table remark/probe/bluff (<= 30 words), or stay unreadable (`speak`: null).\n"
+                        'Reply in JSON: {"private_thought": "...", "speak": null or "short table remark"}'
+                    )
+                    b_res = self.llm.call_json(
+                        b_ag["endpoint_obj"],
+                        self.contestant_system_prompt(b_ag, venue="seated_table", game_meta=gmeta),
+                        b_usr,
+                        schema_hint={"private_thought": "", "speak": None},
+                        dry_run_context={"prompt_kind": "table_banter"},
+                    )
+                    b_say = b_res.get("speak")
+                    if b_say and str(b_say).strip():
+                        clean_b = " ".join(str(b_say).strip().split()[:35])
+                        t_line = f"[{gmeta['name']} Table] {names[pid]} ({pid}): {clean_b}"
+                        table_chat_recent.append(t_line)
+                        for p in seated:
+                            self.memory.witness(p, t_line)
+                        self.log_event({
+                            "event_type": "TABLE_UTTERANCE",
+                            "subkind": "pre_action_banter",
+                            "game_id": gmeta["id"],
+                            "round": cur_round,
+                            "speaker_id": pid,
+                            "text": clean_b,
+                            "private_thought": str(b_res.get("private_thought") or "").strip() or None,
+                            "native_reasoning": self.llm.last_native_reasoning or None,
+                            "ground_truth_view": b_ctx["view"],
+                        })
+
             actor_id = tinfo.get("turnPlayerId")
             if not actor_id or actor_id not in self.agents:
                 break
@@ -1038,22 +1301,23 @@ class TournamentOrchestrator:
                 self.memory.render_agent_memory_block(actor_id, ag["pieces"])
                 + f"\n\n=== SEATED ARENA TABLE: {gmeta['name'].upper()} (Turn {turns}) ===\n"
                 f"Seated Players: {[f'{names[p]} ({p})' for p in seated]}\n"
-                f"Your Redacted Table View (`getPlayerView`): {json.dumps(pctx['view'])}\n"
+                f"Your Redacted Table View (`getPlayerView`): {self._compact_view_json(pctx['view'])}\n"
                 + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-10:]) + "\n" if table_chat_recent else "")
                 + f"Legal Moves (choose `action_index` 0..{len(legal) - 1}):\n{numbered}\n\n"
-                "Speaking at the table is completely optional (`speak`: null to play silently).\n"
-                'Reply in JSON: {"action_index": integer, "speak": null or "table remark", '
+                "Speaking at the table is optional (`speak`: null to play silently).\n"
+                'Reply in JSON: {"private_thought": "...", "action_index": integer, "speak": null or "table remark", '
                 '"scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
             )
 
             chosen_idx: int | None = None
             res: dict[str, Any] = {}
+            sys_table = self.contestant_system_prompt(ag, venue="seated_table", game_meta=gmeta)
             for attempt in range(self.config.max_action_retries + 1):
                 res = self.llm.call_json(
                     ag["endpoint_obj"],
-                    self.contestant_system_prompt(ag),
+                    sys_table,
                     usr if attempt == 0 else (usr + f"\nERROR: `action_index` must be an integer between 0 and {len(legal) - 1}."),
-                    schema_hint={"action_index": 0, "speak": None, "scratchpad_update": None},
+                    schema_hint={"private_thought": "", "action_index": 0, "speak": None, "scratchpad_update": None},
                     dry_run_context={"prompt_kind": "table_turn", "legal_actions": legal},
                 )
                 raw_idx = res.get("action_index")
@@ -1068,6 +1332,7 @@ class TournamentOrchestrator:
                 chosen_idx = 0  # Gamemaster shot-clock enforcement!
 
             self.memory.apply_scratchpad_update(actor_id, res.get("scratchpad_update"))
+            priv_thought = str(res.get("private_thought") or "").strip() or None
             spoken = res.get("speak")
             if spoken and str(spoken).strip():
                 t_line = f"[{gmeta['name']} Table] {names[actor_id]} ({actor_id}): {str(spoken).strip()}"
@@ -1079,6 +1344,8 @@ class TournamentOrchestrator:
                     "game_id": gmeta["id"],
                     "speaker_id": actor_id,
                     "text": str(spoken).strip(),
+                    "private_thought": priv_thought,
+                    "native_reasoning": self.llm.last_native_reasoning or None,
                     "ground_truth_view": pctx["view"],
                 })
 
@@ -1090,6 +1357,8 @@ class TournamentOrchestrator:
                 "game_id": gmeta["id"],
                 "agent_id": actor_id,
                 "action": chosen_action,
+                "private_thought": priv_thought,
+                "native_reasoning": self.llm.last_native_reasoning or None,
             })
 
     # -----------------------------------------------------------------------
@@ -1195,7 +1464,7 @@ class TournamentOrchestrator:
             agents_by_id=self.agents,
             memory=self.memory,
             llm=self.llm,
-            contestant_sys_prompt_fn=self.contestant_system_prompt,
+            contestant_sys_prompt_fn=lambda a: self.contestant_system_prompt(a, venue="confessional"),
             on_event=self.log_event,
         )
 

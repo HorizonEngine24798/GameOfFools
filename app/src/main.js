@@ -233,7 +233,13 @@ function handleLanEvent(ev) {
     return;
   }
 
-  if (ev.type === 'ROOM_STATE' && ev.room?.status === 'waiting' && appState.playMode === 'lan' && appState.screen === 'game' && !lan.isHost) {
+  if (ev.type === 'SEAT_SWITCHED') {
+    appState.humanId = ev.seatId;
+    render();
+    return;
+  }
+
+  if (ev.type === 'ROOM_STATE' && ev.room?.status === 'waiting' && appState.playMode === 'lan' && appState.screen === 'game') {
     appState.screen = 'multiplayer';
     render();
     return;
@@ -290,6 +296,14 @@ function render() {
         }
       },
       onStartHotseat: (cfg) => startHotseatMatch(cfg),
+      onToggleSound: () => {
+        soundFx.enabled = !soundFx.enabled;
+        render();
+      },
+      onSelectTheme: (mode) => {
+        appState.themeMode = mode;
+        render();
+      },
     });
     return;
   }
