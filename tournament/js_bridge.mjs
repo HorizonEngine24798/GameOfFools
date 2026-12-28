@@ -100,6 +100,48 @@ const AGENT_GAME_MODULES = Object.fromEntries(
   ].map((mod) => [mod.id, mod])
 );
 
+function applyReplayAdvantage(gameId, state, beneficiary) {
+  const opponent = state.players.find(p => p.id !== beneficiary).id;
+  switch (gameId) {
+    case 'black_and_white':
+      state.starterId = state.turnPlayerId = opponent;
+      break;
+    case 'black_and_white_2':
+      state.points[beneficiary] += 2;
+      break;
+    case 'betting_black_and_white':
+      state.wonChips[beneficiary] += 1;
+      break;
+    case 'indian_poker':
+    case 'indian_holdem':
+    case 'double_sided_poker':
+    case 'sun_moon_star':
+      state.chips[beneficiary] += 1;
+      break;
+    case 'betting_rps':
+      state.starterIdx = state.players.findIndex(p => p.id === beneficiary);
+      state.turnPlayerId = beneficiary;
+      break;
+    case 'number_chess':
+    case 'laser_chess':
+    case 'nine_mens_morris':
+      state.turnPlayerId = beneficiary;
+      break;
+    case 'quattro':
+      return { beneficiary, openingCard: { ...state.hands[opponent][0] } };
+    case 'twelve_chess':
+      state.reserves[beneficiary].push('man');
+      state.reserveUids[beneficiary].push('sudden-death-man');
+      break;
+    case 'strategy_yutnori':
+      state.pieces[beneficiary][0] = 1;
+      break;
+    default:
+      throw new Error(`No replay advantage for ${gameId}`);
+  }
+  return null;
+}
+
 const sessions = new Map();
 let nextSessionId = 1;
 
@@ -143,7 +185,7 @@ rl.on('line', (line) => {
     }
 
     if (method === 'create_match') {
-      const { gameId, players, seed, config = {}, venueMode = 'seated_table' } = params;
+      const { gameId, players, seed, config = {}, venueMode = 'seated_table', replayAdvantageFor } = params;
       const mod = AGENT_GAME_MODULES[gameId];
       if (!mod) throw new Error(`Unknown or excluded AI tournament gameId: ${gameId}`);
       const sid = `m_${nextSessionId++}`;
@@ -152,6 +194,7 @@ rl.on('line', (line) => {
         gameId,
         module: mod,
         state,
+        replayClue: replayAdvantageFor ? applyReplayAdvantage(gameId, state, replayAdvantageFor) : null,
         venueMode,
         boothQueue: new Map(),
       });
@@ -187,6 +230,9 @@ rl.on('line', (line) => {
     if (method === 'get_player_context') {
       const { playerId } = params;
       const view = mod.getPlayerView(state, playerId);
+      if (sess.replayClue?.beneficiary === playerId) {
+        view.suddenDeathOpeningCard = sess.replayClue.openingCard;
+      }
       let legalActions;
       if (sess.venueMode === 'dealer_booth') {
         if (mod.isTerminal(state) || sess.boothQueue.has(playerId) || (state.alive && state.alive[playerId] === false)) {

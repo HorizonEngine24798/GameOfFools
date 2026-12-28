@@ -1,0 +1,12 @@
+[agents]
+max_concurrent_threads_per_session = 8
+
+[mcp_servers.gameoffools]
+command = "python3"
+args = ["-B", "-m", "tournament.codex_mcp"]
+env_vars = ["GAMEOFFOOLS_RUN_DIR"]
+tool_timeout_sec = 7200
+supports_parallel_tool_calls = true
+
+[mcp_servers.gameoffools.tools.next_turn]
+output_token_limit = 1100000
