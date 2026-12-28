@@ -124,7 +124,7 @@ class SpatialWorld:
                 self.locations[aid] = "main_hall"
         self.locations[agent_id] = "dealer_room"
 
-    def visible_layout_summary(self, viewer_id: str, alive_ids: list[str], names: dict[str, str]) -> str:
+    def visible_layout_summary(self, viewer_id: str, alive_ids: list[str], names: dict[str, str], *, legacy=False) -> str:
         """
         Returns strictly what `viewer_id` can physically see right now:
         - In Prison: only sees fellow prisoners inside `prison_cell` (air-gapped from Living Quarters!).
@@ -137,6 +137,9 @@ class SpatialWorld:
             return f"Your Location: Prison Cell (Locked Overnight). Present with you: {', '.join(cell_mates)}."
 
         rooms = self.active_rooms()
+        if not legacy and my_room not in {"main_hall", "living_hall"}:
+            names_here = ", ".join(names[a] for a in self.occupants(my_room, alive_ids))
+            return f"Your Current Room: {rooms[my_room].label} ({my_room}). Present: {names_here}."
         parts = []
         for rid, spec in rooms.items():
             if self.map_mode == "quarters" and rid == "prison_cell":

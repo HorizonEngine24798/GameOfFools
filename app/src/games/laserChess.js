@@ -165,9 +165,9 @@ export const laserChessGame = {
       board[fr][fc] = null;
     }
 
-    // Both lasers fire at end of turn (active player's laser first, then opponent's)
+    // Only the active player's laser fires at the end of their turn.
     const p0Id = state.players[0].id;
-    const fireOrder = playerId === p0Id ? [[p0Id, 7, 7], [oppId, 0, 0]] : [[playerId, 0, 0], [p0Id, 7, 7]];
+    const fireOrder = playerId === p0Id ? [[p0Id, 7, 7]] : [[playerId, 0, 0]];
     const lastBeams = [];
     let winnerId = null;
     let winReason = null;

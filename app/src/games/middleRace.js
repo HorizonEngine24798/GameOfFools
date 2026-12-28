@@ -1,5 +1,14 @@
 import { createRng } from '../core/rng.js';
 
+function medianScores(state) {
+  const ordered = state.players.map((p) => state.pos[p.id]).sort((a, b) => a - b);
+  const middle = ordered[Math.floor(ordered.length / 2)];
+  return Object.fromEntries(state.players.map((p) => {
+    const distance = Math.abs(state.pos[p.id] - middle);
+    return [p.id, distance === 0 ? 0 : -distance];
+  }));
+}
+
 export const middleRaceGame = {
   id: 'middle_race',
   name: 'Middle Race',
@@ -59,7 +68,7 @@ export const middleRaceGame = {
       viewerId,
       players: state.players,
       pos: { ...state.pos },
-      scores: { ...state.pos },
+      scores: medianScores(state),
       trackLen: state.trackLen,
       round: state.round,
       totalRounds: state.totalRounds,
@@ -76,6 +85,6 @@ export const middleRaceGame = {
     const midIdx = Math.floor(sorted.length / 2);
     const midVal = state.pos[sorted[midIdx].id];
     const winners = sorted.filter((p) => state.pos[p.id] === midVal).map((p) => p.id);
-    return { winners, scores: { ...state.pos }, isDraw: winners.length > 1, reason: `Exact middle position (${midVal}) wins!` };
+    return { winners, scores: medianScores(state), isDraw: winners.length > 1, reason: `Exact middle position (${midVal}) wins!` };
   },
 };

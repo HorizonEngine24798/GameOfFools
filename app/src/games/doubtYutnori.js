@@ -147,8 +147,7 @@ export const doubtYutnoriGame = {
 
   getResults(state) {
     if (state.phase !== 'finished') return null;
-    if (state.winnerId) return { winners: [state.winnerId], scores: { ...state.pos }, isDraw: false };
-    let best = -1;
+    let best = -Infinity;
     for (const p of state.players) if (state.pos[p.id] > best) best = state.pos[p.id];
     const winners = state.players.filter((p) => state.pos[p.id] === best).map((p) => p.id);
     return { winners, scores: { ...state.pos }, isDraw: winners.length > 1 };

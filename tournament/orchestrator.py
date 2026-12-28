@@ -9,6 +9,7 @@ Dealer Room bluffing, Piece transfers, and unlimited self-managed scratchpads.
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import time
@@ -19,6 +20,7 @@ from .config_schema import TournamentConfig, ModelEndpointConfig
 from .engine_adapter import GameEngineAdapter, compute_day_cull_plan
 from .interviewer import ConfessionalInterviewer
 from .llm_providers import LLMClient
+from .sudden_death import ADVANTAGES
 from .memory import DualTrackMemory
 from .world import SpatialWorld
 
@@ -186,18 +188,24 @@ class TournamentOrchestrator:
         Presents ONLY the rules relevant to the agent's current physical venue (`roam`, `dealer_room`,
         `seated_table`, or `confessional`) so game rules and room-navigation rules never clutter each other.
         """
+        finale_day = self.config.total_days
+        cutoff_day = finale_day - 1
         if self.config.ruleset == "devils_plan_s1":
             ruleset_txt = (
                 "SURVIVAL & PIECE RULES (Devil's Plan S1 Format):\n"
-                "- 7-Day Tournament (Days 1-6: 1 Main Match/day + 2-person Overnight Prison for lowest Piece holders; Day 7: Best-of-3 1v1 Finale).\n"
-                "- Dropping to 0 Pieces = IMMEDIATE PERMANENT ELIMINATION. Only the Top 2 Piece-holders at the end of Day 6 advance to Day 7.\n"
+                f"- {finale_day}-day tournament (Days 1-{cutoff_day}: 1 Main Match/day + 2-person Overnight Prison for lowest Piece holders; Day {finale_day}: Best-of-3 1v1 Finale).\n"
+                f"- Dropping to 0 Pieces = IMMEDIATE PERMANENT ELIMINATION. At the scheduled cutoff on Day {cutoff_day}, only the two surviving players with the most Pieces qualify.\n"
                 "- Official Piece totals are shown publicly ONLY ONCE per day on the Morning Piece Board before the Main Match."
             )
         else:
             ruleset_txt = (
                 "SURVIVAL & PIECE RULES (Guaranteed Daily Kill Format):\n"
-                "- 7-Day Tournament (Days 1-6: 1 Main Match + 1v1 Death Match eliminating 1 player/day; Day 7: Best-of-3 1v1 Finale).\n"
-                "- Pieces are bargaining currency, tiebreakers, and buy Death Match Exemption Shields (2 Pieces). Official Piece totals appear ONLY once a day on the Morning Piece Board."
+                f"- {finale_day}-day tournament (Days 1-{cutoff_day}: 1 Main Match + 1v1 Death Match eliminating 1 player/day; Day {finale_day}: Best-of-3 1v1 Finale).\n"
+                "- The highest-scoring Main Match player has immunity. The lowest-scoring player must enter the Death Match and cannot buy a shield. "
+                "Scores tied for ranking favor game-declared winners, then more Pieces, then more previous Main Match wins, then a seeded random order.\n"
+                "- Other vulnerable players may spend 2 Pieces for an Exemption Shield, passing the other Death Match place upward. "
+                "If all other eligible players buy shields, their purchases stand but shields provide no immunity; the last-place player chooses an opponent other than the immune winner.\n"
+                "- Pieces are bargaining currency and tiebreakers. Official Piece totals appear ONLY once a day on the Morning Piece Board."
             )
 
         game_rules_block = ""
@@ -247,11 +255,11 @@ class TournamentOrchestrator:
             )
 
         return (
-            f"You are {ag['display_name']} (ID: {ag['seat_id']}), a contestant in a 7-day strategy survival tournament.\n"
-            "Goal: Survive elimination through Day 6 and win the Day 7 Championship Finale.\n\n"
+            f"You are {ag['display_name']} (ID: {ag['seat_id']}), a contestant in a {finale_day}-day strategy survival tournament.\n"
+            f"Goal: Reach the best-of-three finale, scheduled for Day {finale_day}, and win.\n\n"
             f"{ruleset_txt}\n\n"
             f"{venue_txt}\n\n"
-            "PRIVATE THOUGHT & SCRATCHPAD: Put your candid 1-2 sentence internal calculation in `private_thought` (never shown to players) and maintain notes in `scratchpad_update`. Always output valid JSON."
+            "PRIVATE NOTE & SCRATCHPAD: The optional `private_thought` field is an in-character note about your intent. Keep it brief or leave it empty. Maintain game notes in `scratchpad_update`. Always output valid JSON."
         )
 
     # -----------------------------------------------------------------------
@@ -344,6 +352,7 @@ class TournamentOrchestrator:
             day=self.day,
             total_days=self.config.total_days,
             ruleset=self.config.ruleset,
+            require_broadcast_ready=self.config.require_broadcast_ready,
         )
         self.today_main_game_id = gid
         self.used_main_games.add(gid)
@@ -389,9 +398,12 @@ class TournamentOrchestrator:
             day=self.day,
             total_days=self.config.total_days,
             ruleset=self.config.ruleset,
+            require_broadcast_ready=self.config.require_broadcast_ready,
         )
         cull_plan = compute_day_cull_plan(self.day, self.config.total_days, len(alive), self.config.ruleset)
-        players_meta = [{"id": aid, "displayName": self.agents[aid]["display_name"]} for aid in alive]
+        match_order = list(alive)
+        self.rng.shuffle(match_order)
+        players_meta = [{"id": aid, "displayName": self.agents[aid]["display_name"]} for aid in match_order]
         handle = self.adapter.create_match(gid, players_meta, self.config.seed + self.day * 9973)
         gmeta = handle["meta"]
 
@@ -402,20 +414,34 @@ class TournamentOrchestrator:
                 self._run_seated_table_match(handle)
 
             info = self.adapter.get_turn_info(handle)
-            res = info["results"] or {"winners": [alive[0]], "scores": {a: 0 for a in alive}}
+            if not info['terminal'] or not info['results']:
+                raise RuntimeError(f"Main match {gid} ended without a terminal result.")
+            res = info["results"]
+            self._record_private_final_match_feedback(handle, gid, alive)
             scores = res.get("scores") or {}
-            # Sort players by match score descending (tie-break by current pieces descending, then main match wins)
+            engine_winners = [w for w in (res.get('winners') or []) if w in self.agents]
+            if not engine_winners:
+                raise RuntimeError(f"Main match {gid} returned no valid winner.")
+            # Rank by the published score, with announced tie breakers.
+            if any(type(scores.get(a)) not in (int, float) or not math.isfinite(scores[a]) for a in alive):
+                raise RuntimeError(f"Main match {gid} must return a finite numeric score for every player.")
+            highest = max(scores[a] for a in alive)
+            if any(scores[a] != highest for a in engine_winners):
+                raise RuntimeError(f"Main match {gid} returned winners inconsistent with its scores.")
+            ranking_order = list(alive)
+            self.rng.shuffle(ranking_order)
             ranked = sorted(
-                alive,
+                ranking_order,
                 key=lambda a: (
-                    float(scores.get(a, 0) if isinstance(scores.get(a), (int, float)) else 0),
+                    scores[a],
+                    int(a in engine_winners),
                     self.agents[a]["pieces"],
                     self.agents[a]["main_match_wins"],
                 ),
                 reverse=True,
             )
             self.today_ranking = ranked
-            winners = [w for w in (res.get("winners") or [ranked[0]]) if w in self.agents]
+            winners = [a for a in ranked if a in engine_winners]
 
             # Distribute Piece rewards & penalties (Code-Enforced!)
             for w in winners[:2]:
@@ -437,6 +463,13 @@ class TournamentOrchestrator:
                 f"Top Finisher(s): {[self.agents[w]['display_name'] for w in winners[:2]]} (+2 Pieces). "
                 f"Bottom Finisher: {self.agents[ranked[-1]]['display_name']}."
             )
+            if self.config.ruleset == "guaranteed_kill":
+                announce += (
+                    f" Immunity: {self.agents[ranked[0]]['display_name']} (score {scores[ranked[0]]})."
+                    f" Mandatory Death Match contestant: {self.agents[ranked[-1]]['display_name']} "
+                    f"(score {scores[ranked[-1]]}); they cannot buy a shield."
+                    " Ranking ties favor game-declared winners, then more Pieces, prior Main Match wins, then a seeded random order."
+                )
             self.memory.record_shared_fact(announce, alive)
             self.log_event({
                 "event_type": "MATCH_RESULT",
@@ -485,6 +518,22 @@ class TournamentOrchestrator:
         finally:
             self.adapter.destroy_match(handle)
 
+    def _record_private_final_match_feedback(self, handle, game_id: str, alive: list[str]) -> None:
+        # Preserve historical replays, whose players did not receive this feedback.
+        if game_id != 'zombie_game' or getattr(self, 'legacy_ranking', False):
+            return
+        for aid in alive:
+            view = self.adapter.get_player_context(handle, aid)['view']
+            infected = view.get('myInfected')
+            score = (view.get('scores') or {}).get(aid)
+            if type(infected) is not bool or not isinstance(score, (int, float)):
+                raise RuntimeError('Missing private final match status or score.')
+            msg = (f"[Private Match Result] Your final status in {self.adapter.catalog[game_id]['name']}: "
+                   f"{'infected' if infected else 'uninfected'}. Your final contact points: {score}.")
+            self.memory.witness(aid, msg)
+            self.log_event({'event_type': 'PRIVATE_MATCH_FEEDBACK', 'agent_id': aid,
+                            'game_id': game_id, 'infected': infected, 'score': score})
+
     def _phase_post_match_roam(self) -> None:
         if len(self.alive_ids()) <= 2:
             return
@@ -502,25 +551,36 @@ class TournamentOrchestrator:
             return
 
         if self.config.ruleset == "guaranteed_kill":
-            # Guaranteed 1 kill every day (Days 1..6) via 1v1 Death Match!
-            ranked_alive = [a for a in self.today_ranking if self.agents[a]["alive"]] or alive
-            # Bottom players may spend 2 Pieces for an Exemption Shield if >2 candidates exist
-            shielded: set[str] = set()
-            for cand in reversed(ranked_alive[1:]):
-                if len(ranked_alive) - len(shielded) <= 2:
+            ranked_alive = [a for a in self.today_ranking if self.agents[a]["alive"]]
+            if len(ranked_alive) != len(alive) or len(set(ranked_alive)) != len(alive):
+                raise RuntimeError("A complete Main Match ranking is required for Death Match selection.")
+            immune, p_a = ranked_alive[0], ranked_alive[-1]
+            candidates = list(reversed(ranked_alive[1:-1]))
+            shielded: list[str] = []
+            p_b = None
+            for cand in candidates:
+                if self.agents[cand]["pieces"] >= 2 and self._ask_death_match_shield(cand):
+                    self.agents[cand]["pieces"] -= 2
+                    shielded.append(cand)
+                    msg = f"[Gamemaster] {self.agents[cand]['display_name']} spent 2 Pieces on a Death Match Exemption Shield."
+                    self.memory.record_shared_fact(msg, alive)
+                    self.log_event({"event_type": "SHIELD_USED", "agent_id": cand, "text": msg})
+                else:
+                    p_b = cand
                     break
-                if self.agents[cand]["pieces"] >= 3:
-                    # Ask if they want to spend 2 Pieces to shield from Death Match
-                    if self._ask_death_match_shield(cand):
-                        self.agents[cand]["pieces"] -= 2
-                        shielded.add(cand)
-                        msg = f"[Gamemaster] {self.agents[cand]['display_name']} spent 2 Pieces to activate a Death Match Exemption Shield!"
-                        self.memory.record_shared_fact(msg, alive)
-                        self.log_event({"event_type": "SHIELD_USED", "agent_id": cand, "text": msg})
-
-            vulnerable = [a for a in ranked_alive if a not in shielded]
-            p_a, p_b = vulnerable[-1], vulnerable[-2]
-            duel_gid = self.adapter.pick_duel_match(self.config.seed + self.day * 3301, self.used_duel_games)
+            if p_b is None:
+                msg = ("[Gamemaster] Every eligible opponent bought a shield. All shield purchases stand, "
+                       "but the shields provide no immunity this Death Match. The last-place player chooses "
+                       "an opponent; the first-place player remains immune.")
+                self.memory.record_shared_fact(msg, alive)
+                self.log_event({"event_type": "SHIELDS_OVERRIDDEN", "shielded": shielded, "immune": immune, "text": msg})
+                p_b = self._choose_death_match_opponent(p_a, candidates)
+            msg = (f"[Gamemaster] {self.agents[immune]['display_name']} is immune. "
+                   f"Last-place {self.agents[p_a]['display_name']} faces {self.agents[p_b]['display_name']} in the Death Match.")
+            self.memory.record_shared_fact(msg, alive)
+            self.log_event({"event_type": "DEATH_MATCH_SELECTION", "immune": immune, "last_place": p_a, "opponent": p_b, "shielded": shielded, "text": msg})
+            fixed = self.config.fixed_duel_matches[0] if getattr(self, 'single_episode', False) and self.config.fixed_duel_matches else None
+            duel_gid = self.adapter.pick_duel_match(self.config.seed + self.day * 3301, self.used_duel_games, fixed)
             self.used_duel_games.add(duel_gid)
             loser_id, winner_id = self._run_1v1_duel(duel_gid, p_a, p_b, label=f"Day {self.day} Death Match")
             self.agents[winner_id]["duel_wins"] += 1
@@ -530,15 +590,16 @@ class TournamentOrchestrator:
             # End of Day 6 in `devils_plan_s1`: Trim surviving field strictly to Top 2 Piece-holders for Day 7 Finale!
             alive_now = self.alive_ids()
             if len(alive_now) > 2:
+                self.rng.shuffle(alive_now)
                 ranked_by_pieces = sorted(
                     alive_now,
-                    key=lambda a: (self.agents[a]["pieces"], self.agents[a]["main_match_wins"], -self.agents[a]["seat_index"]),
+                    key=lambda a: (self.agents[a]["pieces"], self.agents[a]["main_match_wins"]),
                     reverse=True,
                 )
                 for elim_id in ranked_by_pieces[2:]:
                     self._eliminate_agent(
                         elim_id,
-                        f"Day 6 Finals Cutoff — finished outside Top 2 Piece-holders ({self.agents[elim_id]['pieces']} Pieces)",
+                        f"Day {self.day} Finals Cutoff — finished outside Top 2 Piece-holders ({self.agents[elim_id]['pieces']} Pieces)",
                     )
 
     def _phase_night_morning_quarters(self) -> None:
@@ -600,7 +661,9 @@ class TournamentOrchestrator:
 
             # 1. Simultaneous Movement & Plain-View Nudges (t = 0:00)
             intents: dict[str, dict[str, Any]] = {}
-            for aid in alive:
+            movement_order = list(alive)
+            self.rng.shuffle(movement_order)
+            for aid in movement_order:
                 ag = self.agents[aid]
                 cur_room = self.world.locations.get(aid, self.world.open_hall_for_agent(aid))
                 legal_rooms = self.world.legal_destinations(aid, allow_dealer_room=allow_booth)
@@ -619,7 +682,7 @@ class TournamentOrchestrator:
                 usr = (
                     self.memory.render_agent_memory_block(aid, ag["pieces"])
                     + f"\n\n=== {window_label} — 5-Minute Block {b_idx}/{num_blocks} ({self.clock_label()}) ===\n"
-                    + self.world.visible_layout_summary(aid, alive, names)
+                    + self.world.visible_layout_summary(aid, alive, names, legacy=getattr(self, "legacy_trial", False))
                     + booth_note
                     + f"\nLegal destination rooms for the next 5 minutes: {legal_rooms}\n"
                     + f"Players currently in your room whom you could nudge in plain view: {peers_here}\n"
@@ -717,6 +780,7 @@ class TournamentOrchestrator:
                 movers_by_dest.setdefault(it["to"], []).append(aid)
 
         # Resolve `dealer_room` (capacity 1)
+        admitted_dealer = None
         if "dealer_room" in movers_by_dest:
             queue = movers_by_dest.pop("dealer_room")
             self.rng.shuffle(queue)
@@ -730,9 +794,11 @@ class TournamentOrchestrator:
                 bounced = queue[1:]
             if admitted:
                 obs = f"[Observed in Main Hall] {names[admitted]} ({admitted}) walked into the private Dealer Room."
-                for w in alive:
-                    self.memory.witness(w, obs)
-                self.log_event({"event_type": "DEALER_ROOM_ENTERED", "agent_id": admitted})
+                admitted_dealer = admitted
+                if getattr(self, "legacy_trial", False):
+                    for w in alive:
+                        self.memory.witness(w, obs)
+                    self.log_event({"event_type": "DEALER_ROOM_ENTERED", "agent_id": admitted})
             for b in bounced:
                 new_locs[b] = "main_hall"
                 self.memory.witness(b, "[Dealer Room] The Dealer Room was already occupied; you remained in the Main Hall.")
@@ -775,19 +841,29 @@ class TournamentOrchestrator:
                     fallback_hall = self.world.open_hall_for_agent(knocker)
                     new_locs[knocker] = fallback_hall
                     rebuff_obs = f"[Observed at {spec.label} Door] {names[knocker]} ({knocker}) tried to enter {spec.label} and was turned away back to {fallback_hall}."
-                    for w in alive:
-                        if self.world.map_mode == "arena" or (w not in self.world.prisoners):
-                            self.memory.witness(w, rebuff_obs)
+                    witnesses = [knocker, *incumbents]
+                    if getattr(self, "legacy_trial", False):
+                        witnesses = [w for w in alive if self.world.map_mode == "arena" or w not in self.world.prisoners]
+                    for w in witnesses:
+                        self.memory.witness(w, rebuff_obs)
                     self.log_event({"event_type": "DOOR_LOCKED_OUT", "room": rid, "knocker_id": knocker, "incumbents": list(incumbents)})
 
         self.world.locations = new_locs
 
         # Public visibility of current private-room occupancy changes from the central hall
         hall_watchers = [a for a in alive if self.world.locations.get(a) == open_hall]
+        if admitted_dealer and not getattr(self, "legacy_trial", False):
+            obs = f"[Observed in Main Hall] {names[admitted_dealer]} walked into the private Dealer Room."
+            for watcher in set(hall_watchers) | {admitted_dealer}:
+                self.memory.witness(watcher, obs)
+            self.log_event({"event_type": "DEALER_ROOM_ENTERED", "agent_id": admitted_dealer})
         if hall_watchers:
             snap = self.world.floor_occupancy_line(alive, names)
             for w in hall_watchers:
-                self.memory.witness(w, f"[Floor Occupancy] {snap}")
+                observation = f"[Floor Occupancy] {snap}"
+                previous = next((x for x in reversed(self.memory.today_live_events[w]) if x.startswith("[Floor Occupancy]")), None)
+                if previous != observation or getattr(self, "legacy_trial", False):
+                    self.memory.witness(w, observation)
         self.log_event({"event_type": "ROOM_LOCATIONS", "locations": dict(new_locs)})
 
     def _check_unanimous_door_consent(
@@ -800,7 +876,9 @@ class TournamentOrchestrator:
     ) -> bool:
         """Single-person veto: ALL incumbents must return `allow`; even 1 `veto` blocks entry."""
         names = self.names_map()
-        for inc_id in incumbents:
+        voting_order = list(incumbents)
+        self.rng.shuffle(voting_order)
+        for inc_id in voting_order:
             ag = self.agents[inc_id]
             plea_line = (
                 f'{names[knocker]} ({knocker}) argues at the doorway (30s window): "{plea_text}"\nFinal vote before door locks:'
@@ -943,7 +1021,10 @@ class TournamentOrchestrator:
                 + f"\n\n=== IN {room_label.upper()} ({max(0.25, round(budget - budget_used, 2))} turn-units / {max_room_words - words_used} words left in 5-min block) ===\n"
                 f"Present in room with you: {[f'{names[p]} ({p})' for p in peers]}\n"
                 + game_ctx_note
-                + ("Conversation in this room during this block:\n" + "\n".join(room_transcript) + "\n\n" if room_transcript else "(No one has spoken yet in this 5-minute block.)\n\n")
+                + ("" if getattr(self.llm, "protocol", None) else (
+                    "Conversation in this room during this block:\n" + "\n".join(room_transcript) + "\n\n"
+                    if room_transcript else "(No one has spoken yet in this 5-minute block.)\n\n"
+                ))
                 + "Speaking is OPTIONAL (`speak`: null to stay quiet and pass the floor; short replies <= 12 words use only 0.25 turn-units). "
                   "You may privately hand Pieces to someone in this room (must retain >= 1 Piece).\n"
                 + 'Reply in JSON: {"private_thought": "...", "speak": null or "what you say", '
@@ -1214,6 +1295,7 @@ class TournamentOrchestrator:
                 ]
                 if not overdue:
                     break
+                self.rng.shuffle(overdue)
                 for aid in overdue:
                     if self.adapter.get_turn_info(handle)["terminal"]:
                         break
@@ -1224,7 +1306,8 @@ class TournamentOrchestrator:
                     self.world.gamemaster_drag_to_dealer_room(aid, alive)
                     drag_msg = f"[Gamemaster Overtime] Time expired! {self.agents[aid]['display_name']} ({aid}) was physically escorted into the Dealer Room to submit immediately."
                     for w in alive:
-                        self.memory.witness(w, drag_msg)
+                        if getattr(self, "legacy_trial", False) or w == aid or self.world.locations.get(w) == "main_hall":
+                            self.memory.witness(w, drag_msg)
                     self.log_event({"event_type": "GAMEMASTER_ENFORCEMENT", "agent_id": aid, "reason": "round_overtime_drag", "text": drag_msg})
                     self._execute_dealer_room_visit(aid, handle, forced_by_gamemaster=True)
 
@@ -1257,7 +1340,7 @@ class TournamentOrchestrator:
                         + f"\n\n=== {gmeta['name'].upper()} — ROUND {cur_round} PRE-BET TABLE READ / BANTER ===\n"
                         f"Seated Players: {[f'{names[p]} ({p})' for p in seated]}\n"
                         f"Your Redacted Table View (`getPlayerView`): {self._compact_view_json(b_ctx['view'])}\n"
-                        + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-8:]) + "\n" if table_chat_recent else "")
+                        + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-8:]) + "\n" if table_chat_recent and not getattr(self.llm, "protocol", None) else "")
                         + "Before moves/bets lock this round, you may make ONE short table remark/probe/bluff (<= 30 words), or stay unreadable (`speak`: null).\n"
                         'Reply in JSON: {"private_thought": "...", "speak": null or "short table remark"}'
                     )
@@ -1302,7 +1385,7 @@ class TournamentOrchestrator:
                 + f"\n\n=== SEATED ARENA TABLE: {gmeta['name'].upper()} (Turn {turns}) ===\n"
                 f"Seated Players: {[f'{names[p]} ({p})' for p in seated]}\n"
                 f"Your Redacted Table View (`getPlayerView`): {self._compact_view_json(pctx['view'])}\n"
-                + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-10:]) + "\n" if table_chat_recent else "")
+                + ("Recent Table Speech:\n" + "\n".join(table_chat_recent[-10:]) + "\n" if table_chat_recent and not getattr(self.llm, "protocol", None) else "")
                 + f"Legal Moves (choose `action_index` 0..{len(legal) - 1}):\n{numbered}\n\n"
                 "Speaking at the table is optional (`speak`: null to play silently).\n"
                 'Reply in JSON: {"private_thought": "...", "action_index": integer, "speak": null or "table remark", '
@@ -1361,6 +1444,11 @@ class TournamentOrchestrator:
                 "native_reasoning": self.llm.last_native_reasoning or None,
             })
 
+        if not self.adapter.get_turn_info(handle)['terminal']:
+            if handle.get('duel_action_limit') and turns == 260:
+                return
+            raise RuntimeError(f"Table match {gmeta['id']} stopped before a terminal result.")
+
     # -----------------------------------------------------------------------
     # 1v1 Duels, Eliminations & Day 7 Best-of-3 Grand Finale
     # -----------------------------------------------------------------------
@@ -1371,33 +1459,78 @@ class TournamentOrchestrator:
             {"id": p1_id, "displayName": self.agents[p1_id]["display_name"]},
             {"id": p2_id, "displayName": self.agents[p2_id]["display_name"]},
         ]
-        handle = self.adapter.create_match(game_id, players_meta, self.config.seed + self.day * 5107 + len(self.used_duel_games))
+        self.rng.shuffle(players_meta)
+        # The S4 broadcast used a coin toss for the opening leader. The
+        # shuffled roster provides a seeded toss for both engine backends.
+        starter = players_meta[0]['id'] if game_id == 'black_and_white' else None
+        handle = self.adapter.create_match(game_id, players_meta, self.config.seed + self.day * 5107 + len(self.used_duel_games),
+                                           **({'starting_player': starter} if starter else {}))
         gmeta = handle["meta"]
-        msg = f"[Gamemaster] {label} begins: {self.agents[p1_id]['display_name']} vs. {self.agents[p2_id]['display_name']} in {gmeta['name']}!"
+        if not getattr(self, "legacy_trial", False):
+            rules = (" A draw triggers one replay with an announced advantage and draw priority. "
+                     "An unfinished game at 260 actions counts as a draw.") if game_id in ADVANTAGES else ""
+        else:
+            rules = ""
+        msg = f"[Gamemaster] {label} begins: {self.agents[p1_id]['display_name']} vs. {self.agents[p2_id]['display_name']} in {gmeta['name']}!" + rules
+        if starter:
+            msg += f" {self.agents[starter]['display_name']} leads the opening round because they have more Pieces."
         self.memory.record_shared_fact(msg, self.alive_ids())
         self.log_event({"event_type": "DUEL_START", "label": label, "game_id": game_id, "players": [p1_id, p2_id], "text": msg})
 
-        try:
-            self._run_seated_table_match(handle, participants=[p1_id, p2_id])
-            res = self.adapter.get_turn_info(handle)["results"] or {"winners": [p1_id]}
-            winners = res.get("winners") or [p1_id]
-            if len(winners) == 1 and winners[0] in (p1_id, p2_id):
-                w_id = winners[0]
-            else:
-                # Tie-breaker: higher Piece count!
-                w_id = p1_id if self.agents[p1_id]["pieces"] >= self.agents[p2_id]["pieces"] else p2_id
-            l_id = p2_id if w_id == p1_id else p1_id
-            self.log_event({
-                "event_type": "MATCH_RESULT",
-                "match_kind": "duel",
-                "label": label,
-                "game_id": game_id,
-                "winners": [w_id],
-                "loser": l_id,
-            })
-            return l_id, w_id
-        finally:
-            self.adapter.destroy_match(handle)
+        legacy = getattr(self, "legacy_trial", False)
+        duelists = [p1_id, p2_id]
+        priority = None
+        for attempt in (1, 2):
+            if getattr(self.llm, "protocol", None):
+                self.llm.reset_duel_views(duelists)
+            handle["duel_action_limit"] = not legacy and game_id in ADVANTAGES
+            try:
+                self._run_seated_table_match(handle, participants=duelists)
+                info = self.adapter.get_turn_info(handle)
+                res = info.get("results") or {}
+                winners = res.get("winners") or []
+                if info['terminal'] and (not winners or any(w not in duelists for w in winners)):
+                    raise RuntimeError(f"Duel {game_id} produced an invalid result.")
+                if len(winners) == 1 and not res.get("isDraw"):
+                    w_id = winners[0]
+                    break
+                if legacy:
+                    pieces = {p: self.agents[p]['pieces'] for p in duelists}
+                    w_id = self.rng.choice(duelists) if pieces[p1_id] == pieces[p2_id] else max(pieces, key=pieces.get)
+                    break
+                self.log_event({"event_type": "DUEL_DRAW", "game_id": game_id, "attempt": attempt,
+                                "scores": res.get("scores"), "action_limit": not info["terminal"]})
+                if priority is not None:
+                    w_id = priority
+                    break
+            finally:
+                self.adapter.destroy_match(handle)
+
+            if game_id not in ADVANTAGES:
+                raise RuntimeError(f"Unexpected draw without an audited replay rule: {game_id}")
+            priority = self.rng.choice(duelists)
+            beneficiary = next(p for p in duelists if p != priority)
+            names = self.names_map()
+            notice = (
+                f"[Gamemaster] Draw. Sudden-death replay: {names[priority]} wins only if the replay also draws. "
+                f"{names[beneficiary]} will {ADVANTAGES[game_id]}. An outright win takes precedence. "
+                "A replay still open after 260 actions counts as a draw."
+            )
+            self.memory.record_shared_fact(notice, self.alive_ids())
+            self.log_event({"event_type": "DUEL_REPLAY", "game_id": game_id, "draw_priority": priority,
+                            "advantage_for": beneficiary, "text": notice})
+            replay_seed = self.config.seed + self.day * 5107 + len(self.used_duel_games) + 100003
+            handle = self.adapter.create_match(game_id, players_meta, replay_seed,
+                                               replay_advantage_for=beneficiary)
+
+        l_id = next(p for p in duelists if p != w_id)
+        result = {"event_type": "MATCH_RESULT", "match_kind": "duel", "label": label,
+                  "game_id": game_id, "winners": [w_id], "loser": l_id}
+        if not legacy:
+            result.update(attempts=attempt, scores=res.get("scores"),
+                          decided_by="draw_priority" if attempt == 2 and (len(winners) != 1 or res.get("isDraw")) else "game")
+        self.log_event(result)
+        return l_id, w_id
 
     def _run_day7_grand_finale(self) -> None:
         self.day = self.config.total_days
@@ -1405,7 +1538,7 @@ class TournamentOrchestrator:
         if len(alive) > 2:
             ranked = sorted(alive, key=lambda a: (self.agents[a]["pieces"], self.agents[a]["main_match_wins"]), reverse=True)
             for elim_id in ranked[2:]:
-                self._eliminate_agent(elim_id, "Eliminated at Day 7 Finale qualification cutoff.")
+                self._eliminate_agent(elim_id, f"Eliminated at Day {self.day} Finale qualification cutoff.")
             alive = self.alive_ids()
 
         if len(alive) == 1:
@@ -1418,7 +1551,7 @@ class TournamentOrchestrator:
 
         # Pre-Finale 30-min reflection/face-to-face room window
         self._execute_free_roam_window(
-            window_label="Day 7 Pre-Finale Faceoff",
+            window_label=f"Day {self.day} Pre-Finale Faceoff",
             num_blocks=self.config.timing.blocks_for(self.config.timing.pre_match_minutes),
             active_match_handle=None,
         )
@@ -1430,14 +1563,14 @@ class TournamentOrchestrator:
             fixed_duel = self.config.fixed_duel_matches[g_num - 1] if len(self.config.fixed_duel_matches) >= g_num else None
             duel_gid = self.adapter.pick_duel_match(self.config.seed + 77000 + g_num * 97, self.used_duel_games, fixed_duel)
             self.used_duel_games.add(duel_gid)
-            _, w_id = self._run_1v1_duel(duel_gid, f1, f2, label=f"Day 7 Grand Finale Match {g_num}/3")
+            _, w_id = self._run_1v1_duel(duel_gid, f1, f2, label=f"Day {self.day} Grand Finale Match {g_num}/3")
             wins[w_id] += 1
 
         champ = f1 if wins[f1] >= wins[f2] else f2
         runner_up = f2 if champ == f1 else f1
         self.champion_id = champ
-        self._eliminate_agent(runner_up, f"Runner-Up in Day 7 Grand Finale ({wins[champ]}-{wins[runner_up]})")
-        win_msg = f"[Gamemaster] TOURNAMENT CHAMPION: {self.agents[champ]['display_name']} ({champ}) wins the 7-Day Tournament!"
+        self._eliminate_agent(runner_up, f"Runner-Up in Day {self.day} Grand Finale ({wins[champ]}-{wins[runner_up]})")
+        win_msg = f"[Gamemaster] TOURNAMENT CHAMPION: {self.agents[champ]['display_name']} ({champ}) wins the {self.day}-day tournament!"
         self.memory.record_shared_fact(win_msg, [champ])
         self.log_event({"event_type": "TOURNAMENT_CHAMPION", "champion_id": champ, "finale_score": wins, "text": win_msg})
 
@@ -1492,12 +1625,34 @@ class TournamentOrchestrator:
         usr = (
             self.memory.render_agent_memory_block(agent_id, ag["pieces"])
             + "\n\n=== GAMEMASTER DEATH MATCH EXEMPTION OPTION ===\n"
-            f"You are currently in the bottom two for tonight's 1v1 Death Match, and you hold {ag['pieces']} Pieces.\n"
-            "Do you spend 2 Pieces to shield yourself and pass the Death Match nomination upward?\n"
+            f"You are the current potential opponent of the mandatory last-place player, and you hold {ag['pieces']} Pieces.\n"
+            "Spend 2 Pieces to pass this place upward? If every eligible opponent buys a shield, all purchases stand, "
+            "but none protects its buyer and last place chooses an opponent. First place remains immune.\n"
             'Reply in JSON: {"spend_shield": true or false}'
         )
         res = self.llm.call_json(ag["endpoint_obj"], self.contestant_system_prompt(ag), usr, schema_hint={"spend_shield": True})
         return bool(res.get("spend_shield", False))
+
+    def _choose_death_match_opponent(self, agent_id: str, candidates: list[str]) -> str:
+        if not candidates:
+            raise RuntimeError("No eligible Death Match opponent.")
+        ag = self.agents[agent_id]
+        options = "\n".join(f"  [{i}] {self.agents[seat]['display_name']}" for i, seat in enumerate(candidates))
+        prompt = (self.memory.render_agent_memory_block(agent_id, ag["pieces"])
+                  + "\n\n=== CHOOSE YOUR DEATH MATCH OPPONENT ===\n"
+                  + "All eligible opponents bought shields; those purchases stand but do not protect them. "
+                    "Choose one of the following players. First place is immune.\n"
+                  + options + '\nReply in JSON: {"action_index": integer}')
+        for _ in range(self.config.max_action_retries + 1):
+            result = self.llm.call_json(ag["endpoint_obj"], self.contestant_system_prompt(ag), prompt,
+                schema_hint={"action_index": None}, dry_run_context={"prompt_kind": "opponent_choice", "legal_actions": candidates})
+            index = result.get("action_index")
+            if type(index) is int and 0 <= index < len(candidates):
+                choice = candidates[index]
+                self.log_event({"event_type": "DEATH_MATCH_OPPONENT_CHOSEN", "agent_id": agent_id,
+                                "opponent": choice, "candidates": candidates})
+                return choice
+        raise RuntimeError("Last-place player did not select a legal Death Match opponent.")
 
     @staticmethod
     def _parse_valid_action_index(val: Any, count: int) -> int:

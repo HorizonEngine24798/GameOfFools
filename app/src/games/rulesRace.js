@@ -99,8 +99,7 @@ export const rulesRaceGame = {
 
   getResults(state) {
     if (state.phase !== 'finished') return null;
-    if (state.winnerId) return { winners: [state.winnerId], scores: { ...state.scores }, isDraw: false };
-    let best = -1;
+    let best = -Infinity;
     for (const p of state.players) if (state.scores[p.id] > best) best = state.scores[p.id];
     const winners = state.players.filter((p) => state.scores[p.id] === best).map((p) => p.id);
     return { winners, scores: { ...state.scores }, isDraw: winners.length > 1 };

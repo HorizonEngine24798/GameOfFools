@@ -1,31 +1,32 @@
-import { createRng } from '../core/rng.js';
+import { createRng, shuffleWithRng } from '../core/rng.js';
 
 export const zombieGame = {
   id: 'zombie_game',
   name: 'Zombie Game',
   minPlayers: 7,
   maxPlayers: 16,
-  defaultConfig: { rounds: 4 },
+  defaultConfig: { rounds: 3 },
 
   createInitialState(players, seed, config = {}) {
     const rng = createRng(seed);
-    const zIdx = Math.floor(rng() * players.length);
+    const initialZombies = shuffleWithRng(players.map((p) => p.id), rng).slice(0, Math.min(2, players.length));
     const infected = {};
     const cures = {};
     const points = {};
-    players.forEach((p, i) => {
-      infected[p.id] = i === zIdx;
-      cures[p.id] = i === zIdx ? 0 : 1;
+    players.forEach((p) => {
+      infected[p.id] = initialZombies.includes(p.id);
+      cures[p.id] = 1;
       points[p.id] = 0;
     });
     return {
       gameId: this.id,
       players: players.map((p) => ({ ...p })),
       infected,
+      initialZombies,
       cures,
       points,
       round: 1,
-      totalRounds: config.rounds ?? 4,
+      totalRounds: config.rounds ?? 3,
       turnIdx: 0,
       turnPlayerId: players[0].id,
       phase: 'playing',
@@ -50,11 +51,10 @@ export const zombieGame = {
 
     if (action.type === 'USE_CURE') {
       cures[playerId] -= 1;
-      infected[playerId] = false;
+      if (!state.initialZombies.includes(playerId)) infected[playerId] = false;
     } else if (action.type === 'TOUCH') {
       if (infected[playerId] && !infected[action.targetId]) {
         infected[action.targetId] = true;
-        points[playerId] += 1;
       } else if (!infected[playerId] && infected[action.targetId]) {
         infected[playerId] = true;
       } else if (!infected[playerId] && !infected[action.targetId]) {
@@ -85,7 +85,7 @@ export const zombieGame = {
   getPlayerView(state, viewerId) {
     const scores = {};
     for (const p of state.players) {
-      scores[p.id] = state.phase === 'finished' || p.id === viewerId ? state.points[p.id] : '?';
+      scores[p.id] = state.phase === 'finished' ? (state.infected[p.id] ? 0 : state.points[p.id]) : p.id === viewerId ? state.points[p.id] : '?';
     }
     return {
       gameId: state.gameId,
@@ -106,8 +106,11 @@ export const zombieGame = {
 
   getResults(state) {
     if (state.phase !== 'finished') return null;
+    const scores = Object.fromEntries(state.players.map((p) => [p.id, state.infected[p.id] ? 0 : state.points[p.id]]));
     const humans = state.players.filter((p) => !state.infected[p.id]);
-    const winners = humans.length > 0 ? humans.map((p) => p.id) : state.players.map((p) => p.id);
-    return { winners, scores: { ...state.points }, isDraw: winners.length > 1 };
+    const pool = humans.length ? humans : state.players.filter((p) => state.initialZombies.includes(p.id));
+    const best = Math.max(...pool.map((p) => scores[p.id]));
+    const winners = pool.filter((p) => scores[p.id] === best).map((p) => p.id);
+    return { winners, scores, isDraw: winners.length > 1 };
   },
 };

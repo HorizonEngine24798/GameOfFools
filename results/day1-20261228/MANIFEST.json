@@ -1,0 +1,47 @@
+{
+  "source": "experiments/luna-episode-20261228-fresh",
+  "source_protocol": 2,
+  "files": {
+    "EPISODE_REPORT.md": {
+      "bytes": 4576,
+      "sha256": "6e17f7de88d2c7a26454e77c838330d22a7a699463de99f62b74fd1bb47ab097"
+    },
+    "PLAYER_ANALYSIS.md": {
+      "bytes": 10025,
+      "sha256": "a3fa89c41be1b3413ac11546718d41d55017e2209f8373cef856c8bd34524820"
+    },
+    "checkpoint.json": {
+      "bytes": 310133,
+      "sha256": "84b45b35101a367ceb867ea8bdb81966387f165de15addd9afaafb6677455229"
+    },
+    "config.json": {
+      "bytes": 2298,
+      "sha256": "985378732ebd7395d45fd96affc42fcac47232a7121cea2781c93e622b4de51b"
+    },
+    "decisions.jsonl": {
+      "bytes": 1863626,
+      "sha256": "52ae715ef155d51291d35e5a1783fb0a16a3a64daa310fb6b7f6329ebf5a3e01"
+    },
+    "events.jsonl": {
+      "bytes": 179621,
+      "sha256": "4b265c22d93874d0d04caaa7709bff91e352e448cce4a8240a1fd227eea21443"
+    },
+    "followup-interviews.json": {
+      "bytes": 35522,
+      "sha256": "5278e0acaae4bbf499fc95c8cf3be9e1b5ca473a02f9cc0153d4914d2ce634dd"
+    },
+    "player-tool-calls.jsonl": {
+      "bytes": 4267858,
+      "sha256": "43facbb44cad2eab3af7a82770790d1344c8a53aa2a175bd3028f3a9dc465358"
+    },
+    "summary.json": {
+      "bytes": 2953,
+      "sha256": "5bcb56a8019b786c8990b6adaec4e0c5d36cf69c29353c3c37256eaec574766a"
+    },
+    "trial-protocol.json": {
+      "bytes": 41,
+      "sha256": "c8cd5f9179814faab487ddeb36a255e2c67cee52669e558e1892355672a44ac7"
+    }
+  },
+  "credential_scan": "Source seat values and GitHub-token patterns absent; local seat access file excluded."
+}

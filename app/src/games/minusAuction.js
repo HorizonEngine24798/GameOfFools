@@ -16,7 +16,8 @@ export const minusAuctionGame = {
   id: 'minus_auction',
   name: 'Minus Auction',
   minPlayers: 3,
-  maxPlayers: 6,
+  // Seven players are supported as an unverified adaptation of the S4 game.
+  maxPlayers: 7,
   defaultConfig: {
     startingChips: 9,
     removedCubes: 1,
