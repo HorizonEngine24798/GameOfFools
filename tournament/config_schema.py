@@ -22,7 +22,7 @@ from typing import Any
 
 
 VALID_RULESETS = {"devils_plan_s1", "guaranteed_kill"}
-VALID_PROVIDERS = {"openai", "anthropic", "gemini", "openrouter", "ollama", "custom_openai", "dry_run"}
+VALID_PROVIDERS = {"openai", "anthropic", "gemini", "openrouter", "ollama", "custom_openai", "dry_run", "codex_subagent"}
 
 # Neutral, personality-free contestant handle pools across 3 styles:
 #   1. Diverse multicultural given names

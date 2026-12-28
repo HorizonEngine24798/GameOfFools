@@ -7,6 +7,7 @@ __pycache__/
 .env
 .env.*
 *.local.json
+/experiments/
 
 # OS metadata
 .DS_Store

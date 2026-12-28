@@ -140,6 +140,8 @@ class LLMClient:
 
         if ep.provider == "dry_run":
             return self._dry_run_response(dry_run_context or {})
+        if ep.provider == "codex_subagent":
+            raise ValueError("Codex seats require python3 -m tournament.codex_trial.")
 
         raw_text = self._call_text_with_retries(ep, system_prompt, user_prompt, json_mode=True)
         parsed = extract_json_object(raw_text)

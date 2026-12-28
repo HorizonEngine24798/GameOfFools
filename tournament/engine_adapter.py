@@ -365,7 +365,7 @@ class GameEngineAdapter:
         chosen_idx = rng.choices(range(len(top_band)), weights=weights, k=1)[0]
         return top_band[chosen_idx][1]
 
-    def create_match(self, game_id: str, players: list[dict[str, Any]], seed: int) -> dict[str, Any]:
+    def create_match(self, game_id: str, players: list[dict[str, Any]], seed: int, *, replay_advantage_for: str | None = None) -> dict[str, Any]:
         if game_id in AGENT_EXCLUDED_GAMES:
             raise ValueError(f"Game '{game_id}' is excluded from AI agent play (human-only performance game).")
         meta = self.catalog[game_id]
@@ -377,6 +377,7 @@ class GameEngineAdapter:
                     "players": players,
                     "seed": seed,
                     "venueMode": meta["venue_mode"],
+                    "replayAdvantageFor": replay_advantage_for,
                 },
             )
             return {"session_id": res["sessionId"], "backend": "node_js", "meta": meta}
@@ -445,8 +446,14 @@ class GameEngineAdapter:
 
     def close(self) -> None:
         if self._node_proc:
+            proc = self._node_proc
             try:
-                self._node_proc.terminate()
+                proc.terminate()
+                proc.wait(timeout=3)
             except Exception:
-                pass
+                proc.kill()
+                proc.wait()
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream:
+                    stream.close()
             self._node_proc = None
