@@ -12,7 +12,9 @@ export const blackAndWhiteGame = {
   createInitialState(players, seed, config = {}) {
     const rng = createRng(seed);
     const tiles = (config.tiles || this.defaultConfig.tiles).slice().sort((a, b) => a - b);
-    const starterIndex = rng() < 0.5 ? 0 : 1;
+    const starterIndex = config.starterId && players.some((p) => p.id === config.starterId)
+      ? players.findIndex((p) => p.id === config.starterId)
+      : rng() < 0.5 ? 0 : 1;
     const hands = {};
     const scores = {};
     for (const p of players) {

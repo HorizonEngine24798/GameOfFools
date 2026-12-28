@@ -2,7 +2,7 @@
 
 This guide documents the complete rules, setup, turn flow, special penalties, winning conditions, and 4-tier AI solver design for all **45 playable games** in **GameOfFools**.
 
-> **Fan-Made Disclaimer:** All games in *GameOfFools* are independent, non-commercial, fan-made digital creations inspired by television survival strategy formats.
+> **Fan-Made Disclaimer:** All games in *GameOfFools* are independent, non-commercial, fan-made digital creations inspired by television survival strategy formats. They are not certified broadcast reproductions. See [the broadcast rules audit](BROADCAST_RULE_AUDIT.md) for checked differences and unreviewed games.
 
 ## Quick Index (All 45 Games)
 
@@ -86,7 +86,7 @@ This guide documents the complete rules, setup, turn flow, special penalties, wi
   - Opponent’s Range Lamp updates immediately before the second player responds.
   - Second player spends points; higher spend wins +1 round and leads next.
 - **Key Rule & Strategy Tip:** Crossing a 20-point threshold drops a lamp bar immediately—watch for bluff White bids (exactly 10) vs. lamp drops!
-- **Win Condition:** First to 5 wins, or most wins after 9 rounds.
+- **Win Condition:** First to 5 wins, or most wins after 9 rounds. If tied, play three extra rounds with 33 fresh points each; first to two extra-round wins prevails.
 - **4-Tier AI (Hidden-Info / Budget Nash):** *Easy* plays near-randomly; *Medium* follows single-turn broadcast heuristics; *Hard* uses multi-turn lookahead; *Impossible* uses: Regret-Matching Nash over 99-point budget & 20-pt lamp uncertainty.
 
 ### 3. Betting Black and White (`betting_black_and_white`)
@@ -198,13 +198,13 @@ This guide documents the complete rules, setup, turn flow, special penalties, wi
 - **Players:** 2 Players
 - **Format Inspiration:** The Genius S2/S4
 - **Core Mechanic:** Card-matching/collection game based on 4 distinct attributes (colors/numbers)
-- **Objective:** Assemble a 4-card hand containing all 4 distinct colors (a "Quattro") with the highest sum.
+- **Objective:** Assemble a 4-card hand containing 4 distinct colors and 4 distinct numbers (a "Quattro") with the highest sum.
 - **Initial Setup:** Deck of cards in 4 colors (Red, Blue, Green, Yellow) numbered 1–10. 4 cards in each player’s hand + 4 face-up cards in the center pool.
 - **Turn Flow & Legal Actions:**
   - Click one card in your hand and one card in the center pool to SWAP them, or click KEEP to pass without swapping.
   - Play continues for 4 rounds of swaps.
-- **Key Rule & Strategy Tip:** Any valid 4-color Quattro beats any hand missing a color (which scores 0)!
-- **Win Condition:** Highest 4-color sum after Round 4.
+- **Key Rule & Strategy Tip:** Any valid Quattro beats any hand with a repeated color or number (which scores 0). This simplified version lacks the broadcast's onlooker trades and zero card.
+- **Win Condition:** Highest valid four-color, four-number sum after Round 4.
 - **4-Tier AI (Hidden-Info / Combinatorial EV):** *Easy* plays near-randomly; *Medium* follows single-turn broadcast heuristics; *Hard* uses multi-turn lookahead; *Impossible* uses: Public swap-history reconstruction + 3-ply Alpha-Beta color-denial solver.
 
 ### 11. Find a Set (Gyul! Hap!) (`gyul_hap`)
@@ -259,7 +259,7 @@ This guide documents the complete rules, setup, turn flow, special penalties, wi
 - **Initial Setup:** 8×8 board. Fixed corner Lasers, Kings, 1-sided Triangle Mirrors (45°), 1-sided Square Mirrors (flat), and Splitters (pass-through + 90° split).
 - **Turn Flow & Legal Actions:**
   - Click one of your non-laser pieces, then either click an adjacent empty square to MOVE 1 step (8 directions) or click ROTATE ±90°.
-  - At the end of every turn, lasers fire! Hitting the unmirrored back of a Triangle or Square Knight destroys it; Splitters split the beam in two and cannot be destroyed.
+  - At the end of each turn, only the active player's laser fires. Hitting the unmirrored back of a Triangle or Square Knight destroys it; Splitters split the beam in two and cannot be destroyed.
 - **Key Rule & Strategy Tip:** Be careful not to rotate a mirror in a way that deflects a beam into your OWN King!
 - **Win Condition:** Eliminate the opponent’s King with a laser beam.
 - **4-Tier AI (Perfect-Info Search):** *Easy* plays near-randomly; *Medium* follows single-turn broadcast heuristics; *Hard* uses multi-turn lookahead; *Impossible* uses: Iterative-Deepening 3-ply Alpha-Beta over multi-branch raytraced mirror/splitter states.
@@ -523,12 +523,12 @@ This guide documents the complete rules, setup, turn flow, special penalties, wi
 - **Format Inspiration:** The Genius S1
 - **Core Mechanic:** Social deduction/touch-infection game with hidden patient-zeroes and limited cures
 - **Objective:** Gain contact points with fellow Humans while avoiding hidden Patient-Zero Zombies (or use your 1 Cure!).
-- **Initial Setup:** 1 secret initial Zombie (0 Cures); all other players start as Humans (holding 1 Cure syringe).
+- **Initial Setup:** 2 secret initial Zombies; everyone has one Cure, which cannot cure an initial Zombie.
 - **Turn Flow & Legal Actions:**
-  - Touch another player: Human + Human gives BOTH +1 pt; Zombie + Human secretly infects the Human (+1 pt to Zombie)!
+  - Touch another player: Human + Human gives BOTH +1 pt; Zombie + Human secretly infects the Human without giving the Zombie a point.
   - If infected, you may spend your 1 CURE action to revert back to Human.
 - **Key Rule & Strategy Tip:** Watch who aggressively touches new targets every round—Zombies want unique touches!
-- **Win Condition:** Surviving Humans at the end of Round 4 win (ranked by points).
+- **Win Condition:** Highest-scoring surviving Humans after Round 3 win. Under the custom tournament rule, players ending infected have zero final points; if all are infected, the initial Zombies win. This adaptation currently permits only one private action per player per round and lacks the broadcast's mutual multi-touch and ten-minute cure window.
 - **4-Tier AI (Social-Deduction & Coalition):** *Easy* plays near-randomly; *Medium* follows single-turn broadcast heuristics; *Hard* uses multi-turn lookahead; *Impossible* uses: Trust-matrix human/zombie contact & cure policy.
 
 ### 33. 1, 2, 3 Game (`1_2_3_game`)
@@ -618,13 +618,13 @@ This guide documents the complete rules, setup, turn flow, special penalties, wi
 
 - **Players:** 7–16 Players
 - **Format Inspiration:** The Genius S3
-- **Core Mechanic:** Board race with asymmetric character abilities where finishing in the exact middle wins
+- **Core Mechanic:** Simplified board race where finishing at the median position wins; broadcast character abilities are not implemented.
 - **Objective:** Cross the finish of Round 6 in the EXACT MIDDLE position—neither first nor last!
 - **Initial Setup:** All racers start at step 0 on a 24-step track.
 - **Turn Flow & Legal Actions:**
   - Each round, play a movement step (+1, +3, or +5) while watching the live pack median.
 - **Key Rule & Strategy Tip:** Being way ahead in 1st place is a loss! Pace yourself right onto the median cluster.
-- **Win Condition:** Player(s) holding the exact median rank after Round 6 win!
+- **Win Condition:** Player(s) at the median position after Round 6 win. The reported tournament score is minus distance from that position, so 0 is highest.
 - **4-Tier AI (Median-Tracking Race):** *Easy* plays near-randomly; *Medium* follows single-turn broadcast heuristics; *Hard* uses multi-turn lookahead; *Impossible* uses: 160-rollout multi-round median-convergence Monte Carlo solver.
 
 ### 40. Swords and Shields (`swords_and_shields`)
@@ -707,5 +707,5 @@ This guide documents the complete rules, setup, turn flow, special penalties, wi
   - Inspect the full 1..N Distribution Order and how much prize money each seat received.
   - Select your King Guess and Queen Guess to cast your deduction vote.
 - **Key Rule & Strategy Tip:** If >50% of regular players identify a royal, Regular Players win; if ≤50% succeed, King & Queen steal victory!
-- **Win Condition:** Majority royal detection (>50%) vs. Royal stealth (≤50%).
+- **Win Condition:** The winning faction is determined by majority royal detection (>50%) vs. royal stealth (≤50%). Its members receive tournament score 1; the other faction receives 0. The separate `shares` result retains the distribution amounts.
 - **4-Tier AI (Social-Deduction & Coalition):** *Easy* plays near-randomly; *Medium* follows single-turn broadcast heuristics; *Hard* uses multi-turn lookahead; *Impossible* uses: Distribution-order Bayesian royalty inference.

@@ -1,0 +1,120 @@
+{
+  "run_name": "luna_episode",
+  "ruleset": "guaranteed_kill",
+  "seed": 20261226,
+  "finished": true,
+  "days_completed": 1,
+  "sim_minutes_elapsed": 165,
+  "champion": null,
+  "llm_usage": {
+    "calls": 845,
+    "errors": 4
+  },
+  "confessional_count": 32,
+  "standings": [
+    {
+      "seat_id": "p1",
+      "display_name": "Amara",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": false,
+      "eliminated_day": 1,
+      "elimination_reason": "Defeated by Chiara in black_and_white Death Match",
+      "final_pieces": 0,
+      "main_match_wins": 0,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 7604
+    },
+    {
+      "seat_id": "p2",
+      "display_name": "Linh",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 1,
+      "main_match_wins": 0,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 6482
+    },
+    {
+      "seat_id": "p3",
+      "display_name": "Layla",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 1,
+      "main_match_wins": 0,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 7136
+    },
+    {
+      "seat_id": "p4",
+      "display_name": "Lukas",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 1,
+      "main_match_wins": 0,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 7921
+    },
+    {
+      "seat_id": "p5",
+      "display_name": "Youssef",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 1,
+      "main_match_wins": 0,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 8834
+    },
+    {
+      "seat_id": "p6",
+      "display_name": "Minjun",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 3,
+      "main_match_wins": 1,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 6634
+    },
+    {
+      "seat_id": "p7",
+      "display_name": "Chiara",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 6,
+      "main_match_wins": 1,
+      "duel_wins": 1,
+      "prison_nights": 0,
+      "scratchpad_chars": 7869
+    },
+    {
+      "seat_id": "p8",
+      "display_name": "Zuri",
+      "model": "codex_subagent/gpt-6-luna",
+      "alive": true,
+      "eliminated_day": null,
+      "elimination_reason": null,
+      "final_pieces": 1,
+      "main_match_wins": 0,
+      "duel_wins": 0,
+      "prison_nights": 0,
+      "scratchpad_chars": 5288
+    }
+  ]
+}

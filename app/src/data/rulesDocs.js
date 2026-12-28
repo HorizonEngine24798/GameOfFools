@@ -24,7 +24,7 @@ export const RULES_DOCS = {
       'Second player spends points; higher spend wins +1 round and leads next.',
     ],
     special: 'Crossing a 20-point threshold drops a lamp bar immediately—watch for bluff White bids (exactly 10) vs. lamp drops!',
-    winCondition: 'First to 5 wins, or most wins after 9 rounds.',
+    winCondition: 'First to 5 wins, or most wins after 9 rounds. A tie starts three extra rounds with 33 fresh points each; first to 2 extra-round wins prevails.',
   },
   betting_black_and_white: {
     objective: 'Finish 10 rounds with more chips by ordering tiles 0–9, allocating 30 chips, and calling or folding each matchup.',
@@ -103,14 +103,14 @@ export const RULES_DOCS = {
     winCondition: 'Complete a single closed loop using every tile on the board, or win an Impossible challenge.',
   },
   quattro: {
-    objective: 'Assemble a 4-card hand containing all 4 distinct colors (a "Quattro") with the highest sum.',
+    objective: 'Assemble a 4-card hand containing 4 distinct colors and 4 distinct numbers (a "Quattro") with the highest sum.',
     setup: 'Deck of cards in 4 colors (Red, Blue, Green, Yellow) numbered 1–10. 4 cards in each player’s hand + 4 face-up cards in the center pool.',
     turnFlow: [
       'Click one card in your hand and one card in the center pool to SWAP them, or click KEEP to pass without swapping.',
       'Play continues for 4 rounds of swaps.',
     ],
-    special: 'Any valid 4-color Quattro beats any hand missing a color (which scores 0)!',
-    winCondition: 'Highest 4-color sum after Round 4.',
+    special: 'Any valid Quattro beats any hand with a repeated color or number (which scores 0)! This simplified version does not implement broadcast onlooker trades or the zero card.',
+    winCondition: 'Highest valid four-color, four-number sum after Round 4.',
   },
   gyul_hap: {
     objective: 'Spot 3-card Sets ("Hap!") on the 3×3 board or declare "Gyul!" when zero Haps remain.',
@@ -148,7 +148,7 @@ export const RULES_DOCS = {
     setup: '8×8 board. Fixed corner Lasers, Kings, 1-sided Triangle Mirrors (45°), 1-sided Square Mirrors (flat), and Splitters (pass-through + 90° split).',
     turnFlow: [
       'Click one of your non-laser pieces, then either click an adjacent empty square to MOVE 1 step (8 directions) or click ROTATE ±90°.',
-      'At the end of every turn, lasers fire! Hitting the unmirrored back of a Triangle or Square Knight destroys it; Splitters split the beam in two and cannot be destroyed.',
+      'At the end of each turn, only the active player’s laser fires. Hitting the unmirrored back of a Triangle or Square Knight destroys it; Splitters split the beam in two and cannot be destroyed.',
     ],
     special: 'Be careful not to rotate a mirror in a way that deflects a beam into your OWN King!',
     winCondition: 'Eliminate the opponent’s King with a laser beam.',
@@ -335,14 +335,15 @@ export const RULES_DOCS = {
     winCondition: 'All living animals after Round 3 win.',
   },
   zombie_game: {
-    objective: 'Gain contact points with fellow Humans while avoiding hidden Patient-Zero Zombies (or use your 1 Cure!).',
-    setup: '1 secret initial Zombie (0 Cures); all other players start as Humans (holding 1 Cure syringe).',
+    objective: 'Gain contact points with fellow Humans while avoiding the two hidden initial Zombies.',
+    setup: '2 secret initial Zombies; all other players start as Humans. The initial Zombies cannot be cured.',
     turnFlow: [
-      'Touch another player: Human + Human gives BOTH +1 pt; Zombie + Human secretly infects the Human (+1 pt to Zombie)!',
+      'Touch another player: Human + Human gives BOTH +1 pt; Zombie + Human secretly infects the Human without scoring for the Zombie.',
       'If infected, you may spend your 1 CURE action to revert back to Human.',
+      'Current adaptation: one private move per player per round, without the broadcast’s mutual multi-touch and ten-minute cure window.',
     ],
     special: 'Watch who aggressively touches new targets every round—Zombies want unique touches!',
-    winCondition: 'Surviving Humans at the end of Round 4 win (ranked by points).',
+    winCondition: 'The highest-scoring surviving Human after Round 3 wins. Infected players have zero final points under this tournament rule; if all are infected, the initial Zombies win.',
   },
   '1_2_3_game': {
     objective: 'Win the most 1v1 card duels across 5 rounds using a fixed pool of 1s, 2s, and 3s.',
@@ -412,7 +413,7 @@ export const RULES_DOCS = {
       'Each round, play a movement step (+1, +3, or +5) while watching the live pack median.',
     ],
     special: 'Being way ahead in 1st place is a loss! Pace yourself right onto the median cluster.',
-    winCondition: 'Player(s) holding the exact median rank after Round 6 win!',
+    winCondition: 'Player(s) at the median position after Round 6 win. Score is minus the distance from that median: 0 is highest.',
   },
   swords_and_shields: {
     objective: 'Eliminate the enemy Team’s secret Leader in a two-handed weapon bluffing duel.',
@@ -471,7 +472,7 @@ export const RULES_DOCS = {
       'Select your King Guess and Queen Guess to cast your deduction vote.',
     ],
     special: 'If >50% of regular players identify a royal, Regular Players win; if ≤50% succeed, King & Queen steal victory!',
-    winCondition: 'Majority royal detection (>50%) vs. Royal stealth (≤50%).',
+    winCondition: 'The faction that wins detection or stealth wins together. For tournament ranking, faction victory scores 1 and defeat scores 0.',
   },
 };
 

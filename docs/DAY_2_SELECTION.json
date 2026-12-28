@@ -1,0 +1,14 @@
+{
+  "purpose": "Selection for a future Day 2 continuation; not a runnable tournament config",
+  "source_run": "experiments/luna-episode-20261228-fresh",
+  "survivors": ["p2", "p3", "p4", "p5", "p6", "p7", "p8"],
+  "continuation_config_overrides": {
+    "fixed_main_matches": {"2": "minus_auction"},
+    "require_broadcast_ready": true
+  },
+  "broadcast_version": "The Genius: Grand Final, Minus Auction II",
+  "broadcast_player_count": 6,
+  "proposed_player_count": 7,
+  "readiness": "blocked: proposed adaptation and game mechanics are not yet implemented or validated",
+  "warning": "Do not copy this into the historical run or disable the readiness gate to launch. A continuation branch does not yet exist."
+}

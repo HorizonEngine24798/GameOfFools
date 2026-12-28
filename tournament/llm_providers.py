@@ -140,6 +140,8 @@ class LLMClient:
 
         if ep.provider == "dry_run":
             return self._dry_run_response(dry_run_context or {})
+        if ep.provider == "codex_subagent":
+            raise ValueError("Codex seats require python3 -m tournament.codex_trial.")
 
         raw_text = self._call_text_with_retries(ep, system_prompt, user_prompt, json_mode=True)
         parsed = extract_json_object(raw_text)
@@ -339,6 +341,9 @@ class LLMClient:
     def _dry_run_response(self, ctx: dict[str, Any]) -> dict[str, Any]:
         kind = ctx.get("prompt_kind", "")
         r = self._dry_rng
+
+        if kind == "opponent_choice":
+            return {"action_index": r.randrange(len(ctx["legal_actions"]))}
 
         if kind == "macro_move":
             dests = ctx.get("legal_rooms") or ["main_hall"]
