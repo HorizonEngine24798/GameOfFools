@@ -152,7 +152,7 @@ class ConfessionalInterviewer:
                     schema_hint={"answer": "", "scratchpad_update": None},
                     dry_run_context={"prompt_kind": "interviewee_answer"},
                 )
-                answer = str(a_res.get("answer") or "").strip()
+                answer = str(a_res.get("answer") or "")
                 memory.apply_scratchpad_update(aid, a_res.get("scratchpad_update"))
                 turns_qna.append({"q": question, "a": answer})
 

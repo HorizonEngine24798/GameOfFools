@@ -12,7 +12,8 @@ function buildQuattroDeck(rng) {
 
 export function isQuattro(hand) {
   const colors = new Set(hand.map((c) => c.color));
-  return colors.size === 4;
+  const numbers = new Set(hand.map((c) => c.num));
+  return hand.length === 4 && colors.size === 4 && numbers.size === 4;
 }
 
 export function quattroScore(hand) {

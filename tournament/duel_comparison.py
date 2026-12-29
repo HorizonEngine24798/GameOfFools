@@ -13,6 +13,8 @@ from .codex_trial import read_json, write_json
 def prepare_branch(source: Path, destination: Path) -> dict:
     if not (source / 'summary.json').exists():
         raise ValueError('The baseline episode must be complete before creating a comparison.')
+    if (read_json(source / 'trial-protocol.json') or {}).get('version', 0) < 3:
+        raise ValueError('This baseline uses an older ruleset; create the comparison with the original code.')
     events = [json.loads(line) for line in (source / 'events.jsonl').read_text(encoding='utf-8').splitlines()]
     matches = [(i, e) for i, e in enumerate(events)
                if e.get('event_type') == 'DUEL_START' and 'Death Match' in e.get('label', '')]

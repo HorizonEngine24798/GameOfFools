@@ -32,6 +32,7 @@ export const blackAndWhite2Game = {
       players: players.map((p) => ({ ...p })),
       round: 1,
       totalRounds,
+      tiebreak: false,
       points,
       wins,
       starterId: players[starterIdx].id,
@@ -85,8 +86,11 @@ export const blackAndWhite2Game = {
       wins[playerId] += 1;
     }
 
-    const clinched = wins[firstId] >= 5 || wins[playerId] >= 5;
-    const finished = clinched || state.round >= state.totalRounds;
+    const clinchTarget = state.tiebreak ? 2 : 5;
+    const clinched = wins[firstId] >= clinchTarget || wins[playerId] >= clinchTarget;
+    const endOfBlock = state.round >= state.totalRounds;
+    const startTiebreak = !state.tiebreak && endOfBlock && wins[firstId] === wins[playerId];
+    const finished = !startTiebreak && (clinched || endOfBlock);
     let gameWinner = null;
     if (finished) {
       if (wins[firstId] > wins[playerId]) gameWinner = firstId;
@@ -97,8 +101,10 @@ export const blackAndWhite2Game = {
     return {
       nextState: {
         ...state,
-        points: nextPoints,
-        wins,
+        points: startTiebreak ? Object.fromEntries(state.players.map((p) => [p.id, 33])) : nextPoints,
+        wins: startTiebreak ? Object.fromEntries(state.players.map((p) => [p.id, 0])) : wins,
+        totalRounds: startTiebreak ? state.totalRounds + 3 : state.totalRounds,
+        tiebreak: state.tiebreak || startTiebreak,
         round: finished ? state.round : state.round + 1,
         starterId: nextStarter,
         turnPlayerId: finished ? null : nextStarter,
@@ -117,7 +123,10 @@ export const blackAndWhite2Game = {
           },
         ],
       },
-      events: [{ type: 'ROUND_RESOLVED', round: state.round, winnerId: roundWinner }],
+      events: [
+        { type: 'ROUND_RESOLVED', round: state.round, winnerId: roundWinner },
+        ...(startTiebreak ? [{ type: 'TIEBREAK_STARTED', points: 33, rounds: 3 }] : []),
+      ],
     };
   },
 
@@ -144,6 +153,7 @@ export const blackAndWhite2Game = {
       players: state.players,
       round: state.round,
       totalRounds: state.totalRounds,
+      tiebreak: state.tiebreak,
       points,
       lamps,
       wins: { ...state.wins },
@@ -168,7 +178,8 @@ export const blackAndWhite2Game = {
   getResults(state) {
     if (state.phase !== 'finished') return null;
     const [p0, p1] = state.players;
-    const winners = state.winnerId ? [state.winnerId] : [p0.id, p1.id];
-    return { winners, scores: { ...state.wins }, isDraw: !state.winnerId };
+    const best = Math.max(state.wins[p0.id], state.wins[p1.id]);
+    const winners = state.players.filter((p) => state.wins[p.id] === best).map((p) => p.id);
+    return { winners, scores: { ...state.wins }, isDraw: winners.length > 1 };
   },
 };

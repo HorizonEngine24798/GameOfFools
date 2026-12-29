@@ -126,8 +126,9 @@ export const foodChainGame = {
 
   getResults(state) {
     if (state.phase !== 'finished') return null;
-    const winners = state.players.filter((p) => state.alive[p.id]).map((p) => p.id);
     const scores = Object.fromEntries(state.players.map((p) => [p.id, state.alive[p.id] ? 1 : 0]));
+    const best = Math.max(...Object.values(scores));
+    const winners = state.players.filter((p) => scores[p.id] === best).map((p) => p.id);
     return { winners, scores, isDraw: winners.length > 1 };
   },
 };

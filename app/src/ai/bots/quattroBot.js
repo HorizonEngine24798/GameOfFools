@@ -4,8 +4,9 @@ import { shuffleWithRng } from '../../core/rng.js';
 
 function heuristicHandVal(hand) {
   const colors = new Set(hand.map((c) => c.color)).size;
+  const numbers = new Set(hand.map((c) => c.num)).size;
   const sum = hand.reduce((s, c) => s + c.num, 0);
-  return (colors === 4 ? 240 : colors * 42) + sum;
+  return (colors === 4 && numbers === 4 ? 240 : colors * 30 + numbers * 12) + sum;
 }
 
 function evalTerminal(hMe, hOpp, isFinalLeaf) {
@@ -70,7 +71,7 @@ export function chooseQuattroAction(view, legalActions, rng, difficulty) {
 
   // MEDIUM: Myopic number-chaser (overweights raw card sum vs 4-color completion, 0 pool-denial lookahead)
   if (difficulty === 'medium') {
-    const mediumVal = (h) => new Set(h.map((c) => c.color)).size * 12 + h.reduce((s, c) => s + c.num, 0) * 2.5;
+    const mediumVal = (h) => new Set(h.map((c) => c.color)).size * 12 + new Set(h.map((c) => c.num)).size * 8 + h.reduce((s, c) => s + c.num, 0) * 2.5;
     let bestAct = { type: 'KEEP' };
     let bestVal = mediumVal(myHand) + 4; // slight inertia bias toward keeping high sums even with 3 colors
     for (const act of legalActions) {

@@ -86,8 +86,9 @@ class Relay:
             cursors = state.get('recovery_cursors', {})
             if seat in cursors and cursors[seat] >= 0:
                 requests, answers = {}, {}
-                journal = self.directory / 'decisions.jsonl'
-                if journal.exists():
+                for journal in self.history_journals():
+                    if not journal.exists():
+                        continue
                     for line in journal.read_text(encoding='utf-8').splitlines():
                         event = json.loads(line)
                         if event.get('seat') != seat:
@@ -135,6 +136,11 @@ class Relay:
             wait()
         return {"status": "end", "phase": "transport_closed"}
 
+    def history_journals(self):
+        return tuple(self.directory / name for name in (
+            "day1-decisions.jsonl", "prior-decisions.jsonl", "decisions.jsonl"
+        ))
+
     def read_history(self, access, turn_id=None, query="", before=None):
         seat = self.identify(access)
         if before is not None and (type(before) is not int or before < 1):
@@ -144,8 +150,9 @@ class Relay:
         completed = {}
         requests = {}
         with self.locked():
-            journal = self.directory / "decisions.jsonl"
-            if journal.exists():
+            for journal in self.history_journals():
+                if not journal.exists():
+                    continue
                 with journal.open(encoding="utf-8") as stream:
                     fcntl.flock(stream, fcntl.LOCK_SH)
                     for line in stream:
@@ -203,7 +210,7 @@ class Relay:
         if missing:
             return f"Missing decision fields: {', '.join(sorted(missing))}."
         kind = pending["view"]["kind"]
-        if kind != "notebook_compaction" and len(json.dumps(decision, ensure_ascii=False).encode()) > 16_000:
+        if kind not in ("notebook_compaction", "interviewee_answer") and len(json.dumps(decision, ensure_ascii=False).encode()) > 16_000:
             return "Submit a compact decision object."
         if kind == "macro_move" and decision.get("destination") not in pending["rooms"]:
             return "Choose a destination from the current list."
@@ -223,12 +230,10 @@ class Relay:
             or len(update["content"].encode()) >= pending["notebook_limit"]
         ):
             return "Provide a nonempty replacement under the notebook byte budget."
-        if kind == "interviewee_answer" and (
-            not isinstance(decision.get("answer"), str) or not decision["answer"].strip()
-        ):
-            return "Supply a short in-character answer."
+        if kind == "interviewee_answer" and not isinstance(decision.get("answer"), str):
+            return "Supply the interview answer as a string."
         count = pending["action_count"]
-        if kind == "table_turn" or (
+        if kind in ("table_turn", "opponent_choice") or (
             kind == "dealer_room" and count and (pending["forced"] or decision.get("submit_game_action"))
         ):
             index = decision.get("action_index")
@@ -250,8 +255,13 @@ class SeatClient:
         self.usage_totals = {"calls": 0, "errors": 0}
         self.seats = {id(player["endpoint_obj"]): seat for seat, player in orchestrator.agents.items()}
         self.protocol = read_json(relay.directory / "trial-protocol.json")
-        self.presentation = PlayerPresentation(orchestrator, incremental=bool(self.protocol))
+        updated_presentation = bool(self.protocol and self.protocol.get("version", 0) >= 4)
+        self.presentation = PlayerPresentation(
+            orchestrator, incremental=bool(self.protocol),
+            full_game_views=updated_presentation, restore_notebooks=updated_presentation,
+        )
         self.replay = replay or []
+        self.turn_offset = relay.read("day2", {}).get("turn_offset", 0)
         self.on_replay_done = on_replay_done
         self.reissue_pending = None
         self.reissue_tag = None
@@ -305,7 +315,7 @@ class SeatClient:
         if self.usage_totals["calls"] >= self.limit:
             raise RuntimeError("Trial decision limit reached.")
         self.usage_totals["calls"] += 1
-        turn_id = str(self.usage_totals["calls"])
+        turn_id = str(self.turn_offset + self.usage_totals["calls"])
         kind = kind or ("interview_offer" if "accept_interview" in fields else "shield_offer")
         if self.result_correction and not self.correction_applied and int(turn_id) == self.result_correction['at_turn']:
             if self.on_replay_done and int(turn_id) > len(self.replay) and not self.correction_already_recorded:
@@ -313,12 +323,14 @@ class SeatClient:
                 self.on_replay_done = None
             apply_result_correction(self.referee, self.result_correction)
             self.correction_applied = True
-        if getattr(self.referee, 'single_episode', False):
+        if getattr(self.referee, 'single_episode', False) and getattr(self.referee, 'continuation_day', None) != 5:
             system_prompt = system_prompt.replace('a 5-day strategy survival tournament', 'a single-episode strategy survival tournament')
             system_prompt = system_prompt.replace('Goal: Reach the best-of-three finale, scheduled for Day 5, and win.',
                 'Goal: Perform well in the Main Match and survive the Death Match if nominated.')
             system_prompt = system_prompt.replace('- 5-day tournament (Days 1-4: 1 Main Match + 1v1 Death Match eliminating 1 player/day; Day 5: Best-of-3 1v1 Finale).',
-                '- One Main Match is followed by one 1v1 Death Match that eliminates one contestant.')
+                ('- One Main Match is followed by two 1v1 Death Matches. Each eliminates one contestant.'
+                 if getattr(self.referee, 'continuation_day', None) in (3, 4)
+                 else '- One Main Match is followed by one 1v1 Death Match that eliminates one contestant.'))
         fresh_comparison = (
             self.comparison and int(turn_id) >= self.comparison["start_turn"]
             and seat in self.comparison["duelists"] and seat not in self.briefed
@@ -380,6 +392,8 @@ class SeatClient:
             "view": {"turn_id": turn_id, "kind": kind, "system": system_prompt,
                      "prompt": user_prompt, "fields": fields},
         }
+        if context.get('followup_tag'):
+            pending['followup_tag'] = context['followup_tag']
         if kind == "notebook_compaction":
             pending["notebook_limit"] = context["notebook_limit"]
         if briefing is not None:
@@ -397,8 +411,8 @@ class SeatClient:
             details['prompt_chars'] = len(old['view']['system']) + len(old['view']['prompt'])
             self.reissue_pending = None
             self.reissue_tag = None
-        if int(turn_id) <= len(self.replay):
-            recorded = self.replay[int(turn_id) - 1]
+        if self.usage_totals['calls'] <= len(self.replay):
+            recorded = self.replay[self.usage_totals['calls'] - 1]
             if recorded['seat'] != seat or recorded['view'] != pending['view']:
                 raise RuntimeError(f'Replay diverged at turn {turn_id}; refusing to continue.')
             return recorded['applied']
@@ -489,7 +503,7 @@ def prepare(directory: Path, episode: bool = False, context_tokens: int = DEFAUL
     write_json(directory / "seat-access.local.json", {
         seat.seat_id: secrets.token_urlsafe(24) for seat in config.seats
     })
-    write_json(directory / "trial-protocol.json", {"version": 2, "context_tokens": context_tokens})
+    write_json(directory / "trial-protocol.json", {"version": 3, "context_tokens": context_tokens})
     write_json(directory / "relay.json", {"phase": "prepared", "joined": [], "eliminated": []})
 
 
@@ -531,13 +545,14 @@ def apply_result_correction(referee: TournamentOrchestrator, correction: dict) -
         'text': msg})
 
 
-def read_replay(directory: Path):
+def read_replay(directory: Path, turn_offset: int = 0):
     requests, answers = {}, {}
-    for line in (directory / 'decisions.jsonl').read_text(encoding='utf-8').splitlines():
+    journal = directory / 'decisions.jsonl'
+    for line in (journal.read_text(encoding='utf-8').splitlines() if journal.exists() else []):
         event = json.loads(line)
         if event.get('status') not in ('requested', 'applied_to_referee'):
             continue
-        turn = int(event['turn_id'])
+        turn = int(event['turn_id']) - turn_offset
         if event['status'] == 'requested':
             requests[turn] = event
         elif event['status'] == 'applied_to_referee':
@@ -552,10 +567,17 @@ def run_episode(referee: TournamentOrchestrator) -> dict:
     """Play one main match, one elimination duel, then private final interviews."""
     referee.single_episode = True
     try:
+        if getattr(referee, 'continuation_day', None) == 5:
+            referee._run_day7_grand_finale()
+            referee.finished = True
+            referee.save_checkpoint()
+            return referee.build_final_summary()
         for phase in (referee._phase_morning_assembly, referee._phase_pre_match_roam,
                       referee._phase_main_match, referee._phase_post_match_roam,
                       referee._phase_evening_resolution):
             phase()
+            if phase.__name__ == '_phase_evening_resolution' and getattr(referee, 'continuation_day', None) in (3, 4):
+                referee._phase_evening_resolution(duel_index=1)
             referee.subphase_idx += 1
             referee.save_checkpoint()
             if getattr(referee, 'stop_after_duel', False) and phase.__name__ == '_phase_evening_resolution':
@@ -580,12 +602,41 @@ def run_episode(referee: TournamentOrchestrator) -> dict:
 
 def start(relay: Relay, timeout: float, limit: int, resume: bool = False) -> None:
     config = TournamentConfig.load(relay.directory / "config.json")
-    if (config.total_days != 5 or set(relay.keys) != {seat.seat_id for seat in config.seats}
+    protocol = read_json(relay.directory / "trial-protocol.json", {})
+    if protocol.get("version", 0) < 3:
+        raise ValueError("This run uses an older ruleset. Start or resume it with the original code, or prepare a new run.")
+    day2 = relay.read("day2")
+    configured_seats = {seat.seat_id for seat in config.seats}
+    expected_keys = set(day2["survivors"]) if day2 else configured_seats
+    if (config.total_days != 5 or set(relay.keys) != expected_keys
         or len(config.seats) != 8 or any(
             seat.endpoint.provider != "codex_subagent" or seat.endpoint.model != MODEL
             for seat in config.seats
         )):
         raise ValueError("Expected the prepared five-day roster of eight GPT-6 Luna seats.")
+    if day2:
+        from .day2 import SCHEDULE, check_games
+        from .engine_adapter import GameEngineAdapter
+
+        baseline = relay.read("day2-baseline")
+        alive = {seat for seat, agent in baseline["agents"].items() if agent["alive"]}
+        day = day2.get("day", 2)
+        count, main, duels = (7, config.fixed_main_matches.get("2"), tuple(config.fixed_duel_matches)) if day == 2 else SCHEDULE[day]
+        if (baseline["day"] != day or baseline["finished"] or baseline["subphase_idx"] != 0
+                or set(baseline["agents"]) != configured_seats or alive != expected_keys
+                or len(alive) != count or config.ruleset != "guaranteed_kill"
+                or not config.require_broadcast_ready
+                or config.fixed_main_matches != ({str(day): main} if main else {})
+                or tuple(config.fixed_duel_matches) != duels
+                or (day == 2 and (not main or len(duels) != 1))):
+            raise ValueError("Invalid continuation state or match schedule.")
+        adapter = GameEngineAdapter()
+        try:
+            blockers = check_games(config, adapter, baseline)
+        finally:
+            adapter.close()
+        if blockers:
+            raise ValueError(" ".join(blockers))
     with relay.locked():
         state = relay.read("relay")
         expected_phase = 'recovering' if resume else 'prepared'
@@ -599,13 +650,20 @@ def start(relay: Relay, timeout: float, limit: int, resume: bool = False) -> Non
         relay.write("relay", {**state, "phase": "replaying" if resume else "running", 'referee_pid': os.getpid()})
     outcome = "halted"
     try:
-        referee = TournamentOrchestrator(config, relay.directory)
+        if day2:
+            referee = TournamentOrchestrator.load_from_checkpoint(
+                relay.directory, checkpoint=relay.directory / "day2-baseline.json",
+            )
+            referee.continuation_day = day
+            referee.memory.roll_over_day(day - 1, referee.alive_ids(), referee.llm, None)
+        else:
+            referee = TournamentOrchestrator(config, relay.directory)
         referee.legacy_trial = not (relay.directory / "trial-protocol.json").exists()
-        referee.single_episode = config.run_name == 'luna_episode'
+        referee.single_episode = bool(day2) or config.run_name == 'luna_episode'
         referee.stop_after_duel = (relay.directory / 'duel-comparison.json').exists()
         referee.legacy_ranking = (relay.directory / 'result-correction.json').exists()
         referee.legacy_shield_sequence = referee.legacy_ranking
-        replay = read_replay(relay.directory) if resume else []
+        replay = read_replay(relay.directory, day2["turn_offset"] if day2 else 0) if resume else []
         replay_events = relay.directory / '.replay-events.jsonl'
         replay_checkpoint = relay.directory / '.replay-checkpoint.json'
         original_events, original_checkpoint = referee.events_path, referee.checkpoint_path
@@ -615,6 +673,8 @@ def start(relay: Relay, timeout: float, limit: int, resume: bool = False) -> Non
 
         def finish_replay():
             def records(path):
+                if not path.exists():
+                    return []
                 return [{k: v for k, v in json.loads(line).items() if k != 'ts'}
                         for line in path.read_text(encoding='utf-8').splitlines()]
             replayed, original = records(replay_events), records(original_events)
@@ -652,8 +712,12 @@ def start(relay: Relay, timeout: float, limit: int, resume: bool = False) -> Non
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "status", "start", "prepare-resume", "resume"])
+    parser.add_argument("command", choices=["prepare", "prepare-day2", "preflight-day2", "prepare-next", "preflight-next", "status", "start", "prepare-resume", "resume"])
     parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN)
+    parser.add_argument("--source-run", type=Path)
+    parser.add_argument("--day", type=int, choices=(3, 4, 5))
+    parser.add_argument("--main-game", default="minus_auction")
+    parser.add_argument("--death-game", default="black_and_white")
     parser.add_argument("--turn-timeout", type=float, default=180)
     parser.add_argument("--decision-limit", type=int, default=12000)
     parser.add_argument('--episode', action='store_true', help='Prepare one main match and one death match with final interviews.')
@@ -662,7 +726,21 @@ def main() -> None:
                         help="Effective player context budget. For prepare only.")
     args = parser.parse_args()
     directory = args.run_dir.resolve()
-    if args.command == "prepare":
+    if args.command in {"prepare-day2", "preflight-day2", "prepare-next", "preflight-next"}:
+        from .day2 import preflight, prepare_day2, prepare_next
+        if args.command == "prepare-day2":
+            if args.source_run is None:
+                parser.error("--source-run is required for prepare-day2.")
+            prepare_day2(args.source_run.resolve(), directory, args.main_game, args.death_game)
+        elif args.command == "prepare-next":
+            if args.source_run is None or args.day is None:
+                parser.error("--source-run and --day are required for prepare-next.")
+            prepare_next(args.source_run.resolve(), directory, args.day)
+        result = preflight(directory)
+        print(json.dumps(result, indent=2))
+        if args.command.startswith("preflight-") and not result["ready"]:
+            raise SystemExit(1)
+    elif args.command == "prepare":
         prepare(directory, episode=args.episode, context_tokens=args.context_tokens)
         print(f"Prepared eight Codex seats in {directory}")
     elif args.command == "status":
@@ -687,7 +765,9 @@ def main() -> None:
                 raise ValueError('Only a halted or crashed run can be prepared for recovery.')
             state.pop('referee_pid', None)
             state.pop('needs_attention', None)
-            relay.write('relay', {**state, 'phase': 'recovering', 'joined': [], 'eliminated': [],
+            day2 = relay.read('day2')
+            eliminated = sorted(set(relay.read('day2-baseline')['agents']) - set(relay.keys)) if day2 else []
+            relay.write('relay', {**state, 'phase': 'recovering', 'joined': [], 'eliminated': eliminated,
                                   'recovery_cursors': {seat: (-1 if args.keep_seat_context else 0) for seat in relay.keys}})
         print('Recovery prepared; reconnect all seats before resuming.')
     else:

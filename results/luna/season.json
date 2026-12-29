@@ -1,0 +1,334 @@
+{
+  "model": "gpt-6-luna",
+  "reasoning_effort": "medium",
+  "days": [
+    {
+      "day": 1,
+      "protocol": 2,
+      "matches": [
+        {
+          "game": "zombie_game",
+          "kind": "main_match",
+          "winners": [
+            "Chiara",
+            "Minjun",
+            "Lukas",
+            "Layla",
+            "Linh",
+            "Zuri"
+          ],
+          "scores": {
+            "Minjun": 13,
+            "Linh": 3,
+            "Chiara": 14,
+            "Amara": 3,
+            "Zuri": 2,
+            "Lukas": 4,
+            "Layla": 3,
+            "Youssef": 4
+          },
+          "ranking": [
+            "Chiara",
+            "Minjun",
+            "Lukas",
+            "Layla",
+            "Linh",
+            "Zuri",
+            "Youssef",
+            "Amara"
+          ]
+        },
+        {
+          "game": "black_and_white",
+          "kind": "duel",
+          "winners": [
+            "Chiara"
+          ],
+          "scores": {
+            "Amara": 3,
+            "Chiara": 4
+          },
+          "decided_by": "game"
+        }
+      ],
+      "eliminated": [
+        "Amara"
+      ],
+      "room_speech": {
+        "spoken": 118,
+        "opportunities": 399
+      },
+      "optional_interviews": {
+        "accepted": 16,
+        "offered": 16
+      },
+      "voluntary_interview_requests": 5
+    },
+    {
+      "day": 2,
+      "protocol": 3,
+      "matches": [
+        {
+          "game": "minus_auction",
+          "kind": "main_match",
+          "winners": [
+            "Lukas"
+          ],
+          "scores": {
+            "Zuri": -16,
+            "Lukas": -3,
+            "Chiara": -52,
+            "Layla": -15,
+            "Youssef": -82,
+            "Linh": -13,
+            "Minjun": -12
+          },
+          "ranking": [
+            "Lukas",
+            "Minjun",
+            "Linh",
+            "Layla",
+            "Zuri",
+            "Chiara",
+            "Youssef"
+          ]
+        },
+        {
+          "game": "black_and_white",
+          "kind": "duel",
+          "winners": [
+            "Youssef"
+          ],
+          "scores": {
+            "Zuri": 0,
+            "Youssef": 0
+          },
+          "decided_by": "draw_priority",
+          "draw_scores": [
+            {
+              "Zuri": 3,
+              "Youssef": 3
+            },
+            {
+              "Zuri": 0,
+              "Youssef": 0
+            }
+          ]
+        }
+      ],
+      "eliminated": [
+        "Zuri"
+      ],
+      "room_speech": {
+        "spoken": 66,
+        "opportunities": 147
+      },
+      "optional_interviews": {
+        "accepted": 6,
+        "offered": 7
+      },
+      "voluntary_interview_requests": 6
+    },
+    {
+      "day": 3,
+      "protocol": 4,
+      "matches": [
+        {
+          "game": "minus_auction",
+          "kind": "main_match",
+          "winners": [
+            "Lukas"
+          ],
+          "scores": {
+            "Lukas": -33,
+            "Chiara": -52,
+            "Linh": -56,
+            "Minjun": -88,
+            "Youssef": -39,
+            "Layla": -41
+          },
+          "ranking": [
+            "Lukas",
+            "Youssef",
+            "Layla",
+            "Chiara",
+            "Linh",
+            "Minjun"
+          ]
+        },
+        {
+          "game": "black_and_white",
+          "kind": "duel",
+          "winners": [
+            "Linh"
+          ],
+          "scores": {
+            "Linh": 5,
+            "Minjun": 3
+          },
+          "decided_by": "game"
+        },
+        {
+          "game": "black_and_white_2",
+          "kind": "duel",
+          "winners": [
+            "Linh"
+          ],
+          "scores": {
+            "Layla": 1,
+            "Linh": 5
+          },
+          "decided_by": "game"
+        }
+      ],
+      "eliminated": [
+        "Minjun",
+        "Layla"
+      ],
+      "room_speech": {
+        "spoken": 33,
+        "opportunities": 96
+      },
+      "optional_interviews": {
+        "accepted": 6,
+        "offered": 6
+      },
+      "voluntary_interview_requests": 0
+    },
+    {
+      "day": 4,
+      "protocol": 4,
+      "matches": [
+        {
+          "game": "minus_auction",
+          "kind": "main_match",
+          "winners": [
+            "Linh"
+          ],
+          "scores": {
+            "Chiara": -57,
+            "Lukas": -122,
+            "Linh": -51,
+            "Youssef": -87
+          },
+          "ranking": [
+            "Linh",
+            "Chiara",
+            "Youssef",
+            "Lukas"
+          ]
+        },
+        {
+          "game": "black_and_white",
+          "kind": "duel",
+          "winners": [
+            "Lukas"
+          ],
+          "scores": {
+            "Lukas": 6,
+            "Youssef": 3
+          },
+          "decided_by": "game"
+        },
+        {
+          "game": "black_and_white_2",
+          "kind": "duel",
+          "winners": [
+            "Lukas"
+          ],
+          "scores": {
+            "Chiara": 1,
+            "Lukas": 5
+          },
+          "decided_by": "game"
+        }
+      ],
+      "eliminated": [
+        "Youssef",
+        "Chiara"
+      ],
+      "room_speech": {
+        "spoken": 27,
+        "opportunities": 63
+      },
+      "optional_interviews": {
+        "accepted": 4,
+        "offered": 4
+      },
+      "voluntary_interview_requests": 1
+    },
+    {
+      "day": 5,
+      "protocol": 4,
+      "matches": [
+        {
+          "game": "black_and_white",
+          "kind": "duel",
+          "winners": [
+            "Lukas"
+          ],
+          "scores": {
+            "Lukas": 4,
+            "Linh": 4
+          },
+          "decided_by": "draw_priority",
+          "draw_scores": [
+            {
+              "Lukas": 4,
+              "Linh": 4
+            },
+            {
+              "Lukas": 4,
+              "Linh": 4
+            }
+          ]
+        },
+        {
+          "game": "black_and_white_2",
+          "kind": "duel",
+          "winners": [
+            "Lukas"
+          ],
+          "scores": {
+            "Linh": 3,
+            "Lukas": 5
+          },
+          "decided_by": "game"
+        },
+        {
+          "game": "monorail",
+          "kind": "duel",
+          "winners": [
+            "Linh"
+          ],
+          "scores": {
+            "Linh": 1,
+            "Lukas": 0
+          },
+          "decided_by": "game"
+        }
+      ],
+      "eliminated": [
+        "Linh"
+      ],
+      "room_speech": {
+        "spoken": 3,
+        "opportunities": 8
+      },
+      "optional_interviews": {
+        "accepted": 0,
+        "offered": 0
+      },
+      "voluntary_interview_requests": 0
+    }
+  ],
+  "finale_score": {
+    "Linh": 1,
+    "Lukas": 2
+  },
+  "champion": "Lukas",
+  "season_interviews": {
+    "contestants": 8,
+    "nonempty_answers": 80
+  }
+}

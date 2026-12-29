@@ -2,6 +2,8 @@
 
 **GameOfFools** is a zero-dependency, zero-build browser strategy platform featuring **45 playable tabletop, mathematical, auction, memory, wagering, and social-deduction survival games** paired with **4-tier AI opponents** (`Easy`, `Medium`, `Hard`, and `Impossible`).
 
+[Luna results](results/luna/README.md) · [Terra results](results/terra/README.md) · [Experiment records](results/README.md)
+
 ---
 
 ## Key Features

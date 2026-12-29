@@ -15,6 +15,7 @@ A compacted review is a selection of observations. Your notebook is your own rec
 A game view update replaces the listed fields, appends history_append, and removes fields_removed. Keep unmentioned fields from your previous view.
 For a notebook_compaction turn, replace your notes as requested before making any further game decisions.
 When the tool reports end, stop. On an unexpected error, report it to the supervisor without game secrets.
+For an automatic tool-approval rejection or timeout, report the exact error and turn ID to the supervisor without your decision or seat access value. Follow the approval result and await the supervisor's direction.
 """
 
 [features]

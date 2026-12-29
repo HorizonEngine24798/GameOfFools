@@ -70,18 +70,33 @@ def run(directory: Path, timeout: float):
             client.presentation.memory_seen = cursors.get("memory", {})
             client.presentation.last_system = cursors.get("systems", {})
         all_records = [json.loads(line) for line in (directory / 'decisions.jsonl').read_text(encoding='utf-8').splitlines()]
-        client.usage_totals['calls'] = max((int(x['turn_id']) for x in all_records if x.get('turn_id')), default=0)
+        client.usage_totals['calls'] = max((int(x['turn_id']) for x in all_records if x.get('turn_id')), default=client.turn_offset) - client.turn_offset
         pending = relay.read('pending')
         if pending:
             turn = pending['view']['turn_id']
             requests = [x for x in all_records if x.get('turn_id') == turn and x.get('status') == 'requested']
             applied = any(x.get('turn_id') == turn and x.get('status') == 'applied_to_referee' for x in all_records)
-            if not requests or not requests[-1].get('followup_tag'):
-                raise RuntimeError('Unrecognized pending decision; refusing to replace it.')
-            if not applied:
+            if requests and applied and not requests[-1].get('followup_tag'):
+                # A completed episode turn may remain after a process interruption.
+                with relay.locked():
+                    relay.write('pending', None)
+                    relay.write('reply', None)
+                pending = None
+            elif not requests and pending.get('followup_tag'):
+                # The process may stop after publishing the pending question but
+                # before appending its request to the journal.
+                request = {'turn_id': turn, 'seat': pending['seat'], 'kind': pending['view']['kind'],
+                           'day': referee.day, 'prompt_chars': len(pending['view']['system']) + len(pending['view']['prompt']),
+                           'followup_tag': pending['followup_tag'], 'status': 'requested', 'view': pending['view']}
+                relay.record(**request, recovered=True)
+                requests = [request]
+                client.usage_totals['calls'] = max(client.usage_totals['calls'], int(turn) - client.turn_offset)
+            if pending and (not requests or not requests[-1].get('followup_tag')):
+                raise RuntimeError(f'Unrecognized pending decision {turn}; refusing to replace it.')
+            if pending and not applied:
                 reply = relay.read('reply')
                 if reply is None:
-                    client.usage_totals['calls'] = int(turn) - 1
+                    client.usage_totals['calls'] = int(turn) - client.turn_offset - 1
                     client.reissue_pending = pending
                     client.reissue_tag = requests[-1]['followup_tag']
                 else:
@@ -95,7 +110,7 @@ def run(directory: Path, timeout: float):
                         relay.write('reply', None)
         referee.llm = client
         comparison = read_json(directory / 'duel-comparison.json')
-        order = list(comparison['duelists']) if comparison else list(referee.agents)
+        order = list(comparison['duelists']) if comparison else list(relay.keys)
         random.Random(referee.config.seed + 99001).shuffle(order)
         results = {}
         saved = completed_answers(directory)
@@ -117,7 +132,7 @@ def run(directory: Path, timeout: float):
                     response = client.call_json(ag['endpoint_obj'], system, prompt,
                         schema_hint={'answer': '', 'scratchpad_update': None},
                         dry_run_context={'prompt_kind': 'interviewee_answer', 'followup_tag': tag})
-                    answer = str(response['answer']).strip()
+                    answer = str(response['answer'])
                     saved[tag] = answer
                 qna.append({'topic': topic, 'question': question, 'answer': answer})
                 results[seat] = {'name': ag['display_name'], 'questions': qna}

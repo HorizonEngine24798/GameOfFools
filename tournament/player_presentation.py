@@ -7,9 +7,11 @@ from pathlib import Path
 
 
 class PlayerPresentation:
-    def __init__(self, referee, incremental=False):
+    def __init__(self, referee, incremental=False, full_game_views=False, restore_notebooks=False):
         self.referee = referee
         self.incremental = incremental
+        self.full_game_views = full_game_views
+        self.restore_notebooks = restore_notebooks
         self.names = referee.names_map()
         self.reverse_names = {v.casefold(): k for k, v in self.names.items()}
         self.last_system = {}
@@ -93,6 +95,8 @@ class PlayerPresentation:
         self.views.pop(seat, None)
 
     def view_delta(self, seat, prompt):
+        if self.full_game_views:
+            return prompt
         pattern = r"(?im)^(Your [^\n]*?view[^:\n]*:) (\{[^\n]*\})$"
 
         def delta(match):
@@ -144,6 +148,8 @@ class PlayerPresentation:
                 new = [x for x in new if x.removeprefix("[Public Morning Piece Monitor] ") not in public]
             if new:
                 sections.append(self.display(label + ":\n" + "\n".join(new)))
+        if self.restore_notebooks and not previous and current["pad"]:
+            sections.append(self.display("Your private notebook:\n" + current["pad"]))
         self.memory_seen[seat] = cursor
         return "\n\n" + "\n\n".join(sections) if sections else ""
 

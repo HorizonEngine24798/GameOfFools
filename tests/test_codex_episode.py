@@ -12,7 +12,9 @@ from concurrent.futures import ThreadPoolExecutor
 from tournament.codex_trial import Relay, apply_result_correction, prepare, read_json, write_json
 from tournament.orchestrator import TournamentOrchestrator
 from tournament.config_schema import TournamentConfig
+from tournament.engine_adapter import compute_day_cull_plan
 from tournament.duel_comparison import prepare_branch
+from tournament.day2 import prepare_day2, prepare_next, preflight
 from tournament.player_presentation import PlayerPresentation
 from tournament.sudden_death import ADVANTAGES, DECISIVE_DUELS
 
@@ -43,6 +45,15 @@ class CodexEpisodeTest(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_guaranteed_kill_never_culls_last_place_before_death_match(self):
+        for day in range(1, 5):
+            for alive in (4, 6, 8, 12):
+                plan = compute_day_cull_plan(day, 5, alive, 'guaranteed_kill')
+                self.assertFalse(plan['is_cull_match'])
+                self.assertEqual(plan['direct_match_eliminations'], 0)
+                self.assertEqual(plan['target_survivors_after_match'], alive)
+        self.assertTrue(compute_day_cull_plan(4, 5, 8, 'devils_plan_s1')['is_cull_match'])
 
     def test_sleeping_relay_wakes_only_the_pending_seat(self):
         relay = Relay(self.run)
@@ -119,6 +130,23 @@ class CodexEpisodeTest(unittest.TestCase):
         self.assertIsNone(relay.validate_decision(
             {"scratchpad_update": {"mode": "replace", "content": "short"}}, pending))
 
+    def test_interview_answers_accept_empty_and_long_content(self):
+        relay = Relay(self.run)
+        pending = {
+            "seat": "p1",
+            "view": {"turn_id": "1", "kind": "interviewee_answer",
+                     "fields": ["answer", "scratchpad_update"]},
+            "action_count": 0,
+        }
+        relay.write("pending", pending)
+        for answer in ("", "  A private confession.\n" * 1000):
+            with self.subTest(length=len(answer)):
+                relay.write("reply", None)
+                decision = {"answer": answer, "scratchpad_update": None}
+                self.assertEqual(relay.submit_turn(relay.keys["p1"], "1", decision),
+                                 {"status": "accepted"})
+                self.assertEqual(relay.read("reply"), decision)
+
     def test_player_context_is_incremental_and_private(self):
         config = TournamentConfig.load(self.run / 'config.json')
         referee = TournamentOrchestrator(config, self.run)
@@ -139,6 +167,40 @@ class CodexEpisodeTest(unittest.TestCase):
             self.assertEqual(presentation.internal_decision({'nudge_player_id': referee.names_map()[p2]})['nudge_player_id'], p2)
             self.assertEqual(presentation.display('Zombie Game, p1'), 'Hollow Blight, ' + referee.names_map()[p1])
         finally:
+            referee.adapter.close()
+
+    def test_full_game_views_and_notebooks_remain_private(self):
+        config = TournamentConfig.load(self.run / 'config.json')
+        referee = TournamentOrchestrator(config, self.run)
+        handle = None
+        try:
+            seats = list(referee.agents)[:6]
+            referee.memory.scratchpads[seats[0]] = 'First player private notebook.'
+            referee.memory.scratchpads[seats[1]] = 'Second player private notebook.'
+            roster = [{'id': seat, 'displayName': referee.names_map()[seat]} for seat in seats]
+            handle = referee.adapter.create_match('minus_auction', roster, 1234)
+            presentation = PlayerPresentation(referee, incremental=True, full_game_views=True,
+                                              restore_notebooks=True)
+            for seat, other in ((seats[0], seats[1]), (seats[1], seats[0])):
+                view = referee.adapter.get_player_context(handle, seat)['view']
+                self.assertEqual(view['chips'][seat], 9)
+                self.assertIsNone(view['chips'][other])
+                prompt = (referee.memory.render_agent_memory_block(seat, 3)
+                          + '\n\n=== TABLE ===\nYour Redacted Table View (`getPlayerView`): '
+                          + json.dumps(view))
+                _, first = presentation.context(seat, 'system', prompt)
+                _, second = presentation.context(seat, 'system', prompt)
+                self.assertIn('Your private notebook:', first)
+                self.assertIn(referee.memory.scratchpads[seat], first)
+                self.assertNotIn(referee.memory.scratchpads[other], first)
+                self.assertNotIn('Your private notebook:', second)
+                self.assertIn('Your Redacted Table View', second)
+                shown = json.loads(second.split('Your Redacted Table View (`getPlayerView`): ', 1)[1])
+                self.assertEqual(shown['chips'][referee.names_map()[seat]], 9)
+                self.assertIsNone(shown['chips'][referee.names_map()[other]])
+        finally:
+            if handle:
+                referee.adapter.destroy_match(handle)
             referee.adapter.close()
 
     def test_movement_order_changes_between_blocks(self):
@@ -232,7 +294,62 @@ class CodexEpisodeTest(unittest.TestCase):
         finally:
             referee.adapter.close()
 
-    def test_shields_are_offered_only_to_current_nominees(self):
+    def test_main_match_ranks_scores_and_announces_immunity_and_last_place(self):
+        config = TournamentConfig.load(self.run / 'config.json')
+        referee = TournamentOrchestrator(config, self.run)
+        real_adapter = referee.adapter
+        try:
+            seats = list(referee.agents)
+            scores = {seat: i for i, seat in enumerate(seats)}
+            scores[seats[-2]] = scores[seats[-1]]
+            class Adapter:
+                catalog = {'test_game': {'name': 'Test Game'}}
+                def create_match(self, *args):
+                    return {'meta': {'id': 'test_game', 'name': 'Test Game', 'venue_mode': 'seated_table'}}
+                def get_turn_info(self, handle):
+                    return {'terminal': True, 'results': {'scores': scores, 'winners': [seats[-2]]}}
+                def destroy_match(self, handle):
+                    pass
+            referee.adapter = Adapter()
+            referee.today_main_game_id = 'test_game'
+            referee._run_seated_table_match = lambda handle: None
+            referee.interviewer.run_hourly_or_milestone_interviews = lambda **kwargs: None
+            referee._phase_main_match()
+            self.assertEqual(referee.today_ranking[0], seats[-2])
+            self.assertEqual(referee.today_ranking[-1], seats[0])
+            announcement = referee.memory.shared_facts[-1]
+            self.assertIn('Immunity:', announcement)
+            self.assertIn('Mandatory Death Match contestant:', announcement)
+            self.assertIn(referee.agents[seats[-2]]['display_name'], announcement)
+            self.assertIn(referee.agents[seats[0]]['display_name'], announcement)
+        finally:
+            referee.adapter = real_adapter
+            referee.adapter.close()
+
+    def test_main_match_rejects_declared_winner_below_highest_score(self):
+        config = TournamentConfig.load(self.run / 'config.json')
+        referee = TournamentOrchestrator(config, self.run)
+        real_adapter = referee.adapter
+        try:
+            seats = list(referee.agents)
+            class Adapter:
+                catalog = {'test_game': {'name': 'Test Game'}}
+                def create_match(self, *args):
+                    return {'meta': {'id': 'test_game', 'name': 'Test Game', 'venue_mode': 'seated_table'}}
+                def get_turn_info(self, handle):
+                    return {'terminal': True, 'results': {'scores': {s: i for i, s in enumerate(seats)}, 'winners': [seats[0]]}}
+                def destroy_match(self, handle):
+                    pass
+            referee.adapter = Adapter()
+            referee.today_main_game_id = 'test_game'
+            referee._run_seated_table_match = lambda handle: None
+            with self.assertRaisesRegex(RuntimeError, 'inconsistent with its scores'):
+                referee._phase_main_match()
+        finally:
+            referee.adapter = real_adapter
+            referee.adapter.close()
+
+    def test_last_place_fights_and_first_place_is_immune(self):
         config = TournamentConfig.load(self.run / 'config.json')
         referee = TournamentOrchestrator(config, self.run)
         try:
@@ -240,14 +357,56 @@ class CodexEpisodeTest(unittest.TestCase):
             referee.today_ranking = seats[:]
             calls = []
             selected = []
-            referee._ask_death_match_shield = lambda seat: calls.append(seat) or seat == seats[-1]
+            referee._ask_death_match_shield = lambda seat: calls.append(seat) or seat == seats[-2]
             referee._run_1v1_duel = lambda gid, a, b, label: (selected.extend([a, b]) or (a, b))
             referee._eliminate_agent = lambda *args: None
             referee._phase_evening_resolution()
-            self.assertEqual(calls, [seats[-1], seats[-2], seats[-3]])
-            self.assertEqual(set(selected), {seats[-2], seats[-3]})
-            self.assertEqual(referee.agents[seats[-1]]['pieces'], 1)
-            self.assertEqual(referee.agents[seats[-4]]['pieces'], 3)
+            self.assertEqual(calls, [seats[-2], seats[-3]])
+            self.assertEqual(selected, [seats[-1], seats[-3]])
+            self.assertEqual(referee.agents[seats[-2]]['pieces'], 1)
+            self.assertEqual(referee.agents[seats[-1]]['pieces'], 3)
+            self.assertNotIn(seats[0], calls + selected)
+        finally:
+            referee.adapter.close()
+
+    def test_all_opponents_shield_then_last_place_chooses_and_purchases_stand(self):
+        config = TournamentConfig.load(self.run / 'config.json')
+        referee = TournamentOrchestrator(config, self.run)
+        try:
+            seats = list(referee.agents)
+            referee.today_ranking = seats[:]
+            referee.agents[seats[-2]]['pieces'] = 2
+            asked, selected, options = [], [], []
+            referee._ask_death_match_shield = lambda seat: asked.append(seat) or True
+            referee._choose_death_match_opponent = lambda seat, candidates: (options.extend(candidates) or candidates[-1])
+            referee._run_1v1_duel = lambda gid, a, b, label: (selected.extend([a, b]) or (a, b))
+            referee._eliminate_agent = lambda *args: None
+            referee._phase_evening_resolution()
+            self.assertEqual(asked, list(reversed(seats[1:-1])))
+            self.assertEqual(options, asked)
+            self.assertEqual(selected, [seats[-1], seats[1]])
+            self.assertEqual(referee.agents[seats[-2]]['pieces'], 0)
+            self.assertTrue(all(referee.agents[s]['pieces'] == 1 for s in seats[1:-2]))
+            events = [json.loads(line) for line in (self.run / 'events.jsonl').read_text().splitlines()]
+            self.assertEqual(sum(e['event_type'] == 'SHIELD_USED' for e in events), 6)
+            self.assertEqual(sum(e['event_type'] == 'SHIELDS_OVERRIDDEN' for e in events), 1)
+        finally:
+            referee.adapter.close()
+
+    def test_invalid_opponent_choice_is_not_silently_substituted(self):
+        config = TournamentConfig.load(self.run / 'config.json')
+        referee = TournamentOrchestrator(config, self.run)
+        try:
+            seats = list(referee.agents)
+            class Client:
+                def call_json(self, endpoint, system, prompt, **kwargs):
+                    return {'action_index': 99}
+            referee.llm = Client()
+            with self.assertRaisesRegex(RuntimeError, 'legal Death Match opponent'):
+                referee._choose_death_match_opponent(seats[-1], seats[1:-1])
+            pending = {'view': {'kind': 'opponent_choice', 'fields': ['action_index']}, 'action_count': 2}
+            self.assertIsNotNone(Relay.validate_decision({'action_index': 2}, pending))
+            self.assertIsNone(Relay.validate_decision({'action_index': 1}, pending))
         finally:
             referee.adapter.close()
 
@@ -381,6 +540,73 @@ class CodexEpisodeTest(unittest.TestCase):
         comparison_interviews = read_json(branch / 'followup-interviews.json')
         self.assertEqual(set(comparison_interviews), set(comparison['duelists']))
         self.assertTrue(all(len(interview['questions']) == 11 for interview in comparison_interviews.values()))
+
+        # Use the completed synthetic episode and the actual Day 2 selections.
+        continuation = Path(self.temp.name) / 'day2'
+        prepare_day2(baseline, continuation, 'minus_auction', 'black_and_white')
+        status = preflight(continuation)
+        self.assertFalse(status['ready'])
+        self.assertEqual(status['game_blockers'], [])
+        self.run = continuation
+        relay = Relay(continuation)
+        state = relay.read('relay')
+        self.assertEqual(len(state['eliminated']), 1)
+        self.assertNotIn(state['eliminated'][0], relay.keys)
+        self.assertEqual(len(relay.keys), 7)
+        offset = relay.read('day2')['turn_offset']
+        for seat, secret in relay.keys.items():
+            own = next(e for e in all_records if e.get('seat') == seat
+                       and e.get('status') == 'applied_to_referee')
+            self.assertEqual(relay.read_history(secret, own['turn_id'])['your_submission'], own['submitted'])
+            other = next(e for e in all_records if e.get('seat') != seat
+                         and e.get('status') == 'applied_to_referee')
+            with self.assertRaises(ValueError):
+                relay.read_history(secret, other['turn_id'])
+        state['joined'] = list(relay.keys)
+        relay.write('relay', state)
+        self.assertTrue(preflight(continuation)['ready'])
+        process = launch('start')
+        drive(process, stop_after=offset + 8)
+        subprocess.run([sys.executable, '-B', '-m', 'tournament.codex_trial', 'prepare-resume',
+                        '--run-dir', str(continuation)], cwd=ROOT, check=True, capture_output=True, text=True)
+        state = relay.read('relay')
+        state['joined'] = list(relay.keys)
+        relay.write('relay', state)
+        process = launch('resume')
+        _, stderr = drive(process)
+        self.assertEqual(process.returncode, 0, stderr[-4000:])
+        result = read_json(continuation / 'summary.json')
+        self.assertEqual(result['days_completed'], 2)
+        self.assertEqual(sum(row['alive'] for row in result['standings']), 6)
+        day2_records = [json.loads(line) for line in (continuation / 'decisions.jsonl').read_text().splitlines()]
+        self.assertEqual(min(int(e['turn_id']) for e in day2_records if e.get('turn_id')), offset + 1)
+        self.assertTrue(all(e['seat'] in relay.keys for e in day2_records if e.get('seat')))
+        self.assertTrue(any(e['status'] == 'replay_verified' for e in day2_records))
+
+        day3 = Path(self.temp.name) / 'day3'
+        prepare_next(continuation, day3, 3)
+        self.run = day3
+        relay = Relay(day3)
+        state = relay.read('relay')
+        state['joined'] = list(relay.keys)
+        relay.write('relay', state)
+        offset = relay.read('day2')['turn_offset']
+        process = launch('start')
+        drive(process, stop_after=offset + 8)
+        subprocess.run([sys.executable, '-B', '-m', 'tournament.codex_trial', 'prepare-resume',
+                        '--run-dir', str(day3)], cwd=ROOT, check=True, capture_output=True, text=True)
+        state = relay.read('relay')
+        state['joined'] = list(relay.keys)
+        relay.write('relay', state)
+        process = launch('resume')
+        _, stderr = drive(process)
+        self.assertEqual(process.returncode, 0, stderr[-4000:])
+        day3_events = [json.loads(line) for line in (day3 / 'events.jsonl').read_text().splitlines()]
+        self.assertEqual(sum(e.get('match_kind') == 'duel' for e in day3_events), 2)
+        self.assertEqual(sum(row['alive'] for row in read_json(day3 / 'summary.json')['standings']), 4)
+        day3_records = [json.loads(line) for line in (day3 / 'decisions.jsonl').read_text().splitlines()]
+        self.assertTrue(any(e['status'] == 'replay_verified' for e in day3_records))
+
 
 
 if __name__ == '__main__':

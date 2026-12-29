@@ -93,7 +93,7 @@ export const distributionGame = {
       players: state.players,
       order: state.order,
       shares: state.shares,
-      scores: state.shares,
+      scores: state.phase === 'finished' ? this.getResults(state).scores : state.shares,
       knownRoyals: state.phase === 'finished' || isRoyal ? { kingId: state.kingId, queenId: state.queenId } : null,
       turnPlayerId: state.turnPlayerId,
       phase: state.phase,
@@ -104,7 +104,7 @@ export const distributionGame = {
 
   getResults(state) {
     if (state.phase !== 'finished') return null;
-    const scores = Object.fromEntries(state.players.map((p) => [p.id, state.winners.includes(p.id) ? state.shares[p.id] + 10 : state.shares[p.id]]));
-    return { winners: state.winners, scores, isDraw: state.winners.length > 1 };
+    const scores = Object.fromEntries(state.players.map((p) => [p.id, state.winners.includes(p.id) ? 1 : 0]));
+    return { winners: state.winners, scores, isDraw: state.winners.length > 1, shares: { ...state.shares } };
   },
 };

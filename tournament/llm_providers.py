@@ -342,6 +342,9 @@ class LLMClient:
         kind = ctx.get("prompt_kind", "")
         r = self._dry_rng
 
+        if kind == "opponent_choice":
+            return {"action_index": r.randrange(len(ctx["legal_actions"]))}
+
         if kind == "macro_move":
             dests = ctx.get("legal_rooms") or ["main_hall"]
             needs_booth = bool(ctx.get("needs_booth_submission"))

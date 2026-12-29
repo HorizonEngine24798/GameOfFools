@@ -8,7 +8,9 @@ Supports two core experimental rulesets:
      - Tests emergent welfare coalitions ("ORBIT" phenomenon) vs. individualist coups.
   2. `guaranteed_kill` (Comparison Baseline):
      - Same 7-Day spatial & social structure, except 1 player is guaranteed eliminated every day (Days 1-6) via a 1v1 Death Match between the Main Match bottom finishers.
-     - Pieces never cause 0-Piece bankruptcy death; instead Pieces grant in-game tiebreak/shield leverage and bargaining currency.
+     - Highest score receives immunity; lowest score must fight. Other candidates may spend 2 Pieces to pass the second place upward.
+     - If every eligible opponent buys a shield, purchases stand but shields do not protect buyers; last place chooses an opponent other than first place.
+     - Pieces never cause 0-Piece bankruptcy death; they grant tiebreak/shield leverage and bargaining currency.
 """
 
 from __future__ import annotations
@@ -136,9 +138,13 @@ class TournamentConfig:
     # Optional explicit day->game_id overrides; otherwise semi-randomized by seed & alive count
     fixed_main_matches: dict[str, str] = field(default_factory=dict)
     fixed_duel_matches: list[str] = field(default_factory=list)
+    # Opt-in for new runs; older snapshots retain their original selection policy.
+    require_broadcast_ready: bool = False
     max_action_retries: int = 2
 
     def validate(self) -> None:
+        if not isinstance(self.require_broadcast_ready, bool):
+            raise ValueError("require_broadcast_ready must be a boolean")
         if self.ruleset not in VALID_RULESETS:
             raise ValueError(f"Invalid ruleset '{self.ruleset}'. Expected one of {sorted(VALID_RULESETS)}")
         if len(self.seats) < 4 or len(self.seats) > 16:
@@ -211,6 +217,7 @@ class TournamentConfig:
             timing=timing,
             fixed_main_matches=dict(raw.get("fixed_main_matches") or {}),
             fixed_duel_matches=list(raw.get("fixed_duel_matches") or []),
+            require_broadcast_ready=raw.get("require_broadcast_ready", False),
             max_action_retries=int(raw.get("max_action_retries", 2)),
         )
         cfg.validate()

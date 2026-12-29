@@ -1,0 +1,14 @@
+{
+  "purpose": "Historical game selection for the completed Luna Day 2 continuation",
+  "source_run": "experiments/luna/season/day-01",
+  "survivors": ["p2", "p3", "p4", "p5", "p6", "p7", "p8"],
+  "continuation_config_overrides": {
+    "fixed_main_matches": {"2": "minus_auction"},
+    "require_broadcast_ready": true
+  },
+  "broadcast_version": "The Genius: Grand Final, Minus Auction II",
+  "broadcast_player_count": 6,
+  "proposed_player_count": 7,
+  "readiness": "Node adaptation approved for Day 2; see DAY_2_MATCH_RULES.md",
+  "completed_run": "experiments/luna/season/day-02"
+}
