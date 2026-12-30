@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 
 SCHEMA = "gameoffools.replay.v1"
 DEFAULT_SOURCES = Path(__file__).resolve().parents[1] / "results" / "experiments.json"
@@ -368,7 +369,11 @@ def extract_pilot(path, entry):
     votes = []
     for result in comparison:
         case = cases[result["case"]]
-        votes.append({**result, "actor": case["actor"], "before": case["before"], "threshold": case["threshold"]})
+        tally = Counter(case["before"].values())
+        lead_count = max(tally.values(), default=0)
+        leaders = sorted(name for name, count in tally.items() if count == lead_count)
+        votes.append({**result, "actor": case["actor"], "before": case["before"],
+                      "threshold": case["threshold"], "prior_leaders": leaders})
     count_ballots = sum(len(ballots) for game in source["games"] for ballots in game["vote_events"].values())
     metrics = {
         "historical_ballots": count_ballots, "historical_games": len(source["games"]),
@@ -378,6 +383,8 @@ def extract_pilot(path, entry):
         "human_votes_for_town": sum(row["human"]["target_alignment"] == "Town" for row in votes),
         "luna_majorities": sum(row["luna"]["majority"] for row in votes),
         "human_majorities": sum(row["human"]["majority"] for row in votes),
+        "luna_votes_for_leader": sum(row["luna"]["vote"] in row["prior_leaders"] for row in votes),
+        "human_votes_for_leader": sum(row["human"]["vote"] in row["prior_leaders"] for row in votes),
     }
     games = [{**fields(game, "thread title winner vote_events day_executions")} for game in source["games"]]
     return {"schema": SCHEMA, **fields(entry, "id title status effort"), "metrics": metrics, "streams": [],
@@ -416,9 +423,14 @@ def main():
                 raise SystemExit(f"Generated file differs: {path}")
             return
         path.parent.mkdir(parents=True, exist_ok=True)
-        temp = path.with_suffix(".tmp")
-        temp.write_text(content, encoding="utf-8")
-        temp.replace(path)
+        with NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+            temp = Path(handle.name)
+            try:
+                handle.write(content)
+                handle.close()
+                temp.replace(path)
+            finally:
+                temp.unlink(missing_ok=True)
 
     index = []
     for entry in entries:

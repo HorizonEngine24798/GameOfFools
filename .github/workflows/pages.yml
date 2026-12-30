@@ -24,9 +24,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
       - name: Stage the browser app and replays
         run: |
           mkdir -p _site/results
@@ -37,11 +34,37 @@ jobs:
             cp "$file" "_site/$file"
           done < <(find results -type f -name replay.json)
 
+      - name: Check Pages settings
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl --silent --show-error --output "${RUNNER_TEMP}/pages-settings.json" \
+            --write-out '%{http_code}' --header "Authorization: Bearer ${GH_TOKEN}" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages")
+          case "$status" in
+            200)
+              if jq -e '.build_type == "workflow"' "${RUNNER_TEMP}/pages-settings.json" >/dev/null; then
+                echo "enabled=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "::notice::Select GitHub Actions as the Pages publishing source to deploy this build."
+              fi
+              ;;
+            404) echo "::notice::GitHub Pages is disabled. The static build was staged successfully." ;;
+            *) echo "::error::Could not read GitHub Pages settings (HTTP $status)."; exit 1 ;;
+          esac
+
+      - name: Configure GitHub Pages
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/configure-pages@v5
+
       - name: Upload static site artifact
+        if: steps.pages.outputs.enabled == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
 
       - name: Deploy to GitHub Pages
+        if: steps.pages.outputs.enabled == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
