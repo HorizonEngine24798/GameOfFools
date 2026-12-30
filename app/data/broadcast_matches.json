@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "description": "Verified broadcast match registry for 'Recreate Broadcast Match' toggle. Contains real episode lineups, matchups, winners, eliminations, and episode-specific rule overrides from The Genius S1-S4, plus verified notes for Devil's Plan S1 and Bloody Game S1.",
-    "honesty_policy": "TV broadcasts generally did NOT publish full move-by-move PGN/turn transcripts. Zero moves or card deals are fabricated here. Games without full move logs use fidelity='metadata_and_variant' (loads exact broadcast player count, episode-specific rule variants/items/timers, contestant names as seats/bot labels, and known result metadata).",
+    "description": "Historical reference for episode lineups, matchups, winners, eliminations, and episode-specific rules from The Genius S1-S4, The Devil's Plan S1, and Bloody Game S1.",
+    "coverage": "The records contain no complete turn logs.",
     "fidelity_levels": {
-      "metadata_and_variant": "Exact player count, contestant names, winners/losers, and episode-specific rule overrides (chips, timers, deck variants, items). Deal/moves simulated fresh.",
+      "metadata_and_variant": "Episode player count, available lineup and outcome details, and episode-specific rule variants.",
       "partial_key_moments": "Above plus verified key strategic facts from broadcast summaries.",
-      "full_turn_log": "Exact turn-by-turn replay data (none currently available from public text sources; schema supports dropping them in later)."
+      "full_turn_log": "Complete turn-by-turn play-by-play."
     },
     "sources": [
       "history_raw/wikipedia/The_Genius__Rules_of_the_Game.txt",
@@ -14,16 +14,6 @@
       "rules_raw/the-genius-show/The Genius_ Grand Final.txt",
       "rules_raw/the-genius-show/*.txt (rule changes & final match items)",
       "rules_raw/namuwiki/bloody_game_s1.txt"
-    ]
-  },
-  "toggle_behavior": {
-    "off_label": "Standard Match",
-    "on_label": "Recreate Broadcast",
-    "on_effects": [
-      "Loads the exact contestant count and episode-specific configOverrides (e.g. chip ratio, timer, deck size, items).",
-      "Pre-fills seat labels with the broadcast cast names (host can still assign which seats are human vs AI).",
-      "Displays a spoiler-toggleable 'Broadcast Outcome' card at match end comparing your result against what actually aired.",
-      "If a match record later gains a `turnLog` array, enables step-by-step replay viewer automatically."
     ]
   },
   "matches": [

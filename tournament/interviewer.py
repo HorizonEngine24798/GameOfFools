@@ -35,7 +35,7 @@ from .llm_providers import LLMClient
 from .memory import DualTrackMemory
 
 
-INTERVIEWER_SYSTEM_PROMPT = """You are the Confessional Producer & Interviewer for a 7-day high-stakes strategy survival tournament.
+INTERVIEWER_SYSTEM_PROMPT = """You are the Confessional Producer & Interviewer for a high-stakes strategy survival tournament.
 You are the ONLY staff member who conducts private 1-on-1 confessional interviews in a soundproof room.
 
 STRICT INTERVIEWING PRINCIPLES (Inspired by Cognitive & Documentary Interview Practice):
@@ -141,7 +141,7 @@ class ConfessionalInterviewer:
                     memory.render_agent_memory_block(aid, ag["pieces"])
                     + f"\n\n=== SOUNDPROOF CONFESSIONAL BOOTH (Day {day} · {sim_Clock_label}) ===\n"
                     "Reminder: This 1-on-1 Producer interview is 100% confidential and never shared with other players.\n"
-                    + (f"Earlier in this interview:\n" + "\n".join(f"Producer: {t['q']}\nYou: {t['a']}" for t in turns_qna) + "\n\n" if turns_qna else "")
+                    + (f"Earlier in this interview:\n" + "\n".join(f"Producer: {t['q']}\nYou: {t['a']}" for t in turns_qna) + "\n\n" if turns_qna and not getattr(llm, "protocol", None) else "")
                     + f"Producer asks: \"{question}\"\n\n"
                     'Respond in JSON: {"answer": "your candid response", "scratchpad_update": null or {"mode": "append"|"replace", "content": "..."}}'
                 )
@@ -152,7 +152,7 @@ class ConfessionalInterviewer:
                     schema_hint={"answer": "", "scratchpad_update": None},
                     dry_run_context={"prompt_kind": "interviewee_answer"},
                 )
-                answer = str(a_res.get("answer") or "").strip()
+                answer = str(a_res.get("answer") or "")
                 memory.apply_scratchpad_update(aid, a_res.get("scratchpad_update"))
                 turns_qna.append({"q": question, "a": answer})
 
@@ -203,5 +203,8 @@ class ConfessionalInterviewer:
             "Stepping into the Confessional takes 0 game-clock minutes and is completely secret from other players.\n"
             'Reply in JSON: {"accept_interview": true or false}'
         )
-        res = llm.call_json(ag["endpoint_obj"], sys_prompt, usr, schema_hint={"accept_interview": nudged})
+        res = llm.call_json(
+            ag["endpoint_obj"], sys_prompt, usr, schema_hint={"accept_interview": nudged},
+            dry_run_context={"prompt_kind": "interview_offer", "nudged": nudged},
+        )
         return bool(res.get("accept_interview", nudged))

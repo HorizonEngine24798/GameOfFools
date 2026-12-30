@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from .py_engines import PY_ENGINES
+from .broadcast_readiness import main_match_readiness
 
 BRIDGE_PATH = Path(__file__).resolve().parent / "js_bridge.mjs"
 
@@ -138,7 +139,11 @@ def compute_day_cull_plan(day: int, total_days: int, alive_count: int, ruleset: 
     target_survivors_after_match = alive_count
     is_cull_match = False
 
-    if days_until_finale == 0 and alive_count > 3:
+    # This ruleset guarantees that the last-place player enters the Death
+    # Match; a direct Main Match cull would eliminate them before that match.
+    if ruleset == 'guaranteed_kill':
+        pass
+    elif days_until_finale == 0 and alive_count > 3:
         # Day 6 Pre-Finale Cull: eliminate all but top 3 right in the Main Match!
         target_survivors_after_match = 3
         direct_match_eliminations = alive_count - target_survivors_after_match
@@ -284,7 +289,20 @@ class GameEngineAdapter:
         day: int = 1,
         total_days: int = 7,
         ruleset: str = "devils_plan_s1",
+        require_broadcast_ready: bool = False,
     ) -> str:
+        if require_broadcast_ready and fixed_id:
+            meta = self.catalog.get(fixed_id)
+            if not meta or fixed_id in AGENT_EXCLUDED_GAMES:
+                raise ValueError(f"Fixed main match '{fixed_id}' is unavailable.")
+            ready, reason = main_match_readiness(fixed_id, alive_count, meta["backend"])
+            if not (meta["min_players"] <= alive_count <= meta["max_players"]):
+                raise ValueError(f"Fixed main match '{fixed_id}' does not support {alive_count} players in this engine.")
+            if not ready:
+                raise ValueError(f"Fixed main match '{fixed_id}' is not broadcast-ready: {reason}")
+            if fixed_id in used_games:
+                raise ValueError(f"Fixed main match '{fixed_id}' was already played.")
+            return fixed_id
         if fixed_id and fixed_id in self.catalog and fixed_id not in AGENT_EXCLUDED_GAMES:
             meta = self.catalog[fixed_id]
             if meta["min_players"] <= alive_count <= meta["max_players"]:
@@ -297,7 +315,10 @@ class GameEngineAdapter:
             and m["min_players"] <= alive_count <= m["max_players"]
             and (m["max_players"] >= 3 or alive_count == 2)
             and gid not in used_games
+            and (not require_broadcast_ready or main_match_readiness(gid, alive_count, m["backend"])[0])
         ]
+        if not eligible and require_broadcast_ready:
+            raise ValueError(f"No broadcast-ready unused main match supports {alive_count} players in the active engine.")
         if not eligible:
             eligible = [
                 gid for gid, m in self.catalog.items()
@@ -365,7 +386,7 @@ class GameEngineAdapter:
         chosen_idx = rng.choices(range(len(top_band)), weights=weights, k=1)[0]
         return top_band[chosen_idx][1]
 
-    def create_match(self, game_id: str, players: list[dict[str, Any]], seed: int) -> dict[str, Any]:
+    def create_match(self, game_id: str, players: list[dict[str, Any]], seed: int, *, replay_advantage_for: str | None = None, starting_player: str | None = None, main_match_advantages: bool = False) -> dict[str, Any]:
         if game_id in AGENT_EXCLUDED_GAMES:
             raise ValueError(f"Game '{game_id}' is excluded from AI agent play (human-only performance game).")
         meta = self.catalog[game_id]
@@ -377,14 +398,24 @@ class GameEngineAdapter:
                     "players": players,
                     "seed": seed,
                     "venueMode": meta["venue_mode"],
+                    "replayAdvantageFor": replay_advantage_for,
+                    "mainMatchAdvantages": main_match_advantages,
+                    "config": {"starterId": starting_player} if starting_player else {},
                 },
             )
             return {"session_id": res["sessionId"], "backend": "node_js", "meta": meta}
 
+        if main_match_advantages:
+            raise ValueError("Main Match advantages require the Node game engine.")
         eng = PY_ENGINES[game_id]
         sid = f"py_{self._py_next_id}"
         self._py_next_id += 1
         state = eng.create_initial_state(players, seed)
+        if starting_player:
+            if game_id != "black_and_white" or starting_player not in {p["id"] for p in players}:
+                raise ValueError("Invalid explicit starting player.")
+            state["turnPlayerId"] = starting_player
+            state["leadPlayer"] = starting_player
         self._py_sessions[sid] = {"engine": eng, "state": state}
         return {"session_id": sid, "backend": "python", "meta": meta}
 
@@ -433,6 +464,13 @@ class GameEngineAdapter:
             "results": eng.get_results(next_state) if term else None,
         }
 
+    def purchase_advantage(self, handle: dict[str, Any], player_id: str, advantage_id: str,
+                           spendable_pieces: int) -> dict[str, Any]:
+        return self._rpc("purchase_advantage", {
+            "sessionId": handle["session_id"], "playerId": player_id,
+            "advantageId": advantage_id, "spendablePieces": spendable_pieces,
+        })["receipt"]
+
     def destroy_match(self, handle: dict[str, Any]) -> None:
         sid = handle["session_id"]
         if handle["backend"] == "node_js":
@@ -445,8 +483,14 @@ class GameEngineAdapter:
 
     def close(self) -> None:
         if self._node_proc:
+            proc = self._node_proc
             try:
-                self._node_proc.terminate()
+                proc.terminate()
+                proc.wait(timeout=3)
             except Exception:
-                pass
+                proc.kill()
+                proc.wait()
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream:
+                    stream.close()
             self._node_proc = None

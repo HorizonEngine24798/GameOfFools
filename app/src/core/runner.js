@@ -1,8 +1,9 @@
 import { createRng } from './rng.js';
 import { getGameEntry, chooseBotDecision } from './registry.js';
+import { MatchAdvantages, SOLO_ADVANTAGE_PIECES } from './matchAdvantages.js';
 
 export class MatchRunner {
-  constructor({ gameId, players, seed, config = {}, broadcastPreset = null }) {
+  constructor({ gameId, players, seed, config = {}, soloAdvantageBuyer = null }) {
     const entry = getGameEntry(gameId);
     if (!entry) throw new Error(`Game ${gameId} is not implemented`);
     this.entry = entry;
@@ -10,7 +11,9 @@ export class MatchRunner {
     this.seed = seed;
     this.botRng = createRng(seed ^ 0x9E3779B9);
     this.state = this.module.createInitialState(players, seed, config);
-    this.broadcastPreset = broadcastPreset;
+    this.soloAdvantageBuyer = soloAdvantageBuyer;
+    this.advantageShop = soloAdvantageBuyer ? new MatchAdvantages() : null;
+    this.advantageBalance = SOLO_ADVANTAGE_PIECES;
     this.aiTraces = [];
     this.listeners = new Set();
   }
@@ -20,8 +23,8 @@ export class MatchRunner {
     return () => this.listeners.delete(fn);
   }
 
-  _notify(events = []) {
-    for (const fn of this.listeners) fn(this, events);
+  _notify(events = [], action, actor) {
+    for (const fn of this.listeners) fn(this, events, action, actor);
   }
 
   getViewFor(viewerId) {
@@ -37,14 +40,34 @@ export class MatchRunner {
   }
 
   getResults() {
-    return this.module.getResults(this.state);
+    const results = this.module.getResults(this.state);
+    return this.advantageShop ? this.advantageShop.resolve(results) : results;
+  }
+
+  getAdvantageShop(playerId) {
+    if (!this.advantageShop || this.soloAdvantageBuyer !== playerId || this.isTerminal()) return null;
+    const canBuy = this.getLegalActionsFor(playerId).length > 0;
+    return {
+      balance: this.advantageBalance,
+      offers: canBuy ? this.advantageShop.offers(this.state, playerId) : [],
+      receipts: this.advantageShop.receiptsFor(playerId),
+    };
+  }
+
+  buyAdvantage(playerId, id) {
+    const shop = this.getAdvantageShop(playerId);
+    if (!shop?.offers.some((offer) => offer.id === id)) throw new Error('This advantage is unavailable.');
+    const { nextState, receipt, balance } = this.advantageShop.purchase(this.state, playerId, id, shop.balance);
+    this.state = nextState;
+    this.advantageBalance = balance;
+    this._notify([{ type: 'ADVANTAGE_PURCHASED', playerId, id, cost: receipt.cost }], null, playerId);
   }
 
   submitHumanAction(playerId, action) {
     if (this.isTerminal()) return;
     const { nextState, events } = this.module.applyAction(this.state, playerId, action);
     this.state = nextState;
-    this._notify(events);
+    this._notify(events, action, playerId);
   }
 
   stepBotTurn() {
@@ -72,7 +95,7 @@ export class MatchRunner {
     this.aiTraces.push(traceEntry);
     if (this.aiTraces.length > 30) this.aiTraces.shift();
 
-    this._notify(events);
+    this._notify(events, decision.action, pid);
     return traceEntry;
   }
 }

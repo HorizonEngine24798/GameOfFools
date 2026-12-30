@@ -18,10 +18,6 @@ if command -v python3 >/dev/null 2>&1; then
 elif command -v python >/dev/null 2>&1; then
   open_browser
   exec python server.py "$PORT"
-elif command -v npx >/dev/null 2>&1; then
-  echo "Python 3 not found; falling back to static server on http://localhost:${PORT}/ ..."
-  open_browser
-  exec npx --yes serve -l "$PORT" .
 else
   echo "Error: Python 3 not found. Install Python 3 to run GameOfFools LAN & AI Survival Server."
   exit 1

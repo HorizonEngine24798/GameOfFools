@@ -3,44 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="GameOfFools — Fan-made browser strategy game collection featuring 45 tabletop & survival games, LAN multiplayer, and AI deception research lab." />
-  <title>GameOfFools — 45 Survival Strategy Games</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%2326292B'/%3E%3Ccircle cx='11.5' cy='16' r='4.2' fill='%23FFFFFF'/%3E%3Cpolygon points='21,10.5 26.5,21.5 15.5,21.5' fill='%230088CC'/%3E%3C/svg%3E" />
+  <meta name="description" content="GameOfFools — Fan-made browser strategy game collection featuring tabletop and survival games, LAN multiplayer, and AI deception research lab." />
+  <title>GameOfFools — Survival Strategy Games</title>
   <link rel="stylesheet" href="./styles/transit.css" />
+  <link rel="stylesheet" href="./styles/club.css" />
+  <link rel="stylesheet" href="./styles/appearance.css" />
+  <link rel="stylesheet" href="./styles/setup.css" />
 </head>
 <body>
+  <a class="skip-link" href="#app-root">Skip to content</a>
   <header class="app-topbar">
-    <div class="brand-group" id="brand-home" style="cursor:pointer;" title="Return to Games Catalog">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="24" height="24" rx="6" fill="#26292B" />
-        <circle cx="12" cy="16" r="4" fill="#FFFFFF" />
-        <polygon points="20,11 25,21 15,21" fill="#0088CC" />
-      </svg>
-      <div>
-        <h1 class="brand-title">GameOfFools</h1>
-        <div class="brand-subtitle">45 Strategy Games · LAN &amp; AI Lab</div>
+    <div class="topbar-inner">
+      <button class="club-brand" id="brand-home" aria-label="GameOfFools home">
+        Game<span>Of</span>Fools
+      </button>
+      <nav class="club-nav" aria-label="Main navigation">
+        <button id="nav-lobby" class="active">Singleplayer</button>
+        <button id="nav-multiplayer">Multiplayer</button>
+        <a href="./review/">AI Review <span aria-hidden="true">↗</span></a>
+      </nav>
+      <div class="topbar-controls">
+        <button id="btn-back-lobby" class="btn btn-sm" hidden>Leave table</button>
+        <div id="app-preferences"></div>
       </div>
-    </div>
-
-    <nav class="pill-toggle topbar-nav" aria-label="Platform Sections">
-      <button id="nav-lobby" class="active">Games</button>
-      <button id="nav-multiplayer">LAN Multiplayer</button>
-      <button id="nav-survival">AI Survival Lab</button>
-      <button id="nav-ailab">Benchmarks</button>
-    </nav>
-
-    <div class="topbar-controls">
-      <div class="pill-toggle" aria-label="Theme Mode">
-        <button id="btn-theme-faithful" class="active">Faithful</button>
-        <button id="btn-theme-imaginative">Imaginative</button>
-      </div>
-      <button id="btn-sound" class="btn btn-sm">Sound: OFF</button>
-      <button id="btn-back-lobby" class="btn btn-sm" style="display:none;">Back to Lobby</button>
     </div>
   </header>
 
-  <main id="app-root" class="app-container">
-    <div class="surface-card">Loading GameOfFools platform...</div>
+  <main id="app-root" class="app-container" tabindex="-1">
+    <p role="status">Loading games…</p>
   </main>
 
   <footer class="app-footer" role="contentinfo">

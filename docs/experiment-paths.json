@@ -1,0 +1,23 @@
+{
+  "experiments/.terra-recovery-rehearsal-20261229": "experiments/terra/archive/day-01-rehearsal",
+  "experiments/episode-delivery": "experiments/luna/archive/episode-delivery",
+  "experiments/luna-day2-prepared": "experiments/luna/season/day-02",
+  "experiments/luna-day3": "experiments/luna/season/day-03",
+  "experiments/luna-day4": "experiments/luna/season/day-04",
+  "experiments/luna-day5": "experiments/luna/season/day-05",
+  "experiments/luna-day5-interviews": "experiments/luna/season/luna-day5-interviews",
+  "experiments/luna-episode-20261228-fresh": "experiments/luna/season/day-01",
+  "experiments/luna-episode-rerun-79a3248": "experiments/luna/archive/luna-episode-rerun-79a3248",
+  "experiments/luna-episode-restarted": "experiments/luna/archive/luna-episode-restarted",
+  "experiments/luna-five-day-before-result-correction": "experiments/luna/archive/luna-five-day-before-result-correction",
+  "experiments/luna-five-day-halted-20261227-0116": "experiments/luna/archive/luna-five-day-halted-20261227-0116",
+  "experiments/luna-five-day-halted-20261227-0125": "experiments/luna/archive/luna-five-day-halted-20261227-0125",
+  "experiments/terra-low-day1-20261228": "experiments/terra/archive/day-01-halted",
+  "experiments/terra-low-day1-recovered-20261229": "experiments/terra/season/day-01",
+  "experiments/terra-low-day2-20261229": "experiments/terra/season/day-02",
+  "experiments/terra-low-day3-20261229": "experiments/terra/season/day-03",
+  "experiments/terra-low-day4-20261229": "experiments/terra/season/day-04",
+  "experiments/terra-low-day5-20261229": "experiments/terra/season/day-05",
+  "experiments/terra-low-season-interviews-20261229": "experiments/terra/season/interviews",
+  "experiments/terra_low_launcher.py": "experiments/terra/terra_low_launcher.py"
+}

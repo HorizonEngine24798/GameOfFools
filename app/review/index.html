@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Review · GameOfFools</title>
+  <link rel="stylesheet" href="../styles/transit.css">
+  <link rel="stylesheet" href="../styles/club.css">
+  <link rel="stylesheet" href="../styles/appearance.css">
+  <link rel="stylesheet" href="../styles/setup.css">
+</head>
+<body>
+  <a class="skip-link" href="#review-panel">Skip to review</a>
+  <header class="app-topbar">
+    <div class="topbar-inner">
+      <a class="club-brand" href="../">Game<span>Of</span>Fools</a>
+      <nav class="club-nav" aria-label="Main navigation">
+        <a href="../">Singleplayer</a>
+        <a href="../?mode=multiplayer">Multiplayer</a>
+        <a href="./" aria-current="page">AI Review</a>
+      </nav>
+      <div class="topbar-controls"><div id="app-preferences"></div></div>
+    </div>
+  </header>
+  <main class="app-container">
+    <header class="club-page-head">
+      <h1>AI Review</h1>
+      <p>Inspect tournament decisions and outcomes, or compare the built-in opponents.</p>
+    </header>
+    <nav class="review-nav club-segment" aria-label="Review tools">
+      <a href="#replays" data-tab="replays">Replays</a>
+      <a href="#review" data-tab="review">Raw files</a>
+      <a href="#tournaments" data-tab="tournaments">Server runs</a>
+      <a href="#benchmarks" data-tab="benchmarks">Benchmarks</a>
+    </nav>
+    <section id="review-panel" aria-label="AI review workspace" tabindex="-1"></section>
+  </main>
+  <script type="module" src="../src/review.js"></script>
+</body>
+</html>

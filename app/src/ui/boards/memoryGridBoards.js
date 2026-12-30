@@ -1,3 +1,4 @@
+import { createBoardState } from './boardState.js';
 import { renderSituationBanner, renderLegendBar, renderLogBox, playerColorById } from '../boardHelpers.js';
 import { HEX_LINES, normalizeLine } from '../../games/hexagon.js';
 
@@ -31,13 +32,17 @@ function hexPoints(cx, cy, r = 28) {
   return pts.join(' ');
 }
 
-let selectedHexes = [];
-let hexCountdownTimer = null;
-let hexCountdownBoardId = null;
-let hexSecondsLeft = 45;
+const getState = createBoardState(() => ({
+  selectedHexes: [],
+  hexCountdownTimer: null,
+  hexCountdownContainer: null,
+  hexCountdownBoardId: null,
+  hexSecondsLeft: 45,
+}));
 
 export function renderMemoryGridBoard(container, view, legalActions, onAction, ctx) {
-  const { humanId } = ctx;
+  const ui = getState(container, ctx);
+  const { humanId, tutorial } = ctx;
   const gid = view.gameId;
   const isFinished = view.phase === 'finished';
   const myTurn = !isFinished && view.turnPlayerId === humanId;
@@ -46,18 +51,24 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
   // 1. HEXAGON
   if (gid === 'hexagon') {
     if (view.subPhase === 'memorize') {
-      selectedHexes = [];
-      if (hexCountdownBoardId !== view.boardId) {
-        hexCountdownBoardId = view.boardId;
-        hexSecondsLeft = view.memorizeSeconds || 45;
-        if (hexCountdownTimer) clearInterval(hexCountdownTimer);
-        hexCountdownTimer = setInterval(() => {
-          hexSecondsLeft = Math.max(0, hexSecondsLeft - 1);
+      ui.selectedHexes = [];
+      if (!tutorial && (ui.hexCountdownBoardId !== view.boardId || ui.hexCountdownContainer !== container)) {
+        if (ui.hexCountdownBoardId !== view.boardId) ui.hexSecondsLeft = view.memorizeSeconds || 45;
+        ui.hexCountdownBoardId = view.boardId;
+        ui.hexCountdownContainer = container;
+        if (ui.hexCountdownTimer) clearInterval(ui.hexCountdownTimer);
+        ui.hexCountdownTimer = setInterval(() => {
+          if (!container.isConnected) {
+            clearInterval(ui.hexCountdownTimer);
+            ui.hexCountdownTimer = null;
+            return;
+          }
+          ui.hexSecondsLeft = Math.max(0, ui.hexSecondsLeft - 1);
           const badge = container.querySelector('#hex-timer-val');
-          if (badge) badge.textContent = `${hexSecondsLeft}s`;
-          if (hexSecondsLeft <= 0) {
-            clearInterval(hexCountdownTimer);
-            hexCountdownTimer = null;
+          if (badge) badge.textContent = `${ui.hexSecondsLeft}s`;
+          if (ui.hexSecondsLeft <= 0) {
+            clearInterval(ui.hexCountdownTimer);
+            ui.hexCountdownTimer = null;
             if (view.turnPlayerId === humanId && view.subPhase === 'memorize') {
               onAction({ type: 'FINISH_MEMORIZE' });
             }
@@ -72,8 +83,8 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
           isMyTurn: myTurn,
           isFinished: false,
           activePlayer,
-          rightMetricLabel: 'Memorize Timer',
-          rightMetricValue: `<span id="hex-timer-val">${hexSecondsLeft}s</span>`,
+          rightMetricLabel: tutorial ? '' : 'Memorize Timer',
+          rightMetricValue: tutorial ? '' : `<span id="hex-timer-val">${ui.hexSecondsLeft}s</span>`,
         })}
 
         <div style="max-width:390px;margin:0 auto;">
@@ -83,7 +94,7 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
               const val = view.digits ? view.digits[id] : '?';
               const letter = String.fromCharCode(65 + id);
               return `
-                <g>
+                <g data-hex-study="${id}">
                   <polygon points="${hexPoints(cx, cy, 28)}" fill="#FFF9E6" stroke="#26292B" stroke-width="2.2" />
                   <text x="${cx}" y="${cy - 10}" text-anchor="middle" font-size="10" font-weight="700" fill="#646B70">${letter}</text>
                   <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#26292B">${val}</text>
@@ -101,21 +112,21 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
       `;
 
       container.querySelector('#btn-hex-ready')?.addEventListener('click', () => {
-        if (hexCountdownTimer) { clearInterval(hexCountdownTimer); hexCountdownTimer = null; }
+        if (ui.hexCountdownTimer) { clearInterval(ui.hexCountdownTimer); ui.hexCountdownTimer = null; }
         onAction({ type: 'FINISH_MEMORIZE' });
       });
       return;
     }
 
-    if (hexCountdownTimer) { clearInterval(hexCountdownTimer); hexCountdownTimer = null; }
+    if (!tutorial && ui.hexCountdownTimer) { clearInterval(ui.hexCountdownTimer); ui.hexCountdownTimer = null; }
     const validAxisSet = new Set(HEX_LINES.map(normalizeLine));
-    const selNorm = selectedHexes.length === 3 ? normalizeLine(selectedHexes) : '';
-    const isStraightAxis = selectedHexes.length === 3 && validAxisSet.has(selNorm);
+    const selNorm = ui.selectedHexes.length === 3 ? normalizeLine(ui.selectedHexes) : '';
+    const isStraightAxis = ui.selectedHexes.length === 3 && validAxisSet.has(selNorm);
     const alreadyFound = view.foundLines.includes(selNorm);
 
     let lineOverlay = '';
-    if (selectedHexes.length >= 2) {
-      const pts = selectedHexes.map((id) => hexCenter(id).join(',')).join(' ');
+    if (ui.selectedHexes.length >= 2) {
+      const pts = ui.selectedHexes.map((id) => hexCenter(id).join(',')).join(' ');
       lineOverlay = `<polyline points="${pts}" fill="none" stroke="${isStraightAxis ? '#008D4C' : '#E53935'}" stroke-width="4" stroke-linecap="round" opacity="0.75" />`;
     }
 
@@ -142,7 +153,7 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
         <svg viewBox="0 0 350 300" style="width:100%;height:auto;">
           ${HEX_LAYOUT.map((rowObj) => rowObj.ids.map((id) => {
             const [cx, cy] = hexCenter(id);
-            const isSel = selectedHexes.includes(id);
+            const isSel = ui.selectedHexes.includes(id);
             const letter = String.fromCharCode(65 + id);
             const revDigit = isFinished && view.digits ? view.digits[id] : null;
             return `
@@ -169,9 +180,9 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
       ${myTurn ? `
         <div class="action-bar">
           <button id="btn-hex-submit" class="btn btn-success" ${isStraightAxis && !alreadyFound ? '' : 'disabled'}>
-            Submit ${selectedHexes.map((i) => String.fromCharCode(65 + i)).join('-') || '3 Letters'} ${selectedHexes.length === 3 && !isStraightAxis ? '(Not a straight line!)' : alreadyFound ? '(Already claimed!)' : ''}
+            Submit ${ui.selectedHexes.map((i) => String.fromCharCode(65 + i)).join('-') || '3 Letters'} ${ui.selectedHexes.length === 3 && !isStraightAxis ? '(Not a straight line!)' : alreadyFound ? '(Already claimed!)' : ''}
           </button>
-          <button id="btn-hex-clear" class="btn btn-sm" ${selectedHexes.length ? '' : 'disabled'}>Clear</button>
+          <button id="btn-hex-clear" class="btn btn-sm" ${ui.selectedHexes.length ? '' : 'disabled'}>Clear</button>
           <button id="btn-hex-pass" class="btn btn-sm">Pass Turn</button>
         </div>
       ` : ''}
@@ -183,22 +194,22 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
       container.querySelectorAll('g[data-hex]').forEach((g) => {
         g.addEventListener('click', () => {
           const id = Number(g.dataset.hex);
-          if (selectedHexes.includes(id)) selectedHexes = selectedHexes.filter((x) => x !== id);
-          else if (selectedHexes.length < 3) selectedHexes = [...selectedHexes, id];
+          if (ui.selectedHexes.includes(id)) ui.selectedHexes = ui.selectedHexes.filter((x) => x !== id);
+          else if (ui.selectedHexes.length < 3) ui.selectedHexes = [...ui.selectedHexes, id];
           renderMemoryGridBoard(container, view, legalActions, onAction, ctx);
         });
       });
       container.querySelector('#btn-hex-submit')?.addEventListener('click', () => {
-        const indices = selectedHexes.slice().sort((a, b) => a - b);
-        selectedHexes = [];
+        const indices = ui.selectedHexes.slice().sort((a, b) => a - b);
+        ui.selectedHexes = [];
         onAction({ type: 'SUBMIT_LINE', indices });
       });
       container.querySelector('#btn-hex-clear')?.addEventListener('click', () => {
-        selectedHexes = [];
+        ui.selectedHexes = [];
         renderMemoryGridBoard(container, view, legalActions, onAction, ctx);
       });
       container.querySelector('#btn-hex-pass')?.addEventListener('click', () => {
-        selectedHexes = [];
+        ui.selectedHexes = [];
         onAction({ type: 'PASS' });
       });
     }
@@ -226,7 +237,7 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
       rightMetricValue: `${view.scores[humanId]} : ${view.scores[opp.id]}`,
     })}
 
-    <div class="grid-board" style="grid-template-columns:repeat(4, 72px);gap:8px;padding:12px;">
+    <div class="grid-board fitted-grid" style="--grid-columns:4;--grid-width:336px;gap:8px;padding:8px;">
       ${view.visibleTiles.map((item, idx) => {
         const letter = String.fromCharCode(65 + idx);
         const isOpen = item !== null;
@@ -237,12 +248,12 @@ export function renderMemoryGridBoard(container, view, legalActions, onAction, c
         return `
           <button
             class="tile-btn ${isOpen ? 'tile-white' : 'tile-hidden'}"
-            style="width:72px;height:72px;border-color:${isMatched ? ownerColor : 'var(--color-stroke-default)'};cursor:${clickable ? 'pointer' : 'default'};opacity:1;"
+            style="border-color:${isMatched ? ownerColor : 'var(--color-stroke-default)'};cursor:${clickable ? 'pointer' : 'default'};opacity:1;"
             data-sp-tile="${idx}"
             ${clickable ? '' : 'disabled'}
           >
             ${isOpen
-              ? `<span style="font-size:22px;">${item.sym}</span><span style="font-size:11px;color:var(--color-text-secondary);">${letter} · #${item.id}</span>`
+              ? `<span style="font-size:22px;">${item.sym}</span><span style="font-size:11px;color:var(--color-tile-dark);">${letter} · #${item.id}</span>`
               : `<span style="font-size:20px;font-weight:800;">${letter}</span>`}
           </button>
         `;

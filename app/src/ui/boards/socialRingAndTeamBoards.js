@@ -1,11 +1,15 @@
+import { createBoardState } from './boardState.js';
 import { renderSituationBanner, renderLegendBar, renderLogBox, playerColor } from '../boardHelpers.js';
 import { renderWeaponSvg } from '../icons.js';
 
-let draftJury = [];
-let draftKing = null;
-let draftQueen = null;
+const getState = createBoardState(() => ({
+  draftJury: [],
+  draftKing: null,
+  draftQueen: null,
+}));
 
 export function renderSocialRingAndTeamBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const gid = view.gameId;
   const isFinished = view.phase === 'finished';
@@ -22,7 +26,7 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
       const kind = item || 'unknown';
       const label = item ? item.replace('_', ' ').toUpperCase() : 'HIDDEN';
       return `
-        <span class="badge" style="background:#FFFFFF;padding:4px 8px;gap:5px;">
+        <span class="badge" style="background:var(--color-bg-surface);padding:4px 8px;gap:5px;">
           ${renderWeaponSvg(kind, 16)}
           <span>${side}: <strong>${label}</strong></span>
         </span>
@@ -41,7 +45,7 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
               <span class="player-avatar" style="width:26px;height:26px;font-size:11px;background:${playerColor(p)};">${p.monogram}</span>
               <strong style="font-size:13px;">${p.displayName}</strong>
             </div>
-            ${isLeader ? '<span class="badge" style="background:#FFF9E6;border-color:#F2B705;">★ LEADER</span>' : ''}
+            ${isLeader ? '<span class="badge" style="background:var(--color-panel-gold);border-color:#F2B705;">★ LEADER</span>' : ''}
             ${dead ? '<span class="badge">ELIMINATED</span>' : ''}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
@@ -77,7 +81,7 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
         { icon: renderWeaponSvg('shield', 16), label: 'Shield (blocks 1 Sword)' },
       ])}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:14px;">
         <div>
           <div class="hud-label">Team A ${myTeam === 'A' ? '(Your Faction)' : '(Opposing Faction)'}</div>
           <div style="display:flex;flex-direction:column;gap:8px;">${teamA.map(renderFighter).join('')}</div>
@@ -100,8 +104,8 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
   // 2. DISTRIBUTION GAME
   if (gid === 'distribution_game') {
     const others = view.players.filter((p) => p.id !== humanId);
-    if (!draftKing || draftKing === humanId) draftKing = others[0]?.id;
-    if (!draftQueen || draftQueen === humanId || draftQueen === draftKing) draftQueen = others[1]?.id;
+    if (!ui.draftKing || ui.draftKing === humanId) ui.draftKing = others[0]?.id;
+    if (!ui.draftQueen || ui.draftQueen === humanId || ui.draftQueen === ui.draftKing) ui.draftQueen = others[1]?.id;
 
     container.innerHTML = `
       ${renderSituationBanner({
@@ -121,7 +125,7 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
       ${view.knownRoyals && !isFinished ? `<div class="rules-special-callout" style="margin-bottom:12px;"><strong>You are Royalty!</strong> King: ${view.players.find((p) => p.id === view.knownRoyals.kingId)?.displayName} · Queen: ${view.players.find((p) => p.id === view.knownRoyals.queenId)?.displayName}</div>` : ''}
 
       <div class="hud-label">Official Distribution Order (1st → ${view.order.length}th)</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));gap:8px;margin-bottom:16px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 150px), 1fr));gap:8px;margin-bottom:16px;">
         ${view.order.map((pid, idx) => {
           const p = view.players.find((x) => x.id === pid);
           return `
@@ -142,32 +146,32 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
           <div style="display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;">
             <label style="font-size:12.5px;font-weight:600;">King:
               <select id="sel-dist-king" class="btn btn-sm">
-                ${others.map((p) => `<option value="${p.id}" ${draftKing === p.id ? 'selected' : ''}>${p.displayName}</option>`).join('')}
+                ${others.map((p) => `<option value="${p.id}" ${ui.draftKing === p.id ? 'selected' : ''}>${p.displayName}</option>`).join('')}
               </select>
             </label>
             <label style="font-size:12.5px;font-weight:600;">Queen:
               <select id="sel-dist-queen" class="btn btn-sm">
-                ${others.map((p) => `<option value="${p.id}" ${draftQueen === p.id ? 'selected' : ''}>${p.displayName}</option>`).join('')}
+                ${others.map((p) => `<option value="${p.id}" ${ui.draftQueen === p.id ? 'selected' : ''}>${p.displayName}</option>`).join('')}
               </select>
             </label>
-            <button id="btn-dist-vote" class="btn btn-primary" ${draftKing !== draftQueen ? '' : 'disabled'}>Submit Royal Vote</button>
+            <button id="btn-dist-vote" class="btn btn-primary" ${ui.draftKing !== ui.draftQueen ? '' : 'disabled'}>Submit Royal Vote</button>
           </div>
         </div>
       ` : ''}
     `;
     if (myTurn) {
       container.querySelector('#sel-dist-king')?.addEventListener('change', (e) => {
-        draftKing = e.target.value;
-        if (draftQueen === draftKing) draftQueen = others.find((p) => p.id !== draftKing)?.id;
+        ui.draftKing = e.target.value;
+        if (ui.draftQueen === ui.draftKing) ui.draftQueen = others.find((p) => p.id !== ui.draftKing)?.id;
         renderSocialRingAndTeamBoard(container, view, legalActions, onAction, ctx);
       });
       container.querySelector('#sel-dist-queen')?.addEventListener('change', (e) => {
-        draftQueen = e.target.value;
-        if (draftKing === draftQueen) draftKing = others.find((p) => p.id !== draftQueen)?.id;
+        ui.draftQueen = e.target.value;
+        if (ui.draftKing === ui.draftQueen) ui.draftKing = others.find((p) => p.id !== ui.draftQueen)?.id;
         renderSocialRingAndTeamBoard(container, view, legalActions, onAction, ctx);
       });
       container.querySelector('#btn-dist-vote')?.addEventListener('click', () => {
-        onAction({ type: 'VOTE_ROYALTY', kingGuess: draftKing, queenGuess: draftQueen });
+        onAction({ type: 'VOTE_ROYALTY', kingGuess: ui.draftKing, queenGuess: ui.draftQueen });
       });
     }
     return;
@@ -177,8 +181,8 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
   const n = view.players.length;
   const cx = 210, cy = 175, rx = 165, ry = 132;
   const jSize = view.jurySize || 3;
-  if (gid === 'jury_game' && view.subPhase === 'nominate' && myTurn && draftJury.length === 0) {
-    draftJury = [humanId];
+  if (gid === 'jury_game' && view.subPhase === 'nominate' && myTurn && ui.draftJury.length === 0) {
+    ui.draftJury = [humanId];
   }
 
   container.innerHTML = `
@@ -190,7 +194,7 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
         ? `Match Complete — ${(view.winnerTeam || '').toUpperCase()} Victory!`
         : myTurn
           ? (gid === 'jury_game'
-              ? (view.subPhase === 'nominate' ? `You are Foreperson! Click seats around the ring to select ${jSize} Jurors (${draftJury.length}/${jSize}).` : 'You are on the Jury! Cast your secret Verdict below.')
+              ? (view.subPhase === 'nominate' ? `You are Foreperson! Click seats around the ring to select ${jSize} Jurors (${ui.draftJury.length}/${jSize}).` : 'You are on the Jury! Cast your secret Verdict below.')
               : `Your Secret Role is ${view.knownRoles[humanId].toUpperCase()}. Click a target around the ring or Pass!`)
           : `${activePlayer?.displayName} is acting...`,
       isMyTurn: myTurn,
@@ -210,13 +214,13 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
           { label: '<strong>Officer:</strong> Eliminate Terrorists · <strong>Terrorists:</strong> Infect all Citizens' },
         ])}
 
-    <div style="position:relative;width:420px;height:350px;max-width:100%;margin:0 auto 14px auto;background:#F8FAFC;border:2px solid var(--color-border-crisp);border-radius:16px;">
+    <div style="position:relative;width:420px;height:350px;max-width:100%;margin:0 auto 14px auto;background:var(--color-panel-soft);border:2px solid var(--color-border-crisp);border-radius:16px;">
       <svg viewBox="0 0 420 350" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
         <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#C4C9CE" stroke-width="2.5" stroke-dasharray="6 4" />
-        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#26292B">
+        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--club-ink)">
           ${gid === 'virus_game' ? `CURE: ${view.cureProgress} / 2` : `VERDICTS: ${view.guiltyCount}G · ${view.notGuiltyCount}NG`}
         </text>
-        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="10" fill="#646B70">SEATING RING (#1 → #${n})</text>
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="10" fill="var(--club-muted)">SEATING RING (#1 → #${n})</text>
       </svg>
 
       ${view.players.map((p, i) => {
@@ -226,16 +230,16 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
         const dead = view.alive && !view.alive[p.id];
         const inf = view.infected?.[p.id];
         const roleKnown = view.knownRoles?.[p.id] && view.knownRoles[p.id] !== '?' ? view.knownRoles[p.id] : null;
-        const inDraft = gid === 'jury_game' && view.subPhase === 'nominate' && draftJury.includes(p.id);
+        const inDraft = gid === 'jury_game' && view.subPhase === 'nominate' && ui.draftJury.includes(p.id);
         const onJury = view.nominatedJury?.includes(p.id);
 
         return `
           <button
             data-ring-pid="${p.id}"
-            style="position:absolute;left:${leftPct.toFixed(1)}%;top:${topPct.toFixed(1)}%;transform:translate(-50%,-50%);min-width:88px;padding:5px 7px;border-radius:8px;background:${inDraft || onJury ? '#E1F5FE' : '#FFFFFF'};border:2px solid ${inDraft || onJury ? '#0088CC' : inf ? '#E53935' : playerColor(p)};opacity:${dead ? 0.4 : 1};cursor:${myTurn && !dead ? 'pointer' : 'default'};text-align:center;"
+            style="position:absolute;left:${leftPct.toFixed(1)}%;top:${topPct.toFixed(1)}%;transform:translate(-50%,-50%);width:22%;padding:4px 2px;border-radius:8px;background:${inDraft || onJury ? 'var(--color-panel-blue)' : 'var(--color-bg-surface)'};border:2px solid ${inDraft || onJury ? '#0088CC' : inf ? '#E53935' : playerColor(p)};opacity:${dead ? 0.4 : 1};cursor:${myTurn && !dead ? 'pointer' : 'default'};text-align:center;"
           >
-            <div style="font-size:11px;font-weight:700;white-space:nowrap;">#${i + 1} ${p.displayName.slice(0, 9)}</div>
-            <div style="font-size:9.5px;font-weight:600;color:${inf ? '#C62828' : '#646B70'};">
+            <div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${i + 1} ${p.displayName.slice(0, 9)}</div>
+            <div style="font-size:9.5px;font-weight:600;color:${inf ? 'var(--color-error-ink)' : 'var(--club-muted)'};">
               ${dead ? 'ELIMINATED' : inf ? 'INFECTED' : roleKnown ? roleKnown.replace('_', ' ').toUpperCase() : 'Seat ' + (i + 1)}
             </div>
           </button>
@@ -245,8 +249,8 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
 
     ${myTurn && gid === 'jury_game' && view.subPhase === 'nominate' ? `
       <div class="action-bar">
-        <button id="btn-jury-nom" class="btn btn-primary" ${draftJury.length === jSize ? '' : 'disabled'}>
-          Confirm Jury Slate (${draftJury.length}/${jSize})
+        <button id="btn-jury-nom" class="btn btn-primary" ${ui.draftJury.length === jSize ? '' : 'disabled'}>
+          Confirm Jury Slate (${ui.draftJury.length}/${jSize})
         </button>
       </div>
     ` : ''}
@@ -276,14 +280,14 @@ export function renderSocialRingAndTeamBoard(container, view, legalActions, onAc
       container.querySelectorAll('button[data-ring-pid]').forEach((b) => {
         b.addEventListener('click', () => {
           const pid = b.dataset.ringPid;
-          if (draftJury.includes(pid)) draftJury = draftJury.filter((x) => x !== pid);
-          else if (draftJury.length < jSize) draftJury = [...draftJury, pid];
+          if (ui.draftJury.includes(pid)) ui.draftJury = ui.draftJury.filter((x) => x !== pid);
+          else if (ui.draftJury.length < jSize) ui.draftJury = [...ui.draftJury, pid];
           renderSocialRingAndTeamBoard(container, view, legalActions, onAction, ctx);
         });
       });
       container.querySelector('#btn-jury-nom')?.addEventListener('click', () => {
-        const slate = draftJury.slice();
-        draftJury = [];
+        const slate = ui.draftJury.slice();
+        ui.draftJury = [];
         onAction({ type: 'NOMINATE_JURY', jury: slate });
       });
     }

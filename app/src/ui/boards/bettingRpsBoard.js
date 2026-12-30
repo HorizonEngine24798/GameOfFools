@@ -1,3 +1,4 @@
+import { createBoardState } from './boardState.js';
 import {
   renderSymbolSvg,
   renderChipStack,
@@ -9,9 +10,12 @@ import {
 } from '../visuals.js';
 import { renderSituationBanner } from '../boardHelpers.js';
 
-let selectedOutcome = 'win';
+const getState = createBoardState(() => ({
+  selectedOutcome: 'win',
+}));
 
 export function renderBettingRpsBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const opp = view.players.find((p) => p.id !== humanId);
   const isFinished = view.subPhase === 'finished' || view.phase === 'finished';
@@ -47,12 +51,12 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
     })}
 
     <!-- Both Players & Stacks -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin-bottom:14px;">
       ${[view.players.find((p) => p.id === humanId), opp].map((p) => {
         const isPlay = view.playPlayerId === p.id;
         const isBet = view.betPlayerId === p.id;
         return `
-          <div style="padding:10px 12px;border-radius:8px;border:2px solid ${view.turnPlayerId === p.id ? 'var(--color-line-1)' : 'var(--color-border-crisp)'};background:#FFF;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <div style="padding:10px 12px;border-radius:8px;border:2px solid ${view.turnPlayerId === p.id ? 'var(--color-line-1)' : 'var(--color-border-crisp)'};background:var(--color-bg-surface);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <div>
               <strong style="font-size:13px;">${p.displayName}${p.id === humanId ? ' (You)' : ''}</strong>
               <div style="margin-top:3px;">
@@ -111,10 +115,10 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
 
     <!-- Action Controls -->
     ${myTurn && betActions.length > 0 ? (() => {
-      const amountsForOutcome = betActions.filter((a) => a.amount > 0 && a.outcome === selectedOutcome);
+      const amountsForOutcome = betActions.filter((a) => a.amount > 0 && a.outcome === ui.selectedOutcome);
       const passBet = betActions.find((a) => a.amount === 0);
       return `
-        <div style="padding:14px;border-radius:10px;border:2px solid var(--color-border-crisp);background:#FAFBFC;margin-bottom:16px;">
+        <div style="padding:14px;border-radius:10px;border:2px solid var(--color-border-crisp);background:var(--color-panel-soft);margin-bottom:16px;">
           <div class="hud-label" style="text-align:center;margin-bottom:8px;">Step 1: Select Predicted Outcome & Payout Odds</div>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
             ${[
@@ -122,7 +126,7 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
               { id: 'lose', label: 'PLAYER LOSES', mult: 'pays 1:1 (draw = refund)' },
               ...(view.allowDrawBet ? [{ id: 'draw', label: 'DRAW', mult: 'pays 2:1' }] : []),
             ].map((o) => `
-              <button class="btn ${selectedOutcome === o.id ? 'btn-accent' : ''}" data-bet-out="${o.id}" style="min-width:128px;display:flex;flex-direction:column;align-items:center;gap:2px;">
+              <button class="btn ${ui.selectedOutcome === o.id ? 'btn-accent' : ''}" data-bet-out="${o.id}" style="min-width:128px;display:flex;flex-direction:column;align-items:center;gap:2px;">
                 <strong>${o.label}</strong>
                 <span style="font-size:10.5px;opacity:0.85;">${o.mult}</span>
               </button>
@@ -132,7 +136,7 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
             ${passBet ? `<button class="btn" data-bet-amt="0">No chips — Bet 0</button>` : ''}
             ${amountsForOutcome.map((a) => `
-              <button class="btn btn-success" data-bet-amt="${a.amount}">Wager ${a.amount} Chip${a.amount > 1 ? 's' : ''} on ${selectedOutcome.toUpperCase()}</button>
+              <button class="btn btn-success" data-bet-amt="${a.amount}">Wager ${a.amount} Chip${a.amount > 1 ? 's' : ''} on ${ui.selectedOutcome.toUpperCase()}</button>
             `).join('')}
           </div>
         </div>
@@ -169,7 +173,7 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
   if (myTurn) {
     container.querySelectorAll('button[data-bet-out]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedOutcome = btn.dataset.betOut;
+        ui.selectedOutcome = btn.dataset.betOut;
         renderBettingRpsBoard(container, view, legalActions, onAction, ctx);
       });
     });
@@ -178,7 +182,7 @@ export function renderBettingRpsBoard(container, view, legalActions, onAction, c
         const amt = Number(btn.dataset.betAmt);
         const found = amt === 0
           ? betActions.find((a) => a.amount === 0)
-          : betActions.find((a) => a.amount === amt && a.outcome === selectedOutcome);
+          : betActions.find((a) => a.amount === amt && a.outcome === ui.selectedOutcome);
         if (found) onAction(found);
       });
     });

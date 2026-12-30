@@ -104,7 +104,7 @@ export const bettingBlackAndWhiteGame = {
       const sum = a.reduce((s, x) => s + x, 0);
       const validTiles = q.length === 10 && new Set(q).size === 10 && q.every((t) => t >= 0 && t <= 9);
       const validAlloc = a.length === 10 && sum === state.startingChips && a.every((x) => x >= 1);
-      if (!validTiles || !validAlloc) throw new Error('Invalid tile schedule or 30-chip allocation');
+      if (!validTiles || !validAlloc) throw new Error(`Invalid tile schedule or ${state.startingChips}-chip allocation`);
 
       const queues = { ...state.queues, [playerId]: q.slice() };
       const allocs = { ...state.allocs, [playerId]: a.slice() };

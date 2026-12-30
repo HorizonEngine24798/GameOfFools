@@ -43,6 +43,8 @@ import { stormyStockMarketGame } from '../games/stormyStockMarket.js';
 import { virusGame } from '../games/virusGame.js';
 import { rulesRaceGame } from '../games/rulesRace.js';
 import { distributionGame } from '../games/distributionGame.js';
+import { signalLedgerGame } from '../games/signalLedger.js';
+import { relayGridGame } from '../games/relayGrid.js';
 
 import { chooseBlackAndWhiteAction } from '../ai/bots/blackAndWhiteBot.js';
 import { chooseBlackAndWhite2Action } from '../ai/bots/blackAndWhite2Bot.js';
@@ -74,6 +76,8 @@ import { chooseHowMuchAction } from '../ai/bots/howMuchBot.js';
 import { chooseDoubtYutnoriAction } from '../ai/bots/doubtYutnoriBot.js';
 import { chooseEquationHiLoAction } from '../ai/bots/equationHiLoBot.js';
 import { chooseFormulaGameAction } from '../ai/bots/formulaGameBot.js';
+import { chooseSignalLedgerAction } from '../ai/bots/signalLedgerBot.js';
+import { chooseRelayGridAction } from '../ai/bots/relayGridBot.js';
 import {
   chooseFoodChainAction,
   chooseZombieAction,
@@ -99,6 +103,8 @@ import {
 } from '../ai/bots/raceAndCardBots.js';
 
 export const PLAYABLE_GAMES = {
+  signal_ledger: { module: signalLedgerGame, bot: chooseSignalLedgerAction, aiFamily: 'Bluff / Bayesian Inference', impossibleSummary: 'Estimates truth and bluff parity from revealed rounds and values scans by their expected score impact.' },
+  relay_grid: { module: relayGridGame, bot: chooseRelayGridAction, aiFamily: 'Team Planning / Resource Allocation', impossibleSummary: 'Estimates route strength from public tile reserves, revealed plans, and visible teammate commitments.' },
   black_and_white: { module: blackAndWhiteGame, bot: chooseBlackAndWhiteAction, aiFamily: 'Hidden-Info / Bayesian Nash', impossibleSummary: 'Regret-Matching Nash Equilibrium + Bayesian belief sampling over consistent tile histories.' },
   black_and_white_2: { module: blackAndWhite2Game, bot: chooseBlackAndWhite2Action, aiFamily: 'Hidden-Info / Budget Nash', impossibleSummary: 'Regret-Matching Nash over 99-point budget & 20-pt lamp uncertainty.' },
   betting_black_and_white: { module: bettingBlackAndWhiteGame, bot: chooseBettingBlackAndWhiteAction, aiFamily: 'Hidden-Info / Bayesian EV', impossibleSummary: 'Bayesian bet-signal pot-odds solver.' },

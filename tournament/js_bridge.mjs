@@ -55,6 +55,7 @@ import { stormyStockMarketGame } from '../app/src/games/stormyStockMarket.js';
 import { virusGame } from '../app/src/games/virusGame.js';
 import { rulesRaceGame } from '../app/src/games/rulesRace.js';
 import { distributionGame } from '../app/src/games/distributionGame.js';
+import { MatchAdvantages } from '../app/src/core/matchAdvantages.js';
 
 // Note: Pure memory/math performance games (memory_maze, same_picture_number_hunt, hexagon,
 // gyul_hap, mystery_sign, equation_hi_lo, formula_game, expression_auction, chain_auction, open_pass)
@@ -100,13 +101,90 @@ const AGENT_GAME_MODULES = Object.fromEntries(
   ].map((mod) => [mod.id, mod])
 );
 
+function applyReplayAdvantage(gameId, state, beneficiary) {
+  const opponent = state.players.find(p => p.id !== beneficiary).id;
+  switch (gameId) {
+    case 'black_and_white':
+      state.starterId = state.turnPlayerId = opponent;
+      break;
+    case 'black_and_white_2':
+      state.points[beneficiary] += 2;
+      break;
+    case 'betting_black_and_white':
+      state.wonChips[beneficiary] += 1;
+      break;
+    case 'indian_poker':
+    case 'indian_holdem':
+    case 'double_sided_poker':
+    case 'sun_moon_star':
+      state.chips[beneficiary] += 1;
+      break;
+    case 'betting_rps':
+      state.starterIdx = state.players.findIndex(p => p.id === beneficiary);
+      state.turnPlayerId = beneficiary;
+      break;
+    case 'number_chess':
+    case 'laser_chess':
+    case 'nine_mens_morris':
+      state.turnPlayerId = beneficiary;
+      break;
+    case 'quattro':
+      return { beneficiary, openingCard: { ...state.hands[opponent][0] } };
+    case 'twelve_chess':
+      state.reserves[beneficiary].push('man');
+      state.reserveUids[beneficiary].push('sudden-death-man');
+      break;
+    case 'strategy_yutnori':
+      state.pieces[beneficiary][0] = 1;
+      break;
+    default:
+      throw new Error(`No replay advantage for ${gameId}`);
+  }
+  return null;
+}
+
 const sessions = new Map();
 let nextSessionId = 1;
+
+const STARTING_BONUS_FIELDS = {
+  stormy_stock_market: 'cash',
+  coop_holdem: 'chips',
+  doubt_yutnori: 'pos',
+  seed_poker: 'chips',
+  scamming_horse_race: 'chips',
+  indian_holdem: 'chips',
+  double_sided_poker: 'chips',
+  betting_rps: 'chips',
+  betting_black_and_white: 'wonChips',
+};
+
+function applyStartingBonuses(gameId, state, recipients) {
+  const field = STARTING_BONUS_FIELDS[gameId];
+  const resources = field && state[field];
+  if (!Array.isArray(recipients) || new Set(recipients).size !== recipients.length ||
+      !resources || recipients.some(id => !Object.hasOwn(resources, id))) {
+    throw new Error(`Invalid starting bonus for ${gameId}`);
+  }
+  for (const id of recipients) resources[id] += 1;
+}
 
 function activeRoundPlayerIds(state) {
   return (state.players || [])
     .map((p) => p.id)
     .filter((pid) => !state.alive || state.alive[pid] !== false);
+}
+
+function legalFor(sess, playerId) {
+  const { module: mod, state, venueMode, boothQueue } = sess;
+  if (venueMode !== 'dealer_booth') return mod.getLegalActions(state, playerId);
+  if (mod.isTerminal(state) || boothQueue.has(playerId) || !activeRoundPlayerIds(state).includes(playerId)) return [];
+  return mod.getLegalActions({ ...state, turnPlayerId: playerId }, playerId);
+}
+
+function matchResults(sess) {
+  if (!sess.module.isTerminal(sess.state)) return null;
+  const result = sess.module.getResults(sess.state);
+  return sess.shop ? sess.shop.resolve(result) : result;
 }
 
 const rl = readline.createInterface({
@@ -143,17 +221,23 @@ rl.on('line', (line) => {
     }
 
     if (method === 'create_match') {
-      const { gameId, players, seed, config = {}, venueMode = 'seated_table' } = params;
+      const { gameId, players, seed, config = {}, venueMode = 'seated_table', replayAdvantageFor,
+        startingBonusRecipients, mainMatchAdvantages = false } = params;
       const mod = AGENT_GAME_MODULES[gameId];
       if (!mod) throw new Error(`Unknown or excluded AI tournament gameId: ${gameId}`);
       const sid = `m_${nextSessionId++}`;
       const state = mod.createInitialState(players, seed, config);
+      if (startingBonusRecipients !== undefined) {
+        applyStartingBonuses(gameId, state, startingBonusRecipients);
+      }
       sessions.set(sid, {
         gameId,
         module: mod,
         state,
+        replayClue: replayAdvantageFor ? applyReplayAdvantage(gameId, state, replayAdvantageFor) : null,
         venueMode,
         boothQueue: new Map(),
+        shop: mainMatchAdvantages ? new MatchAdvantages() : null,
       });
       reply(id, {
         sessionId: sid,
@@ -179,7 +263,7 @@ rl.on('line', (line) => {
         turnPlayerId: nextTurn,
         round: state.round ?? 1,
         totalRounds: state.totalRounds ?? state.rounds ?? null,
-        results: mod.isTerminal(state) ? mod.getResults(state) : null,
+        results: matchResults(sess),
       });
       return;
     }
@@ -187,23 +271,30 @@ rl.on('line', (line) => {
     if (method === 'get_player_context') {
       const { playerId } = params;
       const view = mod.getPlayerView(state, playerId);
-      let legalActions;
-      if (sess.venueMode === 'dealer_booth') {
-        if (mod.isTerminal(state) || sess.boothQueue.has(playerId) || (state.alive && state.alive[playerId] === false)) {
-          legalActions = [];
-        } else {
-          legalActions = mod.getLegalActions({ ...state, turnPlayerId: playerId }, playerId);
-          view.submittedPlayers = Array.from(sess.boothQueue.keys());
-        }
-      } else {
-        legalActions = mod.getLegalActions(state, playerId);
+      if (sess.replayClue?.beneficiary === playerId) {
+        view.suddenDeathOpeningCard = sess.replayClue.openingCard;
       }
+      const legalActions = legalFor(sess, playerId);
+      if (sess.venueMode === 'dealer_booth' && !mod.isTerminal(state) && !sess.boothQueue.has(playerId) &&
+          activeRoundPlayerIds(state).includes(playerId)) view.submittedPlayers = Array.from(sess.boothQueue.keys());
+      const receipts = sess.shop?.receiptsFor(playerId);
+      if (receipts?.length) view.myMainMatchAdvantages = receipts;
       reply(id, {
         view,
         legalActions,
+        ...(sess.shop && { advantageOffers: legalActions.length ? sess.shop.offers(state, playerId) : [] }),
         terminal: mod.isTerminal(state),
         turnPlayerId: state.turnPlayerId,
       });
+      return;
+    }
+
+    if (method === 'purchase_advantage') {
+      const { playerId, advantageId, spendablePieces } = params;
+      if (!sess.shop || !legalFor(sess, playerId).length) throw new Error('No purchase is available on this turn.');
+      const { nextState, receipt } = sess.shop.purchase(state, playerId, advantageId, spendablePieces);
+      sess.state = nextState;
+      reply(id, { receipt });
       return;
     }
 
@@ -246,7 +337,7 @@ rl.on('line', (line) => {
           terminal: mod.isTerminal(curState),
           turnPlayerId: curState.turnPlayerId,
           round: curState.round ?? 1,
-          results: mod.isTerminal(curState) ? mod.getResults(curState) : null,
+          results: matchResults(sess),
         });
         return;
       }
@@ -258,7 +349,7 @@ rl.on('line', (line) => {
         terminal: mod.isTerminal(nextState),
         turnPlayerId: nextState.turnPlayerId,
         round: nextState.round ?? 1,
-        results: mod.isTerminal(nextState) ? mod.getResults(nextState) : null,
+        results: matchResults(sess),
       });
       return;
     }

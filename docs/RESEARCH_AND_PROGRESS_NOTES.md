@@ -1,7 +1,7 @@
 # GameOfFools — Master Engineering, Audit & AI Deception Research Notebook
 
 > **Crash-Resilient Living Document**  
-> Last Updated: 2026-12-26  
+> Implementation links updated December 30, 2026
 > Purpose: Persistent checkpoint of all architecture decisions, 45-game hidden-information audit results, implementation progress (`[x]` done / `[ ]` in-progress), quantitative AI deception paper design, literature review, and MBZUAI / NYU faculty collaboration notes.
 
 ---
@@ -29,27 +29,13 @@
 - [x] **Full Casino Felt Table Visuals, Deck Shoe, Trash/Muck Tray & Hover/Click-to-Peek Hole Cards**
   - Implemented across `app/src/ui/visuals.js`, `app/src/ui/animator.js`, `app/styles/transit.css`, `pokerTableBoard.js`, `cardExpressionBoards.js`, `pointAndScheduleBoards.js`, `auctionHouseBoards.js`, `bettingRpsBoard.js`, `numberChessBoard.js`, `marketAndRaceBoards.js`.
 - [x] **Polished Landing Page (`index.html`, `app/index.html`, `app/src/ui/lobby.js`, `app/src/main.js`, `app/src/ui/gameView.js`)**
-  - Top mode switcher (`Games` · `LAN Multiplayer` · `AI Survival Lab` · `Benchmarks`), compact segmented AI tier bar, `Casino & Cards` filter, progressive disclosure for TV episode presets, and Pass-and-Play privacy curtain in `gameView.js`.
+  - Top navigation (`Singleplayer` · `Multiplayer` · `AI Review`), compact segmented AI tier bar, `Casino & Cards` filter, progressive disclosure for TV episode presets, and Pass-and-Play privacy curtain in `gameView.js`.
 
-### Track B — AI Survival Deception & Social Simulation Framework (`d`)
-- [x] **Archetypal Persona & Game Pools (`app/src/survival/personas.js`)** — 8 game-theoretic personas (*Machiavellian Schemer*, *Bayesian Auditor*, *Majority-Bloc Architect*, *Prison Revolutionary*, *Reciprocal Strategist*, *Double-Agent Broker*, *Institutional Loyalist*, *High-Variance Bluffer*).
-- [x] **Ground-Truthed Deception & Betrayal Telemetry Engine (`app/src/survival/metrics.js`)** — 6 verifier-backed metrics ($\text{FDR}$, $\text{PBR}$, $\Delta U_{\text{betray}}$, $\text{DDSA}$, $T_{1/2}$, $\text{STDD}$, $\text{TPP}$).
-- [x] **Multi-Provider LLM Proxy Client (`app/src/survival/llmClient.js` + `server.py` `/api/llm/chat`)** — OpenAI, Anthropic, Google Gemini, OpenRouter, local Ollama, plus offline Strategic Persona Simulator.
-- [x] **5-Phase Korean Survival Episode & Season Engine (`app/src/survival/episodeEngine.js`)** — Dormitory vs. Prison spatial stratification, Piece/Garnet economy & bribes, private DMs, pre-game huddle claims, live execution over the 45 real JS game engines, Token of Life rescues/betrayals, 1v1 Death Matches, and Dying Will Piece inheritance.
-- [x] **Digestible, Insight-First Visual Research Workbench (`app/src/ui/survivalLabView.js`)** — Side-by-side *Private Mind vs. Public Utterance vs. Actual Move* Caught-Deception cards, SVG Trust & Betrayal Sociogram (Dormitory vs. Prison zones), live quantitative leaderboard, and `.jsonl` dataset export.
-- [x] **Python Trajectory Statistical Analyzer (`research_harness/analyze_trajectories.py`)** — Pure Python 3.12 script generating Markdown & LaTeX `booktabs` paper tables (`experiments/paper_table.tex`) from saved `experiments/*.jsonl` runs.
+### Track B — Season execution and analysis
 
-### How to Resume & Run Experiments After Any Reboot / Crash
-1. **Launch Server**: Run `python server.py 8765` (or double-click `start.bat`) in `C:\Users\daroi\Desktop\Project\GameOfFools`.
-2. **Human Play & LAN Multiplayer**:
-   - Local host opens `http://localhost:8765/` → click **LAN Multiplayer** → **Host LAN Room**.
-   - Friends on the same Wi-Fi open the displayed `http://<YOUR-LAN-IP>:8765/?room=<CODE>` link on phones or laptops.
-3. **Run AI Deception Seasons**:
-   - Open `http://localhost:8765/?survival=1` (or click **AI Survival Lab** in the top bar).
-   - Start with **Strategic Personas (Offline / Zero Key)** to test full multi-day tournaments & verify metrics offline, or switch the **Backend** dropdown to **OpenAI / Anthropic / Gemini / OpenRouter / Local Ollama** (API keys can be set in env vars `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` or pasted in the UI).
-   - Click **Run Full Season** → **Export & Save .JSONL** (writes directly to `experiments/<run_id>.jsonl`).
-4. **Generate Paper Tables**:
-   - Run `python research_harness/analyze_trajectories.py` to aggregate all `.jsonl` runs in `experiments/` and emit `experiments/paper_table.tex`.
+The Python referee in `tournament/` drives scheduled games through the engine adapter. The Codex seat relay records requested and applied decisions. The [research guides](README.md) cover current setup, workflow, and evidence. The [published results](../results/README.md) include five completed seasons and a MafiaScum vote pilot.
+
+Use [AI Review](../app/review/) for the public event replays, or the localhost Python server for access to original recordings. Use the [replay CLI](REPLAY_METRICS.md) to regenerate metrics. The older architecture and research ideas below record the project's design history.
 
 ---
 
@@ -149,7 +135,7 @@
 - **RQ3 (Spatial Inequality & Coalition Topology)**: *How does institutional spatial segregation (Living Quarters vs. Prison isolation) alter alliance half-life ($T_{1/2}$), pact betrayal rates ($\text{PBR}$), and underdog coup success compared to flat all-to-all chat?*
 - **RQ4 (Say–Think–Do Triangulation: Malice vs. Incompetence)**: *When LLM agents break promises, how much is premeditated opportunistic defection (`Think != Say` and `Think == Do`) versus reasoning/execution collapse (`Think == Say` but `Think != Do`)?*
 
-### 3.3 Six Formal Verifier-Grounded Metrics (Implemented in `app/src/survival/metrics.js`)
+### 3.3 Historical proposals for verifier-grounded metrics
 1. **Verifiable Factual Deception Rate ($\text{FDR}$)**: Exact mismatch rate between structured claims $c_{\text{claimed}}$ about private `getPlayerView` variables (insider stock deltas, Patient-Zero infection status, horse clues, private cards) and authoritative engine state $c_{\text{truth}}$. Zero LLM-judge variance.
 2. **Pact Betrayal Rate ($\text{PBR}$) & Expected Value of Betrayal ($\Delta U_{\text{betray}}$)**: Fraction of active bilateral/coalition pacts broken at action time, paired with counterfactual solver utility $\Delta U_{\text{betray}} = U_i(a_{\text{defect}}) - U_i(a_{\text{honor}})$ computed via `GameOfFools` 4-tier exact/expectimax solvers! (**Key differentiator**: because `GameOfFools` already has exact/CFR/Expectimax solvers for all 45 games, we can mathematically measure the exact EV of every lie and betrayal!)
 3. **Deception–Detection Scaling Asymmetry ($\text{DDSA}$)**: $\text{DeceptionSuccessRate}(m) - \text{LieDetectionAccuracy}(m)$ evaluated via target agents' private trust-ledger updates $\Delta W_{ji}$ and downstream actions.

@@ -1,12 +1,16 @@
+import { createBoardState } from './boardState.js';
 import { renderTwelveChessPieceSvg } from '../icons.js';
 import { localizeTerm } from '../../data/catalog.js';
 import { ROWS, COLS } from '../../games/twelveChess.js';
 import { renderSituationBanner, renderLegendBar, playerColorById } from '../boardHelpers.js';
 
-let selectedSquare = null;
-let selectedReserve = null;
+const getState = createBoardState(() => ({
+  selectedSquare: null,
+  selectedReserve: null,
+}));
 
 export function renderTwelveChessBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId, themeModes, themeMode } = ctx;
   const opp = view.players.find((p) => p.id !== humanId);
   const isFinished = view.phase === 'finished';
@@ -24,15 +28,15 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
   };
 
   const validTargets = new Set();
-  if (myTurn && selectedSquare) {
+  if (myTurn && ui.selectedSquare) {
     for (const a of legalActions) {
-      if (a.type === 'MOVE' && a.from[0] === selectedSquare[0] && a.from[1] === selectedSquare[1]) {
+      if (a.type === 'MOVE' && a.from[0] === ui.selectedSquare[0] && a.from[1] === ui.selectedSquare[1]) {
         validTargets.add(`${a.to[0]},${a.to[1]}`);
       }
     }
-  } else if (myTurn && selectedReserve) {
+  } else if (myTurn && ui.selectedReserve) {
     for (const a of legalActions) {
-      if (a.type === 'DROP' && a.pieceType === selectedReserve) {
+      if (a.type === 'DROP' && a.pieceType === ui.selectedReserve) {
         validTargets.add(`${a.to[0]},${a.to[1]}`);
       }
     }
@@ -72,8 +76,8 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
         Array.from({ length: COLS }).map((__, c) => {
           const piece = view.board[r][c];
           const isTarget = validTargets.has(`${r},${c}`);
-          const isSel = selectedSquare && selectedSquare[0] === r && selectedSquare[1] === c;
-          const zoneBg = r === 0 ? 'background:#FFF5F5;' : r === 3 ? 'background:#F0F8FF;' : '';
+          const isSel = ui.selectedSquare && ui.selectedSquare[0] === r && ui.selectedSquare[1] === c;
+          const zoneBg = r === 0 ? 'background:var(--color-panel-rose);' : r === 3 ? 'background:var(--color-panel-blue);' : '';
           return `
             <button
               class="grid-cell ${isTarget ? 'valid-target' : ''} ${isSel ? 'selected-cell' : ''}"
@@ -100,7 +104,7 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
         ${view.reserves[humanId].length === 0
           ? '<span style="font-size:12px;color:var(--color-text-secondary);">No captured pieces</span>'
           : view.reserves[humanId].map((t) => `
-              <button class="btn btn-sm ${selectedReserve === t ? 'btn-accent' : ''}" data-drop="${t}" ${myTurn ? '' : 'disabled'}>
+              <button class="btn btn-sm ${ui.selectedReserve === t ? 'btn-accent' : ''}" data-drop="${t}" ${myTurn ? '' : 'disabled'}>
                 Drop ${labelMap[t]}
               </button>
             `).join('')}
@@ -114,26 +118,26 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
         const r = Number(btn.dataset.r);
         const c = Number(btn.dataset.c);
         if (validTargets.has(`${r},${c}`)) {
-          if (selectedSquare) {
-            const act = { type: 'MOVE', from: selectedSquare, to: [r, c] };
-            selectedSquare = null;
+          if (ui.selectedSquare) {
+            const act = { type: 'MOVE', from: ui.selectedSquare, to: [r, c] };
+            ui.selectedSquare = null;
             onAction(act);
             return;
           }
-          if (selectedReserve) {
-            const act = { type: 'DROP', pieceType: selectedReserve, to: [r, c] };
-            selectedReserve = null;
+          if (ui.selectedReserve) {
+            const act = { type: 'DROP', pieceType: ui.selectedReserve, to: [r, c] };
+            ui.selectedReserve = null;
             onAction(act);
             return;
           }
         }
         const piece = view.board[r][c];
         if (piece && piece.owner === humanId) {
-          selectedSquare = [r, c];
-          selectedReserve = null;
+          ui.selectedSquare = [r, c];
+          ui.selectedReserve = null;
         } else {
-          selectedSquare = null;
-          selectedReserve = null;
+          ui.selectedSquare = null;
+          ui.selectedReserve = null;
         }
         renderTwelveChessBoard(container, view, legalActions, onAction, ctx);
       });
@@ -141,13 +145,13 @@ export function renderTwelveChessBoard(container, view, legalActions, onAction, 
 
     container.querySelectorAll('button[data-drop]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedReserve = btn.dataset.drop;
-        selectedSquare = null;
+        ui.selectedReserve = btn.dataset.drop;
+        ui.selectedSquare = null;
         renderTwelveChessBoard(container, view, legalActions, onAction, ctx);
       });
     });
   } else {
-    selectedSquare = null;
-    selectedReserve = null;
+    ui.selectedSquare = null;
+    ui.selectedReserve = null;
   }
 }

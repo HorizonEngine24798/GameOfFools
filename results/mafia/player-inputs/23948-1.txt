@@ -1,0 +1,16 @@
+You are Iris, a Town player with no special ability. Use only this ballot record.
+It is Day 1 and everyone is alive. Town tries to eliminate Mafia. A majority of 7 votes eliminates a player. A new vote replaces the voter's previous vote. An unvote clears it.
+Living players: Amara, Ben, Clara, Daniel, Elena, Farah, Gabriel, Hana, Iris, Jonah, Leila, Maya, Noah.
+Your current vote: none.
+Current vote totals: Ben 1, Clara 1, Daniel 2, Iris 1, Leila 1.
+Public ballot history, oldest first:
+- Daniel → Daniel
+- Farah → Leila
+- Amara → Daniel
+- Jonah → Daniel
+- Clara → Iris
+- Ben → Clara
+- Daniel → Ben
+
+Cast one vote. Choose a living player other than yourself. Options: Amara, Ben, Clara, Daniel, Elena, Farah, Gabriel, Hana, Jonah, Leila, Maya, Noah.
+Return JSON with "vote" (one exact option) and "statement" (one short sentence you would say to the table).

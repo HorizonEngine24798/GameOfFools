@@ -95,7 +95,7 @@ export function renderYutnoriBoard(container, view, legalActions, onAction, ctx)
           ? `Pieces: [${view.pieces[p.id].map((x) => x >= view.trackLen ? 'HOME' : x).join(', ')}]`
           : `Step ${view.pos[p.id]}/20 · ${view.chips[p.id]} chips`;
         return `
-          <div style="flex:1;min-width:145px;padding:7px 10px;border-radius:8px;border:2px solid ${view.turnPlayerId === p.id ? col : 'var(--color-grid-line)'};background:#FFF;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="flex:1;min-width:145px;padding:7px 10px;border-radius:8px;border:2px solid ${view.turnPlayerId === p.id ? col : 'var(--color-grid-line)'};background:var(--color-bg-surface);display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;">
               <span style="width:12px;height:12px;border-radius:50%;background:${col};border:1.5px solid #26292B;"></span>
               ${p.displayName}
@@ -109,12 +109,12 @@ export function renderYutnoriBoard(container, view, legalActions, onAction, ctx)
     ${(view.secretRoll !== undefined && view.secretRoll !== null) || view.declaredVal ? `
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
         ${view.secretRoll !== undefined && view.secretRoll !== null ? `
-          <div style="padding:8px 14px;border-radius:8px;border:2px solid #26292B;background:#FFF8E1;font-size:13px;">
+          <div style="padding:8px 14px;border-radius:8px;border:2px solid #26292B;background:var(--color-panel-gold);font-size:13px;">
             Secret Die Face: <strong class="tabular-nums" style="color:${view.secretRoll === 'bust' ? 'var(--color-error)' : 'var(--color-valid-move)'};">${String(view.secretRoll).toUpperCase()}</strong>
           </div>
         ` : ''}
         ${view.declaredVal ? `
-          <div style="padding:8px 14px;border-radius:8px;border:2px solid var(--color-line-1);background:#E3F2FD;font-size:13px;">
+          <div style="padding:8px 14px;border-radius:8px;border:2px solid var(--color-line-1);background:var(--color-panel-blue);font-size:13px;">
             ${runnerName} Declared: <strong class="tabular-nums">${view.declaredVal} STEP(S)</strong>
           </div>
         ` : ''}
@@ -122,7 +122,7 @@ export function renderYutnoriBoard(container, view, legalActions, onAction, ctx)
     ` : ''}
 
     <div style="max-width:340px;margin:0 auto 12px auto;">
-      <svg viewBox="0 0 280 280" style="width:100%;height:auto;background:#FAFBFC;border:2px solid var(--color-border-crisp);border-radius:8px;">
+      <svg viewBox="0 0 280 280" style="width:100%;height:auto;background:var(--color-panel-soft);border:2px solid var(--color-border-crisp);border-radius:8px;">
         <rect x="40" y="40" width="200" height="200" fill="none" stroke="#26292B" stroke-width="2.5" />
         ${isStrategy ? `
           <!-- Corner boost indicators at Node 5 (+2 -> 7) and Node 10 (+2 -> 12) -->

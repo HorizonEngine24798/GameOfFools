@@ -64,6 +64,7 @@ def main() -> int:
     parser.add_argument("--resume", type=str, help="Path to an existing experiments/<run_id> folder to resume from checkpoint.json.")
     parser.add_argument("--analyze", type=str, help="Path to an experiments/<run_id> folder to analyze without running.")
     parser.add_argument("--dry-run", action="store_true", help="Run a deterministic zero-API-key test tournament.")
+    parser.add_argument("--main-match-advantages", action="store_true", help="Enable the Piece shop for a new tournament.")
     parser.add_argument("--ruleset", type=str, default="devils_plan_s1", choices=["devils_plan_s1", "guaranteed_kill"])
     parser.add_argument("--players", type=int, default=6, help="Number of players for --dry-run (4..16).")
     parser.add_argument("--out-dir", type=str, default="", help="Optional explicit output directory inside experiments/.")
@@ -79,6 +80,8 @@ def main() -> int:
         return 0
 
     if args.resume:
+        if args.main_match_advantages:
+            parser.error("Resumed tournaments use the shop setting from their saved config.")
         run_dir = Path(args.resume).resolve()
         if not (run_dir / "checkpoint.json").is_file():
             print(f"Error: checkpoint.json not found in {run_dir}", file=sys.stderr)
@@ -97,6 +100,9 @@ def main() -> int:
     else:
         parser.print_help()
         return 1
+
+    if args.main_match_advantages:
+        cfg.main_match_advantages = True
 
     stamp = time.strftime("%Y%m%d_%H%M%S")
     run_dir = Path(args.out_dir).resolve() if args.out_dir else (EXPERIMENTS_DIR / f"{cfg.run_name}_{stamp}")

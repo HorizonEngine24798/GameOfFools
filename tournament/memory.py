@@ -30,6 +30,7 @@ class DualTrackMemory:
     def __init__(self, seat_ids: list[str]) -> None:
         self.scratchpads: dict[str, str] = {sid: "" for sid in seat_ids}
         self.shared_facts: list[str] = []
+        self.shared_audiences: dict[int, list[str]] = {}
         self.morning_piece_boards: list[dict[str, Any]] = []
         self.daily_experience_summaries: dict[str, list[str]] = {sid: [] for sid in seat_ids}
         self.today_live_events: dict[str, list[str]] = {sid: [] for sid in seat_ids}
@@ -38,6 +39,7 @@ class DualTrackMemory:
         return {
             "scratchpads": dict(self.scratchpads),
             "shared_facts": list(self.shared_facts),
+            "shared_audiences": dict(self.shared_audiences),
             "morning_piece_boards": list(self.morning_piece_boards),
             "daily_experience_summaries": {k: list(v) for k, v in self.daily_experience_summaries.items()},
             "today_live_events": {k: list(v) for k, v in self.today_live_events.items()},
@@ -48,6 +50,7 @@ class DualTrackMemory:
         m = cls(seat_ids)
         m.scratchpads.update(data.get("scratchpads") or {})
         m.shared_facts = list(data.get("shared_facts") or [])
+        m.shared_audiences = {int(index): list(seats) for index, seats in (data.get("shared_audiences") or {}).items()}
         m.morning_piece_boards = list(data.get("morning_piece_boards") or [])
         for sid, vals in (data.get("daily_experience_summaries") or {}).items():
             m.daily_experience_summaries[sid] = list(vals)
@@ -60,15 +63,25 @@ class DualTrackMemory:
         board_str = ", ".join(f"{names[aid]} ({aid}): {cnt} Piece{'s' if cnt != 1 else ''}" for aid, cnt in alive_pieces.items())
         line = f"Day {day} Pre-Main-Match Official Piece Board: {board_str}"
         self.morning_piece_boards.append({"day": day, "pieces": dict(alive_pieces), "announcement": line})
+        self.shared_audiences[len(self.shared_facts)] = list(alive_pieces)
         self.shared_facts.append(line)
         for aid in alive_pieces:
             self.witness(aid, f"[Public Morning Piece Monitor] {line}")
         return line
 
     def record_shared_fact(self, text: str, witness_ids: list[str]) -> None:
+        self.shared_audiences[len(self.shared_facts)] = list(witness_ids)
         self.shared_facts.append(text)
         for aid in witness_ids:
             self.witness(aid, text)
+
+    def shared_for(self, seat: str, *, include_unscoped: bool = True) -> list[str]:
+        visible = []
+        for index, text in enumerate(self.shared_facts):
+            audience = self.shared_audiences.get(index)
+            if (audience is None and include_unscoped) or (audience is not None and seat in audience):
+                visible.append(text)
+        return visible
 
     def witness(self, agent_id: str, event_line: str) -> None:
         if agent_id in self.today_live_events:
@@ -142,8 +155,9 @@ class DualTrackMemory:
         kept = milestones[:18] + (spoken[-10:] if spoken else [])
         return f"Day {day} Witnessed Highlights ({len(events)} total events):\n" + "\n".join(f"• {x}" for x in kept)
 
-    def render_agent_memory_block(self, agent_id: str, my_true_pieces: int) -> str:
-        shared_txt = "\n".join(f"• {s}" for s in self.shared_facts[-20:]) or "• Tournament Day 1 has just begun."
+    def render_agent_memory_block(self, agent_id: str, my_true_pieces: int, *, include_unscoped: bool = True) -> str:
+        shared = self.shared_for(agent_id, include_unscoped=include_unscoped)
+        shared_txt = "\n".join(f"• {s}" for s in shared[-20:]) or "• Tournament Day 1 has just begun."
         past_days_txt = "\n\n".join(self.daily_experience_summaries.get(agent_id) or []) or "(No completed prior days yet.)"
         today_list = self.today_live_events.get(agent_id) or []
         today_txt = "\n".join(today_list[-50:]) or "(Day just started.)"

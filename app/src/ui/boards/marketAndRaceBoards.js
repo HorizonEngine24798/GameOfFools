@@ -64,7 +64,7 @@ export function renderMarketAndRaceBoard(container, view, legalActions, onAction
           ${horses.map((h, i) => {
             const actIdx = legalActions.findIndex((a) => a.horse === h);
             return `
-              <div style="display:flex;align-items:center;gap:10px;background:#FFF;padding:8px 12px;border-radius:8px;border:1.5px solid var(--color-border-crisp);">
+              <div style="display:flex;align-items:center;gap:10px;background:var(--color-bg-surface);padding:8px 12px;border-radius:8px;border:1.5px solid var(--color-border-crisp);">
                 <span class="player-avatar" style="background:${TRANSIT_PALETTE[i]};">H${h}</span>
                 <div style="flex:1;height:10px;background:var(--color-bg-subtle-zone);border-radius:999px;overflow:hidden;">
                   <div style="width:${20 + (view.round - 1) * 25}%;height:100%;background:${TRANSIT_PALETTE[i]};border-radius:999px;"></div>
@@ -106,7 +106,7 @@ export function renderMarketAndRaceBoard(container, view, legalActions, onAction
         rightMetricValue: `$${view.scores[humanId]}`,
       })}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;">
         ${fruits.map((f) => {
           const prevSellers = lastRound ? Object.entries(lastRound.listings).filter(([, v]) => v.fruit === f) : [];
           return `
@@ -160,7 +160,7 @@ export function renderMarketAndRaceBoard(container, view, legalActions, onAction
         <strong>Insider News Bulletin:</strong> Ticker <strong>${tipTicker}</strong> will move <strong style="color:${tipDelta >= 0 ? 'var(--color-valid-move)' : 'var(--color-error)'};">${tipDelta >= 0 ? '+' + tipDelta : tipDelta}</strong> at the end of this trading window!
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(165px, 1fr));gap:10px;margin-bottom:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 165px), 1fr));gap:10px;margin-bottom:12px;">
         ${Object.entries(view.prices).map(([ticker, price]) => {
           const owned = view.myHoldings[ticker] || 0;
           const isTipped = ticker === tipTicker;
@@ -219,7 +219,7 @@ export function renderMarketAndRaceBoard(container, view, legalActions, onAction
       ? renderLegendBar([{ label: '<strong>Green ★MID Tile:</strong> Current pack median position (finish on or nearest the median to win!)' }])
       : renderLegendBar([{ label: `<strong>★ Your Bonus Zone (${view.myRuleZone}):</strong> +4 pts` }, { label: '<strong>Color Zones:</strong> +1 pt · <strong>Prison:</strong> −1 pt' }])}
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(68px, 1fr));gap:6px;margin-bottom:16px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 68px), 1fr));gap:6px;margin-bottom:16px;">
       ${Array.from({ length: trackLen }, (_, step) => {
         const occupants = view.players.filter((p) => view.pos[p.id] === step);
         const isMed = gid === 'middle_race' && step === medianPos;

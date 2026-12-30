@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PostModelRequest": [
+      {"hooks": [{"type": "command", "command": "python3 -B -m tournament.codex_telemetry"}]}
+    ],
+    "PostCompact": [
+      {"matcher": "auto|manual", "hooks": [{"type": "command", "command": "python3 -B -m tournament.codex_telemetry"}]}
+    ]
+  }
+}

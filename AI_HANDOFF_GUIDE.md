@@ -14,6 +14,8 @@ This repository contains **two complete, zero-dependency systems** sharing the s
   - If `node` is **not** installed, `engine_adapter.py` automatically falls back to `tournament/py_engines.py` (10 pure-Python high-deception survival & 1v1 engines), so `python run_tournament.py` runs out-of-the-box anywhere.
 
 ### Setting API Keys
+
+Use environment variables in your shell. Keep any values in a local file outside the published results.
 Set environment variables directly or create a `.env` file in the repository root (auto-loaded by `tournament/llm_providers.py`, gitignored):
 ```bash
 OPENAI_API_KEY=sk-...
@@ -101,4 +103,4 @@ To inspect completed or in-progress runs visually in a browser (Scratchpads side
 ```bash
 python server.py 8765
 ```
-Open `http://localhost:8765/?survival=1` (or click **AI Survival Lab** in the top navigation bar).
+Open `http://localhost:8765/app/review/#tournaments` for local runs. The **Replays** tab loads published evidence and the **Raw files** tab imports journals.

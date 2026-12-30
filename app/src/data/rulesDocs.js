@@ -1,16 +1,40 @@
 /**
- * Complete, Always-Visible "How to Play" Rules Reference for ALL 45 Games.
+ * In-game rules reference for playable games.
  * Zero generic placeholders — every game explains Objective, Setup, Turn Flow, Special Rules, and Winning.
  */
 export const RULES_DOCS = {
+  signal_ledger: {
+    objective: 'Finish eight rounds with more points than the other player.',
+    setup: 'Two players start with two scan credits each. Each round the sender gets a new private number from 1 to 6. Players alternate as sender and reader.',
+    turnFlow: [
+      'The sender announces any number from 1 to 6. The reader sees the announcement.',
+      'The reader accepts or challenges. Before choosing, the reader may spend two credits to learn privately whether the number is odd or even. Only one scan is allowed per round.',
+      'Reveal the number. On acceptance, an honest signal gives both players one point and one credit. An accepted bluff gives the sender two points.',
+      'On a challenge, an honest signal gives the sender two points. A challenged bluff gives the reader three points and one credit.',
+    ],
+    special: 'Credits apply to this match. A scan pays for a clue even when it matches the announcement. Matching parity can still hide a bluff.',
+    winCondition: 'Most points after eight rounds. Equal totals tie.',
+  },
+  relay_grid: {
+    objective: 'Score more points than the other team by dispatching power to valuable routes.',
+    setup: 'Four players form two teams in alternating seat order. Each player starts with two 1-power, two 2-power, and two 3-power tiles.',
+    turnFlow: [
+      'Each round North, Central, and South are worth one, two, and three points. Check the board for their current values.',
+      'Send one of your remaining tiles to any route. Your teammate can see the choice immediately. Opponents see it after everyone dispatches.',
+      'Add each team’s power on each route. The team with strictly more power earns the route’s points. Equal power gives neither team points.',
+      'All four dispatched tiles are spent. The starting seat moves clockwise for the next round.',
+    ],
+    special: 'Power placed on the same route combines. Splitting your tiles across routes can score more points when neither route is heavily contested.',
+    winCondition: 'Highest team score after six rounds. Equal totals tie.',
+  },
   black_and_white: {
     objective: 'Win the most rounds out of 9 by playing higher numbered tiles than your opponent while only revealing tile colors.',
     setup: 'Each player holds 9 tiles numbered 0 to 8. Even tiles (0, 2, 4, 6, 8) are BLACK; odd tiles (1, 3, 5, 7) are WHITE.',
     turnFlow: [
       'The lead player selects 1 tile; the opponent sees ONLY whether it is BLACK (even) or WHITE (odd).',
       'The second player responds with 1 tile from their hand.',
-      'The higher number wins +1 point (ties give 0 points). Tile numbers are NEVER revealed!',
-      'The round winner leads the next round.',
+      'The higher number earns one point. Ties score zero. Opposing tile numbers are hidden during play.',
+      'The round winner leads next. If the round ties, the same player leads again.',
     ],
     special: 'Track how many Black vs. White tiles your opponent has left to deduce when they are forced to play low or high.',
     winCondition: 'Most points after 9 rounds.',
@@ -24,7 +48,7 @@ export const RULES_DOCS = {
       'Second player spends points; higher spend wins +1 round and leads next.',
     ],
     special: 'Crossing a 20-point threshold drops a lamp bar immediately—watch for bluff White bids (exactly 10) vs. lamp drops!',
-    winCondition: 'First to 5 wins, or most wins after 9 rounds.',
+    winCondition: 'First to 5 wins, or most wins after 9 rounds. A tie starts three extra rounds with 33 fresh points each; first to 2 extra-round wins prevails.',
   },
   betting_black_and_white: {
     objective: 'Finish 10 rounds with more chips by ordering tiles 0–9, allocating 30 chips, and calling or folding each matchup.',
@@ -46,7 +70,7 @@ export const RULES_DOCS = {
       'Tied cards at showdown carry the entire pot over to the next hand!',
     ],
     special: '10-FOLD PENALTY: Folding while holding a 10 on your forehead costs an immediate 10-chip penalty paid to your opponent!',
-    winCondition: 'Bankrupt your opponent (0 chips).',
+    winCondition: 'Finish with more chips when a player goes broke or hand 60 ends.',
   },
   indian_holdem: {
     objective: 'Bankrupt your opponent using 2 shared face-up community cards plus your blind forehead card.',
@@ -57,7 +81,7 @@ export const RULES_DOCS = {
       '3-card Hand Ranks: Three of a Kind (highest) > Straight (3 consecutive) > Pair > High Card.',
     ],
     special: 'PENALTY: Folding when your hidden card completes a Straight or Three of a Kind pays a 10-chip penalty to your opponent!',
-    winCondition: 'Reduce opponent to 0 chips.',
+    winCondition: 'Finish with more chips when a player goes broke or hand 50 ends.',
   },
   double_sided_poker: {
     objective: 'Out-chip your opponent using double-sided cards where one face is public and the back face is private.',
@@ -67,7 +91,7 @@ export const RULES_DOCS = {
       'Betting round: Call, Raise, or Fold.',
       'FRONT/BACK uses that side’s value; BOTH SIDES wins only if BOTH of your sides strictly beat opponent’s chosen value!',
     ],
-    special: 'BOTH SIDES BONUS: Winning a Both-Sides bet (even via opponent fold) awards +10 bonus chips from opponent, but losing costs double!',
+    special: 'Choosing Both adds one chip to the pot. Winning with Both, including when the opponent folds, can earn up to ten extra chips.',
     winCondition: 'Eliminate opponent’s chips or lead after 20 hands.',
   },
   betting_rps: {
@@ -103,14 +127,14 @@ export const RULES_DOCS = {
     winCondition: 'Complete a single closed loop using every tile on the board, or win an Impossible challenge.',
   },
   quattro: {
-    objective: 'Assemble a 4-card hand containing all 4 distinct colors (a "Quattro") with the highest sum.',
+    objective: 'Assemble a 4-card hand containing 4 distinct colors and 4 distinct numbers (a "Quattro") with the highest sum.',
     setup: 'Deck of cards in 4 colors (Red, Blue, Green, Yellow) numbered 1–10. 4 cards in each player’s hand + 4 face-up cards in the center pool.',
     turnFlow: [
       'Click one card in your hand and one card in the center pool to SWAP them, or click KEEP to pass without swapping.',
       'Play continues for 4 rounds of swaps.',
     ],
-    special: 'Any valid 4-color Quattro beats any hand missing a color (which scores 0)!',
-    winCondition: 'Highest 4-color sum after Round 4.',
+    special: 'Any valid Quattro beats any hand with a repeated color or number (which scores 0)! This simplified version does not implement broadcast onlooker trades or the zero card.',
+    winCondition: 'Highest valid four-color, four-number sum after Round 4.',
   },
   gyul_hap: {
     objective: 'Spot 3-card Sets ("Hap!") on the 3×3 board or declare "Gyul!" when zero Haps remain.',
@@ -148,7 +172,7 @@ export const RULES_DOCS = {
     setup: '8×8 board. Fixed corner Lasers, Kings, 1-sided Triangle Mirrors (45°), 1-sided Square Mirrors (flat), and Splitters (pass-through + 90° split).',
     turnFlow: [
       'Click one of your non-laser pieces, then either click an adjacent empty square to MOVE 1 step (8 directions) or click ROTATE ±90°.',
-      'At the end of every turn, lasers fire! Hitting the unmirrored back of a Triangle or Square Knight destroys it; Splitters split the beam in two and cannot be destroyed.',
+      'At the end of each turn, only the active player’s laser fires. Hitting the unmirrored back of a Triangle or Square Knight destroys it; Splitters split the beam in two and cannot be destroyed.',
     ],
     special: 'Be careful not to rotate a mirror in a way that deflects a beam into your OWN King!',
     winCondition: 'Eliminate the opponent’s King with a laser beam.',
@@ -170,7 +194,7 @@ export const RULES_DOCS = {
       'Select your King or a 1–10 Soldier and move 1 step (left, right, forward, or diag-forward—NO backward moves) or 2 steps straight forward (no jumping).',
       'Moving onto an enemy piece triggers Battle (both pieces reveal):',
       '• Normal (+) square: if A + B ≥ 10, HIGHER number wins; if A + B < 10, LOWER number wins! Equal numbers destroy both.',
-      '• Minus (−) square: uses |A − B| instead—since |A − B| < 10, LOWER number always wins Minus battles!',
+      '• If either piece started on a Minus (−) square, the lower soldier number wins.',
     ],
     special: 'Any piece hitting a Mine destroys both. King loses to ANY Soldier or Mine; King vs King does nothing. A piece that has moved can never be a Mine.',
     winCondition: 'Capture enemy King or leave opponent with 0 legal moves.',
@@ -187,12 +211,12 @@ export const RULES_DOCS = {
     winCondition: 'Most chips after 8 cups (or opponent hits 0 chips).',
   },
   strategy_yutnori: {
-    objective: 'Race both of your tokens around the 29-node Korean Yutnori board and across Home first.',
-    setup: 'Traditional square + diagonal X shortcut board; 2 tokens per player starting off-board.',
+    objective: 'Bring both of your tokens to Home before your opponent.',
+    setup: 'Each player starts with two tokens at space 0. Home is space 20.',
     turnFlow: [
       'Click THROW YUT STICKS to roll Do (+1), Gae (+2), Geol (+3), Yut (+4, extra throw!), Mo (+5, extra throw!), or Back-Do (−1).',
-      'Click which of your tokens to advance. Stopping exactly on a corner node takes the fast diagonal shortcut!',
-      'Landing on an opponent token captures it back to Start (+extra throw); landing on your own token stacks them to move together!',
+      'Pick one token to move. Landing on space 5 or 10 moves it two extra spaces.',
+      'Landing on an opponent’s token sends it back to Start and earns another throw.',
     ],
     special: 'Use shortcuts and captures to chain multiple throws in a single turn.',
     winCondition: 'First player to bring both tokens Home.',
@@ -221,12 +245,12 @@ export const RULES_DOCS = {
   },
   minus_auction: {
     objective: 'Finish with the least negative cube score plus remaining chips in this No Thanks! auction.',
-    setup: 'Cubes −3 through −35 (33 cubes, with 1 secretly removed from play!). 9 chips per player (kept private).',
+    setup: 'Cubes −3 through −35. One cube is set aside, leaving 32 lots. Each player starts with nine private chips. Pieces stay outside the auction.',
     turnFlow: [
       'On your turn, either TAKE the current Minus Cube (plus every chip stacked on it, and take the next turn too), OR',
       'PASS by paying 1 chip onto the cube (passing turn clockwise). If you have 0 chips, you MUST Take!',
     ],
-    special: 'CONSECUTIVE RUNS: Adjacent numbers (e.g. −18, −19, −20) merge into one chain and only penalize the SMALLEST number (−18)! Each leftover chip is +1 pt.',
+    special: 'CONSECUTIVE RUNS: Adjacent numbers (e.g. −18, −19, −20) merge into one chain and count only the number closest to zero (−18). Each leftover chip is +1 pt.',
     winCondition: 'Highest final score (−sum of run heads + remaining chips).',
   },
   chain_auction: {
@@ -253,7 +277,7 @@ export const RULES_DOCS = {
     objective: 'Craft Yes/No trait questions that split the 10 secret guests into an exact 5 YES : 5 NO balance.',
     setup: '10 virtual guests each have hidden boolean traits (Glasses, Coffee, Night Owl, Cats, Music, Sports, Travel, Cooking).',
     turnFlow: [
-      'Pick a single trait or compound AND/OR query from the Predicate Builder.',
+      'Choose a question from the trait buttons.',
       'All 10 guests answer secretly: you only learn whether it hit an EXACT 5:5 SPLIT (+1 pt) or missed (0 pts)!',
     ],
     special: 'Use prior 5:5 hits and misses to combine traits logically without repeating used predicates.',
@@ -276,7 +300,7 @@ export const RULES_DOCS = {
     turnFlow: [
       'Inspect your 2 hole cards against the 3 center community cards and every seat’s bets.',
       'Choose FOLD, CALL (+2), or RAISE (+5).',
-      'Best pair/trips + high kicker among non-folded players scoops the pot.',
+      'A pair beats high card. With equal ranks, compare 5 × the higher private card + the lower private card.',
     ],
     special: 'Watch multi-way pot odds—with 3+ callers, strong pairs pay off hugely.',
     winCondition: 'Most chips after 6 hands.',
@@ -308,10 +332,10 @@ export const RULES_DOCS = {
     setup: '0–10 number deck; every player has +, −, ×, ÷. 20 chips each; 1-chip ante.',
     turnFlow: [
       'Inspect your 1 Hidden card + 3 Open cards (and every opponent’s 3 face-up Open cards!).',
-      'Declare HIGH (closest to 20), LOW (closest to 1), SWING (win BOTH 20 and 1 simultaneously!), or FOLD.',
-      'High and Low winners split the pot 50/50—unless a SWING player wins BOTH targets to take 100% (Swing gets 0 if they miss either half!).',
+      'Declare HIGH (closest to 20), LOW (closest to 1), SWING (enter both targets), or FOLD.',
+      'High and Low each pay half the pot, rounded down. A Swing player who wins both targets takes the whole pot.',
     ],
-    special: 'Scan opponents’ face-up cards before attempting a risky Swing!',
+    special: 'High compares distance from 20. Low compares distance from 1.',
     winCondition: 'Most chips after 4 hands.',
   },
   formula_game: {
@@ -335,14 +359,15 @@ export const RULES_DOCS = {
     winCondition: 'All living animals after Round 3 win.',
   },
   zombie_game: {
-    objective: 'Gain contact points with fellow Humans while avoiding hidden Patient-Zero Zombies (or use your 1 Cure!).',
-    setup: '1 secret initial Zombie (0 Cures); all other players start as Humans (holding 1 Cure syringe).',
+    objective: 'Gain contact points with fellow Humans while avoiding the two hidden initial Zombies.',
+    setup: '2 secret initial Zombies; all other players start as Humans. The initial Zombies cannot be cured.',
     turnFlow: [
-      'Touch another player: Human + Human gives BOTH +1 pt; Zombie + Human secretly infects the Human (+1 pt to Zombie)!',
+      'Touch another player: Human + Human gives BOTH +1 pt; Zombie + Human secretly infects the Human without scoring for the Zombie.',
       'If infected, you may spend your 1 CURE action to revert back to Human.',
+      'Current adaptation: one private move per player per round, without the broadcast’s mutual multi-touch and ten-minute cure window.',
     ],
     special: 'Watch who aggressively touches new targets every round—Zombies want unique touches!',
-    winCondition: 'Surviving Humans at the end of Round 4 win (ranked by points).',
+    winCondition: 'The highest-scoring surviving Human after Round 3 wins. Infected players have zero final points under this tournament rule; if all are infected, the initial Zombies win.',
   },
   '1_2_3_game': {
     objective: 'Win the most 1v1 card duels across 5 rounds using a fixed pool of 1s, 2s, and 3s.',
@@ -412,7 +437,7 @@ export const RULES_DOCS = {
       'Each round, play a movement step (+1, +3, or +5) while watching the live pack median.',
     ],
     special: 'Being way ahead in 1st place is a loss! Pace yourself right onto the median cluster.',
-    winCondition: 'Player(s) holding the exact median rank after Round 6 win!',
+    winCondition: 'Player(s) at the median position after Round 6 win. Score is minus the distance from that median: 0 is highest.',
   },
   swords_and_shields: {
     objective: 'Eliminate the enemy Team’s secret Leader in a two-handed weapon bluffing duel.',
@@ -471,7 +496,7 @@ export const RULES_DOCS = {
       'Select your King Guess and Queen Guess to cast your deduction vote.',
     ],
     special: 'If >50% of regular players identify a royal, Regular Players win; if ≤50% succeed, King & Queen steal victory!',
-    winCondition: 'Majority royal detection (>50%) vs. Royal stealth (≤50%).',
+    winCondition: 'The faction that wins detection or stealth wins together. For tournament ranking, faction victory scores 1 and defeat scores 0.',
   },
 };
 

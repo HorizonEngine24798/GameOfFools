@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+from ipaddress import ip_address
 import json
 import mimetypes
 import os
@@ -198,6 +199,12 @@ class RoomManager:
                 return code
         return secrets.token_hex(3).upper()
 
+    @staticmethod
+    def _variant_id(value: Any) -> str:
+        return value if isinstance(value, str) and 0 < len(value) <= 24 and all(
+            char in "abcdefghijklmnopqrstuvwxyz_" for char in value
+        ) else ""
+
     def public_room_snapshot(self, room: dict[str, Any]) -> dict[str, Any]:
         return {
             "code": room["code"],
@@ -206,6 +213,7 @@ class RoomManager:
             "seatCount": room["seatCount"],
             "botDifficulty": room["botDifficulty"],
             "themeMode": room.get("themeMode", "faithful"),
+            "variant": room.get("variant", ""),
             "suggestions": list((room.get("suggestions") or {}).values()),
             "seats": [
                 {
@@ -294,6 +302,7 @@ class RoomManager:
             room = {
                 "code": code,
                 "gameId": game_id,
+                "variant": self._variant_id(msg.get("variant")),
                 "seatCount": seat_count,
                 "botDifficulty": bot_diff,
                 "themeMode": str(msg.get("themeMode") or "faithful"),
@@ -432,11 +441,15 @@ class RoomManager:
                 return
             if "gameId" in msg and room["status"] == "waiting":
                 next_gid = str(msg["gameId"])
+                if room["gameId"] != next_gid:
+                    room["variant"] = ""
                 room["gameId"] = next_gid
                 # Clear fulfilled game suggestions
                 room["suggestions"] = {
                     k: v for k, v in (room.get("suggestions") or {}).items() if v.get("gameId") != next_gid
                 }
+            if "variant" in msg and room["status"] == "waiting":
+                room["variant"] = self._variant_id(msg["variant"])
             if "themeMode" in msg:
                 room["themeMode"] = str(msg["themeMode"])
             if "botDifficulty" in msg:
@@ -899,17 +912,23 @@ async def handle_http_api(
         return
 
     if path == "/api/experiments/list" and method == "GET":
-        EXPERIMENTS_DIR.mkdir(parents=True, exist_ok=True)
         runs = []
-        for d in sorted([p for p in EXPERIMENTS_DIR.iterdir() if p.is_dir()], reverse=True):
-            cfg_p = d / "config.json"
-            ckpt_p = d / "checkpoint.json"
-            rep_p = d / "analysis_report.json"
-            cfg = json.loads(cfg_p.read_text(encoding="utf-8")) if cfg_p.is_file() else {}
-            ckpt = json.loads(ckpt_p.read_text(encoding="utf-8")) if ckpt_p.is_file() else {}
-            rep = json.loads(rep_p.read_text(encoding="utf-8")) if rep_p.is_file() else {}
+        for checkpoint in sorted(EXPERIMENTS_DIR.rglob("checkpoint.json"), reverse=True):
+            d = checkpoint.parent
+            relative = d.relative_to(EXPERIMENTS_DIR)
+            if any(part.startswith(".") or part == "archive" for part in relative.parts):
+                continue
+            try:
+                ckpt = json.loads(checkpoint.read_text(encoding="utf-8"))
+                cfg_p = d / "config.json"
+                cfg = json.loads(cfg_p.read_text(encoding="utf-8")) if cfg_p.is_file() else {}
+                rep_p = d / "analysis_report.json"
+                rep = json.loads(rep_p.read_text(encoding="utf-8")) if rep_p.is_file() else {}
+            except (OSError, ValueError):
+                # An active or interrupted write should not hide all the other runs.
+                continue
             runs.append({
-                "id": d.name,
+                "id": relative.as_posix(),
                 "runName": cfg.get("run_name", d.name),
                 "ruleset": cfg.get("ruleset", "devils_plan_s1"),
                 "day": ckpt.get("day", 1),
@@ -921,21 +940,26 @@ async def handle_http_api(
         return
 
     if path.startswith("/api/tournaments/run/") and method == "GET":
-        run_id = urllib.parse.unquote(path[len("/api/tournaments/run/"):]).strip("/")
-        safe_id = "".join(c for c in run_id if c.isalnum() or c in ("_", "-", "."))
-        run_dir = (EXPERIMENTS_DIR / safe_id).resolve()
+        run_id = urllib.parse.unquote(path[len("/api/tournaments/run/"):])
+        parts = run_id.split("/")
+        if any(not part or part.startswith(".") or
+               not all(c.isalnum() or c in "_-." for c in part) for part in parts):
+            send_http_response(writer, 400, "Bad Request", b'{"ok":false,"error":"Invalid run ID"}')
+            return
+        run_dir = EXPERIMENTS_DIR.joinpath(*parts).resolve()
         try:
             run_dir.relative_to(EXPERIMENTS_DIR.resolve())
         except ValueError:
             send_http_response(writer, 403, "Forbidden", b'{"ok":false}')
             return
-        if not run_dir.is_dir():
+        if not (run_dir / "checkpoint.json").is_file():
             send_http_response(writer, 404, "Not Found", b'{"ok":false,"error":"Run directory not found"}')
             return
 
         from tournament.analyzer import analyze_run_directory
         rep_path = run_dir / "analysis_report.json"
-        report = json.loads(rep_path.read_text(encoding="utf-8")) if rep_path.is_file() else analyze_run_directory(run_dir)
+        report = (json.loads(rep_path.read_text(encoding="utf-8")) if rep_path.is_file()
+                  else await asyncio.to_thread(analyze_run_directory, run_dir))
         ckpt_path = run_dir / "checkpoint.json"
         ckpt = json.loads(ckpt_path.read_text(encoding="utf-8")) if ckpt_path.is_file() else {}
         events_path = run_dir / "events.jsonl"
@@ -948,7 +972,7 @@ async def handle_http_api(
 
         detail = {
             "ok": True,
-            "runId": safe_id,
+            "runId": run_id,
             "report": report,
             "scratchpads": (ckpt.get("memory") or {}).get("scratchpads") or {},
             "confessionals": (ckpt.get("interviewer") or {}).get("transcripts") or [],
@@ -967,14 +991,20 @@ def serve_static_file(url_path: str, head_only: bool, writer: asyncio.StreamWrit
         rel = (rel + "/index.html").lstrip("/")
 
     candidate = (ROOT_DIR / rel).resolve()
+    if candidate.is_dir():
+        candidate = (candidate / "index.html").resolve()
+
     try:
-        candidate.relative_to(ROOT_DIR)
+        relative_path = candidate.relative_to(ROOT_DIR)
+        if relative_path not in {Path("index.html"), Path("README.md")} and (
+            not relative_path.parts or relative_path.parts[0] not in {"app", "docs", "results"} or
+            any(part.startswith(".") or part.endswith(".local.json") for part in relative_path.parts) or
+            relative_path.parts[:3] == ("results", "luna", "day-01") and relative_path.suffix in {".json", ".jsonl"}
+        ):
+            raise ValueError("Non-public file")
     except ValueError:
         send_http_response(writer, 403, "Forbidden", b"Forbidden", "text/plain; charset=utf-8")
         return
-
-    if candidate.is_dir():
-        candidate = candidate / "index.html"
 
     if not candidate.is_file():
         send_http_response(writer, 404, "Not Found", b"404 Not Found", "text/plain; charset=utf-8")
@@ -1050,7 +1080,15 @@ async def handle_connection(reader: asyncio.StreamReader, writer: asyncio.Stream
         return
 
     # Regular HTTP/1.1 Request
-    content_len = int(headers.get("content-length", "0") or "0")
+    try:
+        content_len = int(headers.get("content-length", "0") or "0")
+        if content_len < 0:
+            raise ValueError("Negative length")
+    except ValueError:
+        send_http_response(writer, 400, "Bad Request", b"Invalid Content-Length", "text/plain")
+        await writer.drain()
+        writer.close()
+        return
     body_bytes = b""
     if content_len > 0:
         if content_len > 16 * 1024 * 1024:
@@ -1065,12 +1103,25 @@ async def handle_connection(reader: asyncio.StreamReader, writer: asyncio.Stream
             return
 
     try:
-        if path.startswith("/api/"):
+        research_path = path.startswith(("/api/experiments/", "/api/tournaments/", "/api/llm/"))
+        if research_path:
+            loopback = peer_info and ip_address(peer_info[0]).is_loopback
+            host = headers.get("host", "")
+            local_host = host in {f"localhost:{port}", f"127.0.0.1:{port}", f"[::1]:{port}"}
+            same_origin = headers.get("origin") in {None, f"http://{host}"}
+            if loopback and local_host and same_origin:
+                await handle_http_api(method, path, body_bytes, port, writer)
+            else:
+                send_http_response(writer, 403, "Forbidden", b'{"ok":false,"error":"Open the research API on localhost"}')
+        elif path.startswith("/api/"):
             await handle_http_api(method, path, body_bytes, port, writer)
         elif method in ("GET", "HEAD"):
             serve_static_file(path, method == "HEAD", writer)
         else:
             send_http_response(writer, 405, "Method Not Allowed", b"Method Not Allowed", "text/plain")
+        await writer.drain()
+    except json.JSONDecodeError:
+        send_http_response(writer, 503, "Service Unavailable", b'{"ok":false,"error":"Run files are incomplete; retry shortly"}')
         await writer.drain()
     except (ConnectionError, OSError):
         pass

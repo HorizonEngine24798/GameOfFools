@@ -1,15 +1,21 @@
+import { createBoardState } from './boardState.js';
 import { renderGyulHapCardSvg } from '../icons.js';
 import { renderSituationBanner } from '../boardHelpers.js';
 
-let selectedIndices = [];
+const getState = createBoardState(() => ({
+  selectedIndices: [],
+}));
 
 export function renderGyulHapBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const opp = view.players.find((p) => p.id !== humanId);
   const isFinished = view.phase === 'finished';
   const myTurn = view.turnPlayerId === humanId && !isFinished;
   const activePlayer = view.players.find((p) => p.id === view.turnPlayerId);
   const bgMap = { white: '#FFFFFF', gray: '#E8EAEB', dark: '#26292B' };
+
+  const selection = ctx.exampleAction?.type === 'HAP' ? ctx.exampleAction.indices : ui.selectedIndices;
 
   container.innerHTML = `
     ${renderSituationBanner({
@@ -24,13 +30,13 @@ export function renderGyulHapBoard(container, view, legalActions, onAction, ctx)
       rightMetricValue: `${view.scores[humanId]} : ${view.scores[opp.id]}`,
     })}
 
-    <div class="grid-board" style="grid-template-columns: repeat(3, 1fr);gap:8px;padding:10px;">
+    <div class="grid-board fitted-grid" style="--grid-columns:3;--grid-width:282px;gap:6px;padding:8px;">
       ${view.cards.map((card, i) => {
-        const isSel = selectedIndices.includes(i);
+        const isSel = selection.includes(i);
         return `
           <button
             class="grid-cell ${isSel ? 'selected-cell' : ''}"
-            style="width:82px;height:82px;background:${bgMap[card.bg]};position:relative;"
+            style="background:${bgMap[card.bg]};position:relative;"
             data-card-idx="${i}"
             ${myTurn ? '' : 'disabled'}
           >
@@ -43,7 +49,7 @@ export function renderGyulHapBoard(container, view, legalActions, onAction, ctx)
 
     ${myTurn ? `
       <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
-        <button id="btn-hap" class="btn btn-success" ${selectedIndices.length === 3 ? '' : 'disabled'}>Call Hap! (${selectedIndices.length}/3)</button>
+        <button id="btn-hap" class="btn btn-success" ${selection.length === 3 ? '' : 'disabled'}>Call Hap! (${selection.length}/3)</button>
         <button id="btn-gyul" class="btn btn-accent">Call Gyul! (None Left)</button>
         <button id="btn-pass-gh" class="btn">Pass</button>
       </div>
@@ -60,29 +66,29 @@ export function renderGyulHapBoard(container, view, legalActions, onAction, ctx)
     container.querySelectorAll('button[data-card-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.cardIdx);
-        if (selectedIndices.includes(idx)) {
-          selectedIndices = selectedIndices.filter((x) => x !== idx);
-        } else if (selectedIndices.length < 3) {
-          selectedIndices = [...selectedIndices, idx];
+        if (ui.selectedIndices.includes(idx)) {
+          ui.selectedIndices = ui.selectedIndices.filter((x) => x !== idx);
+        } else if (ui.selectedIndices.length < 3) {
+          ui.selectedIndices = [...ui.selectedIndices, idx];
         }
         renderGyulHapBoard(container, view, legalActions, onAction, ctx);
       });
     });
 
     container.querySelector('#btn-hap')?.addEventListener('click', () => {
-      const indices = selectedIndices.slice().sort((a, b) => a - b);
-      selectedIndices = [];
+      const indices = ui.selectedIndices.slice().sort((a, b) => a - b);
+      ui.selectedIndices = [];
       onAction({ type: 'HAP', indices });
     });
     container.querySelector('#btn-gyul')?.addEventListener('click', () => {
-      selectedIndices = [];
+      ui.selectedIndices = [];
       onAction({ type: 'GYUL' });
     });
     container.querySelector('#btn-pass-gh')?.addEventListener('click', () => {
-      selectedIndices = [];
+      ui.selectedIndices = [];
       onAction({ type: 'PASS' });
     });
   } else {
-    selectedIndices = [];
+    ui.selectedIndices = [];
   }
 }

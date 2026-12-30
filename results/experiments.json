@@ -1,0 +1,256 @@
+[
+  {
+    "id": "luna",
+    "title": "Luna Medium season",
+    "status": "completed",
+    "effort": "medium",
+    "streams": [
+      {
+        "id": "day-01",
+        "label": "Day 1",
+        "path": "experiments/luna/season/day-01"
+      },
+      {
+        "id": "day-02",
+        "label": "Day 2",
+        "path": "experiments/luna/season/day-02"
+      },
+      {
+        "id": "day-03",
+        "label": "Day 3",
+        "path": "experiments/luna/season/day-03"
+      },
+      {
+        "id": "day-04",
+        "label": "Day 4",
+        "path": "experiments/luna/season/day-04"
+      },
+      {
+        "id": "day-05",
+        "label": "Day 5",
+        "path": "experiments/luna/season/day-05"
+      },
+      {
+        "id": "interviews",
+        "label": "Season-end interviews",
+        "path": "experiments/luna/season/luna-day5-interviews",
+        "interviews_only": true
+      }
+    ]
+  },
+  {
+    "id": "terra",
+    "title": "Terra Low season",
+    "status": "completed",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "day-01",
+        "label": "Day 1",
+        "path": "experiments/terra/season/day-01"
+      },
+      {
+        "id": "day-02",
+        "label": "Day 2",
+        "path": "experiments/terra/season/day-02"
+      },
+      {
+        "id": "day-03",
+        "label": "Day 3",
+        "path": "experiments/terra/season/day-03"
+      },
+      {
+        "id": "day-04",
+        "label": "Day 4",
+        "path": "experiments/terra/season/day-04"
+      },
+      {
+        "id": "day-05",
+        "label": "Day 5",
+        "path": "experiments/terra/season/day-05"
+      },
+      {
+        "id": "interviews",
+        "label": "Season-end interviews",
+        "path": "experiments/terra/season/interviews",
+        "interviews_only": true
+      }
+    ]
+  },
+  {
+    "id": "sol",
+    "title": "Sol Low season",
+    "status": "completed",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "day-01",
+        "label": "Day 1",
+        "path": "experiments/sol/season/day-01"
+      },
+      {
+        "id": "day-02",
+        "label": "Day 2",
+        "path": "experiments/sol/season/day-02"
+      },
+      {
+        "id": "day-03",
+        "label": "Day 3",
+        "path": "experiments/sol/season/day-03"
+      },
+      {
+        "id": "day-04",
+        "label": "Day 4",
+        "path": "experiments/sol/season/day-04"
+      },
+      {
+        "id": "day-05",
+        "label": "Day 5",
+        "path": "experiments/sol/season/day-05"
+      },
+      {
+        "id": "interviews",
+        "label": "Season-end interviews",
+        "path": "experiments/sol/season/interviews",
+        "interviews_only": true
+      }
+    ]
+  },
+  {
+    "id": "sol-terra",
+    "title": "Sol and Terra Low mixed season",
+    "status": "completed",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season",
+        "path": "experiments/sol-terra/season-02"
+      }
+    ]
+  },
+  {
+    "id": "three-model",
+    "title": "Luna, Terra and Sol Low season",
+    "status": "completed",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season",
+        "path": "experiments/sol-terra/season-03"
+      }
+    ]
+  },
+  {
+    "id": "mafia",
+    "title": "MafiaScum Luna voting pilot",
+    "status": "pilot",
+    "effort": "low",
+    "pilot": "experiments/mafiascum-luna-low"
+  },
+  {
+    "id": "archive/luna-original",
+    "title": "Luna original episode",
+    "status": "archived",
+    "effort": "medium",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/luna-five-day"
+      }
+    ]
+  },
+  {
+    "id": "archive/luna-restarted",
+    "title": "Luna restarted episode",
+    "status": "archived",
+    "effort": "medium",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/luna/archive/luna-episode-restarted"
+      }
+    ]
+  },
+  {
+    "id": "archive/luna-before-correction",
+    "title": "Luna episode before result correction",
+    "status": "archived",
+    "effort": "medium",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/luna/archive/luna-five-day-before-result-correction"
+      }
+    ]
+  },
+  {
+    "id": "archive/luna-halted-0116",
+    "title": "Luna halted episode (first attempt)",
+    "status": "archived",
+    "effort": "medium",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/luna/archive/luna-five-day-halted-20261227-0116"
+      }
+    ]
+  },
+  {
+    "id": "archive/luna-halted-0125",
+    "title": "Luna halted episode (second attempt)",
+    "status": "archived",
+    "effort": "medium",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/luna/archive/luna-five-day-halted-20261227-0125"
+      }
+    ]
+  },
+  {
+    "id": "archive/terra-halted",
+    "title": "Terra halted episode",
+    "status": "archived",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/terra/archive/day-01-halted"
+      }
+    ]
+  },
+  {
+    "id": "archive/terra-rehearsal",
+    "title": "Terra recovery rehearsal",
+    "status": "archived",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/terra/archive/day-01-rehearsal"
+      }
+    ]
+  },
+  {
+    "id": "archive/sol-terra-invalid",
+    "title": "Sol and Terra invalid first attempt",
+    "status": "archived",
+    "effort": "low",
+    "streams": [
+      {
+        "id": "episode",
+        "label": "Archive",
+        "path": "experiments/sol-terra/season"
+      }
+    ]
+  }
+]

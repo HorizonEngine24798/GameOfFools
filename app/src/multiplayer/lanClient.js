@@ -13,7 +13,6 @@ export class RemoteSeatRunner {
     this.module = this.entry?.module;
     this.seatId = seatId;
     this.payload = initialPayload;
-    this.broadcastPreset = null;
     this._sendAction = sendActionFn;
   }
 
@@ -111,7 +110,7 @@ export class LanMultiplayerClient {
 
   connect(autoRejoinCode = null) {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
-      if (autoRejoinCode && this.ws.readyState === WebSocket.OPEN && !this.room) {
+      if (autoRejoinCode === this.savedCode && this.reconnectToken && this.ws.readyState === WebSocket.OPEN && !this.room) {
         this.joinRoom(autoRejoinCode, this.savedName || 'Player');
       }
       return;
@@ -135,7 +134,8 @@ export class LanMultiplayerClient {
       this.onEvent({ type: 'WS_STATUS', connected: true });
       this.send({ type: 'LIST_ROOMS' });
 
-      const targetCode = autoRejoinCode || (this.savedCode && this.reconnectToken ? this.savedCode : null);
+      const targetCode = this.savedCode && this.reconnectToken && (!autoRejoinCode || autoRejoinCode === this.savedCode)
+        ? this.savedCode : null;
       if (targetCode && !this.room) {
         this.send({
           type: 'JOIN_ROOM',
@@ -177,12 +177,12 @@ export class LanMultiplayerClient {
     return false;
   }
 
-  createRoom({ hostName, gameId, seatCount, botDifficulty, themeMode }) {
+  createRoom({ hostName, gameId, seatCount, botDifficulty, themeMode, variant }) {
     this.savedName = hostName || 'Host';
     this.connect();
     const attempt = () => {
       if (this.connected) {
-        this.send({ type: 'CREATE_ROOM', hostName: this.savedName, gameId, seatCount, botDifficulty, themeMode });
+        this.send({ type: 'CREATE_ROOM', hostName: this.savedName, gameId, seatCount, botDifficulty, themeMode, variant });
       } else {
         setTimeout(attempt, 120);
       }

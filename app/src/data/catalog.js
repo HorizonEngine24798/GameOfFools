@@ -47,30 +47,29 @@ const NAME_TO_ID = {
 };
 
 export async function loadPlatformData() {
-  const [gamesRes, themeRes, broadcastRes] = await Promise.all([
+  const [gamesRes, themeRes] = await Promise.all([
     fetch(new URL('../../data/games.json', import.meta.url)),
     fetch(new URL('../../data/theme_modes.json', import.meta.url)),
-    fetch(new URL('../../data/broadcast_matches.json', import.meta.url)),
   ]);
   const gamesJson = await gamesRes.json();
   const themeJson = await themeRes.json();
-  const broadcastJson = await broadcastRes.json();
 
   const allGames = [];
   const categories = [
-    { key: '1v1_elimination', label: '1v1 Elimination (20)' },
-    { key: 'small_multiplayer_elimination_3_to_6', label: 'Small Multiplayer 3–6 (10)' },
-    { key: 'many_multiplayer_elimination_7_plus', label: 'Large Multiplayer 7–16 (15)' },
+    { key: '1v1_elimination', label: '1v1 Elimination' },
+    { key: 'small_multiplayer_elimination_3_to_6', label: 'Small Multiplayer 3–6' },
+    { key: 'many_multiplayer_elimination_7_plus', label: 'Large Multiplayer 7–16' },
   ];
 
   for (const cat of categories) {
-    for (const g of gamesJson[cat.key] || []) {
+    const games = gamesJson[cat.key] || [];
+    for (const g of games) {
       const id = NAME_TO_ID[g.name] || g.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
       allGames.push({
         ...g,
         id,
         category: cat.key,
-        categoryLabel: cat.label,
+        categoryLabel: `${cat.label} (${games.length})`,
       });
     }
   }
@@ -78,7 +77,6 @@ export async function loadPlatformData() {
   return {
     allGames,
     themeModes: themeJson,
-    broadcastMatches: broadcastJson.matches || [],
   };
 }
 

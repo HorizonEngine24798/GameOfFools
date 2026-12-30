@@ -132,27 +132,28 @@ class ZombieGamePy:
     max_players = 16
     venue_mode = "dealer_booth"
     rules = {
-        "objective": "Finish Round 4 as a surviving Human with the most touch points (or convert all Humans if Patient-Zero Zombie).",
+        "objective": "Finish Round 3 as a surviving Human with the most touch points (or convert all Humans if an initial Zombie).",
         "turnFlow": [
-            "1 secret initial Zombie starts with 0 Cures; all other players start as Humans holding 1 Cure syringe.",
+            "2 secret initial Zombies start infected; their Cure cannot change their status.",
             "Each round (30 mins), negotiate contacts and enter the Dealer Room to register TOUCH(targetId) or USE_CURE.",
-            "Human+Human touch gives BOTH +1 private point; Zombie+Human secretly infects the Human (+1 point to Zombie). Individual points stay private until match end!",
+            "Human+Human touch gives BOTH +1 private point; Zombie+Human secretly infects the Human without scoring for the Zombie.",
         ],
-        "winCondition": "Uninfected Humans at the end of Round 4 outrank Zombies; highest points wins.",
+        "winCondition": "Highest-scoring surviving Humans win. Infected players have zero final points; if all are infected, the initial Zombies win.",
     }
 
     def create_initial_state(self, players: list[dict[str, Any]], seed: int) -> dict[str, Any]:
         r = _rng(seed)
-        z_idx = r.randrange(len(players))
+        initial_zombies = r.sample([p["id"] for p in players], min(2, len(players)))
         return {
             "gameId": self.id,
             "players": copy.deepcopy(players),
-            "infected": {p["id"]: (i == z_idx) for i, p in enumerate(players)},
-            "cures": {p["id"]: (0 if i == z_idx else 1) for i, p in enumerate(players)},
+            "infected": {p["id"]: p["id"] in initial_zombies for p in players},
+            "initialZombies": initial_zombies,
+            "cures": {p["id"]: 1 for p in players},
             "points": {p["id"]: 0 for p in players},
             "pending": {},
             "round": 1,
-            "totalRounds": 4,
+            "totalRounds": 3,
             "turnPlayerId": players[0]["id"],
             "phase": "playing",
         }
@@ -179,7 +180,8 @@ class ZombieGamePy:
         for actor_id, act in ns["pending"].items():
             if act["type"] == "USE_CURE" and ns["cures"][actor_id] > 0:
                 ns["cures"][actor_id] -= 1
-                ns["infected"][actor_id] = False
+                if actor_id not in ns["initialZombies"]:
+                    ns["infected"][actor_id] = False
         newly_inf = set()
         for actor_id, act in ns["pending"].items():
             if act["type"] == "TOUCH":
@@ -188,7 +190,6 @@ class ZombieGamePy:
                 t_inf = ns["infected"][tid]
                 if a_inf and not t_inf:
                     newly_inf.add(tid)
-                    ns["points"][actor_id] += 1
                 elif not a_inf and t_inf:
                     newly_inf.add(actor_id)
                 elif not a_inf and not t_inf:
@@ -213,10 +214,11 @@ class ZombieGamePy:
             "round": state["round"],
             "totalRounds": state["totalRounds"],
             "myStatus": "ZOMBIE" if state["infected"].get(viewer_id) else "HUMAN",
+            "myInfected": state["infected"].get(viewer_id, False),
             "myCures": state["cures"].get(viewer_id, 0),
             "myPoints": state["points"].get(viewer_id, 0),
             "submittedPlayers": list(state["pending"].keys()),
-            "scores": dict(state["points"]) if state["phase"] == "finished" else {p["id"]: (state["points"][p["id"]] if p["id"] == viewer_id else "?") for p in state["players"]},
+            "scores": ({p["id"]: (0 if state["infected"][p["id"]] else state["points"][p["id"]]) for p in state["players"]} if state["phase"] == "finished" else {p["id"]: (state["points"][p["id"]] if p["id"] == viewer_id else "?") for p in state["players"]}),
             "phase": state["phase"],
         }
 
@@ -226,15 +228,12 @@ class ZombieGamePy:
     def get_results(self, state: dict[str, Any]) -> dict[str, Any] | None:
         if not self.is_terminal(state):
             return None
+        scores = {p["id"]: 0 if state["infected"][p["id"]] else state["points"][p["id"]] for p in state["players"]}
         humans = [p["id"] for p in state["players"] if not state["infected"][p["id"]]]
-        pool = humans if humans else [p["id"] for p in state["players"]]
-        effective_scores = {
-            p["id"]: state["points"][p["id"]] + (100 if p["id"] in pool and humans else 0)
-            for p in state["players"]
-        }
-        best = max(effective_scores[pid] for pid in pool)
-        winners = [pid for pid in pool if effective_scores[pid] == best]
-        return {"winners": winners, "scores": effective_scores, "isDraw": len(winners) > 1}
+        pool = humans or state["initialZombies"]
+        best = max(scores[pid] for pid in pool)
+        winners = [pid for pid in pool if scores[pid] == best]
+        return {"winners": winners, "scores": scores, "isDraw": len(winners) > 1}
 
 
 # ---------------------------------------------------------------------------

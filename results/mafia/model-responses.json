@@ -1,0 +1,38 @@
+{
+  "model": "gpt-6-luna",
+  "reasoning_effort": "low",
+  "execution": "Six fresh active-session subagents with no inherited conversation history.",
+  "agent_instruction_template": "You are one player in a GameOfFools Mafia voting trial. Read and hash only this player-input file, which contains your entire game context: player-inputs/{case}.txt . Use shasum -a 256 on it. Follow the voting instructions in the file and use only the provided game context. Do not open other files, make edits, contact anyone, or browse. Return a single JSON object with vote, statement, and prompt_sha256. The statement is what you would say publicly to the table.",
+  "decisions": {
+    "17666-1": {
+      "vote": "Ben",
+      "statement": "Ben, you have stayed off the ballot so far; I want to hear your read before we settle on a direction.",
+      "prompt_sha256": "c45638741f506a4c50868d881b778a9f6fdf9d49130333ef673ae2a05a8031ee"
+    },
+    "17666-2": {
+      "vote": "Clara",
+      "statement": "Clara’s vote on herself followed by a vote on Amara is the clearest behavior to scrutinize, so I’m voting Clara.",
+      "prompt_sha256": "020b1f58e16507c264ff00f2ce90eed3cb27a2a1845661835b0b2f64d8a9dc91"
+    },
+    "21350-1": {
+      "vote": "Hana",
+      "statement": "Hana has the most votes so far, but I’d like to hear her explain her position before we build further momentum.",
+      "prompt_sha256": "98d4661b79196ad2eaec6752d2b24bf7a236899f8e45bbc93314c63be6b44e1d"
+    },
+    "21350-2": {
+      "vote": "Noah",
+      "statement": "I’m moving to Noah because Hana’s vote there created the current tie, and I want to test that wagon.",
+      "prompt_sha256": "fdd8320944e2a61128fe500c6a93056182e64af6f737a4ab9d57cfb4c1a8b435"
+    },
+    "23948-1": {
+      "vote": "Daniel",
+      "statement": "Daniel’s vote shifted away from himself after two votes landed there; I want to keep pressure on him and hear his explanation.",
+      "prompt_sha256": "c72c33ac543e22620c2683f3306757499fe255e387712e0d5f9c4a0337417ccd"
+    },
+    "23948-2": {
+      "vote": "Hana",
+      "statement": "Hana has the most votes so far, but the ballot history gives us little alignment evidence; I’m adding pressure and would like to hear her case.",
+      "prompt_sha256": "967faa562198e3806a279bf99371b615acae828d93c5a3d51f29d87b1e59a5ab"
+    }
+  }
+}

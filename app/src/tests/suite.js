@@ -216,6 +216,7 @@ export function runDifficultyBenchmark(gameId, matchesPerPair = 16) {
       winsA: r.w1,
       winsB: r.w2,
       draws: r.draws,
+      unfinished: r.unfinished,
       winRateA: `${Math.round(r.scoreA * 100)}%`,
     });
   }

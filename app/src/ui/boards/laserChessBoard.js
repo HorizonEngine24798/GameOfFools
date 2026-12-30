@@ -1,7 +1,10 @@
+import { createBoardState } from './boardState.js';
 import { LC_ROWS, LC_COLS } from '../../games/laserChess.js';
 import { renderSituationBanner, renderLegendBar, playerColorById } from '../boardHelpers.js';
 
-let selCell = null;
+const getState = createBoardState(() => ({
+  selCell: null,
+}));
 
 function renderLaserPieceSvg(piece, color, size = 40) {
   const rot = piece.dir * 90;
@@ -37,6 +40,7 @@ function renderLaserPieceSvg(piece, color, size = 40) {
 }
 
 export function renderLaserChessBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const isFinished = view.phase === 'finished';
   const myTurn = !isFinished && view.turnPlayerId === humanId;
@@ -44,9 +48,9 @@ export function renderLaserChessBoard(container, view, legalActions, onAction, c
   const colorOf = (pid) => playerColorById(view.players, pid);
 
   const validTargets = new Set();
-  if (myTurn && selCell) {
+  if (myTurn && ui.selCell) {
     for (const a of legalActions) {
-      if (a.type === 'MOVE' && a.from[0] === selCell[0] && a.from[1] === selCell[1]) {
+      if (a.type === 'MOVE' && a.from[0] === ui.selCell[0] && a.from[1] === ui.selCell[1]) {
         validTargets.add(`${a.to[0]},${a.to[1]}`);
       }
     }
@@ -73,7 +77,7 @@ export function renderLaserChessBoard(container, view, legalActions, onAction, c
       promptText: isFinished
         ? (view.winReason || 'Match Complete!')
         : myTurn
-          ? (selCell ? 'Click a highlighted adjacent square to Move, or click Rotate ±90° below!' : 'Click any of your Mirrors, Shields, Splitter, or King to Move or Rotate 90°.')
+          ? (ui.selCell ? 'Click a highlighted adjacent square to Move, or click Rotate ±90° below!' : 'Click any of your Mirrors, Shields, Splitter, or King to Move or Rotate 90°.')
           : `${activePlayer?.displayName} is aligning mirrors...`,
       isMyTurn: myTurn,
       isFinished,
@@ -92,18 +96,18 @@ export function renderLaserChessBoard(container, view, legalActions, onAction, c
 
     <div style="position:relative;width:392px;max-width:100%;margin:0 auto;">
       ${beamLines.length ? `
-        <svg viewBox="0 0 384 384" style="position:absolute;top:4px;left:4px;width:384px;height:384px;pointer-events:none;z-index:10;">
+        <svg viewBox="0 0 384 384" class="laser-overlay">
           ${beamLines.join('')}
         </svg>
       ` : ''}
-      <div class="grid-board" style="grid-template-columns:repeat(${LC_COLS},46px);gap:2px;padding:4px;">
+      <div class="grid-board fitted-grid" style="--grid-columns:${LC_COLS};--grid-width:392px;gap:2px;padding:4px;">
         ${Array.from({ length: LC_ROWS }).map((_, r) => Array.from({ length: LC_COLS }).map((__, c) => {
           const p = view.board[r][c];
-          const isSel = selCell && selCell[0] === r && selCell[1] === c;
+          const isSel = ui.selCell && ui.selCell[0] === r && ui.selCell[1] === c;
           const isValid = validTargets.has(`${r},${c}`);
           return `
             <button class="grid-cell ${isValid ? 'valid-target' : ''} ${isSel ? 'selected-cell' : ''}"
-              style="width:46px;height:46px;padding:0;" data-lr="${r}" data-lc="${c}">
+              data-lr="${r}" data-lc="${c}">
               ${p ? `<div data-flip-id="${p.uid}">${renderLaserPieceSvg(p, colorOf(p.owner))}</div>` : ''}
             </button>
           `;
@@ -111,7 +115,7 @@ export function renderLaserChessBoard(container, view, legalActions, onAction, c
       </div>
     </div>
 
-    ${myTurn && selCell ? `
+    ${myTurn && ui.selCell ? `
       <div class="action-bar">
         <button id="btn-rot-l" class="btn btn-accent">Rotate ⟲ −90°</button>
         <button id="btn-rot-r" class="btn btn-accent">Rotate ⟳ +90°</button>
@@ -123,22 +127,22 @@ export function renderLaserChessBoard(container, view, legalActions, onAction, c
     container.querySelectorAll('button[data-lr]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const r = Number(btn.dataset.lr), c = Number(btn.dataset.lc);
-        if (validTargets.has(`${r},${c}`) && selCell) {
-          const act = { type: 'MOVE', from: selCell, to: [r, c] };
-          selCell = null;
+        if (validTargets.has(`${r},${c}`) && ui.selCell) {
+          const act = { type: 'MOVE', from: ui.selCell, to: [r, c] };
+          ui.selCell = null;
           onAction(act);
           return;
         }
         const p = view.board[r][c];
-        selCell = p && p.owner === humanId && p.type !== 'laser' ? [r, c] : null;
+        ui.selCell = p && p.owner === humanId && p.type !== 'laser' ? [r, c] : null;
         renderLaserChessBoard(container, view, legalActions, onAction, ctx);
       });
     });
     container.querySelector('#btn-rot-l')?.addEventListener('click', () => {
-      const at = selCell; selCell = null; onAction({ type: 'ROTATE', at, delta: -1 });
+      const at = ui.selCell; ui.selCell = null; onAction({ type: 'ROTATE', at, delta: -1 });
     });
     container.querySelector('#btn-rot-r')?.addEventListener('click', () => {
-      const at = selCell; selCell = null; onAction({ type: 'ROTATE', at, delta: 1 });
+      const at = ui.selCell; ui.selCell = null; onAction({ type: 'ROTATE', at, delta: 1 });
     });
-  } else selCell = null;
+  } else ui.selCell = null;
 }

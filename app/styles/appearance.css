@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light;
+  --club-brand-accent: #795069;
+  --club-active: #f0e6ee;
+  --club-hover: #f4eef4;
+  --club-segment: #ece7e9;
+  --club-subtle: #f3eff1;
+  --club-action-bg: #241b29;
+  --club-action-ink: #fff;
+  --club-positive: #f2f6e7;
+  --club-positive-ink: #485131;
+  --club-positive-border: #d7e4b8;
+  --club-focus-note: #80742a;
+  --color-panel-soft: #f8fafc;
+  --color-panel-blue: #e3f2fd;
+  --color-panel-green: #e8f5e9;
+  --color-panel-gold: #fff8e1;
+  --color-panel-rose: #fce4ec;
+  --color-panel-purple: #faf5ff;
+  --color-error-ink: #a33149;
+}
+
+:root[data-color-mode="dark"] {
+  color-scheme: dark;
+  --club-paper: #17151c;
+  --club-ink: #f4edf5;
+  --club-muted: #c7bacb;
+  --club-wine: #eac5e1;
+  --club-brand-accent: #d8a9cb;
+  --club-active: #463343;
+  --club-hover: #352d3d;
+  --club-segment: #302a35;
+  --club-subtle: #302a35;
+  --club-action-bg: #e5c5e0;
+  --club-action-ink: #24172a;
+  --club-positive: #283125;
+  --club-positive-ink: #c8dca9;
+  --club-positive-border: #4d6643;
+  --club-focus-note: #e2c665;
+  --color-bg-surface: #221e29;
+  --color-bg-subtle-zone: #302938;
+  --color-border-crisp: #514657;
+  --color-grid-line: #493f51;
+  --color-stroke-default: #97869b;
+  --color-focus-ring: #e0b2e5;
+  --color-valid-move: #82d5a7;
+  --color-warning-timer: #f1cc75;
+  --color-error: #ff929e;
+  --color-line-1: #82caff;
+  --color-line-2: #75cca1;
+  --color-panel-soft: #282331;
+  --color-panel-blue: #253344;
+  --color-panel-green: #25362f;
+  --color-panel-gold: #3b3126;
+  --color-panel-rose: #422931;
+  --color-panel-purple: #32283d;
+  --color-error-ink: #ffb1c1;
+}
+
+:root[data-color-mode="dark"] :is(.btn-accent, .btn-success, .btn-danger) { color: #16131c; }
+:root[data-color-mode="dark"] .btn:not(.btn-primary, .btn-accent, .btn-success, .btn-danger, .club-cta) { color: var(--club-ink); }
+:root[data-color-mode="dark"] .badge:not([class*="badge-tier-"]) { color: var(--club-ink); background: var(--club-subtle); }
+:root[data-color-mode="dark"] .casino-seat-mat .badge { color: #241b29; }
+:root[data-color-mode="dark"] .badge-tier-easy { background: #25382a; color: #c8e8af; }
+:root[data-color-mode="dark"] .badge-tier-medium { background: #24364a; color: #c2e2ff; }
+:root[data-color-mode="dark"] .badge-tier-hard { background: #462e26; color: #ffceae; }
+:root[data-color-mode="dark"] .badge-tier-impossible { background: #402d4a; color: #e8c6ff; }
+:root[data-color-mode="dark"] .game-emblem { background: #453445; color: #e3b8d8; }
+:root[data-color-mode="dark"] .game-emblem-table { background: #48322e; color: #ffcdad; }
+:root[data-color-mode="dark"] .game-emblem-arena { background: #353b2a; color: #cce0a1; }
+:root[data-color-mode="dark"] .tutorial-fact[data-tone="gain"] { background: var(--color-panel-green); border-color: var(--club-positive-border); }
+:root[data-color-mode="dark"] .tutorial-fact[data-tone="loss"] { background: var(--color-panel-rose); border-color: #754653; }
+:root[data-color-mode="dark"] .tutorial-fact[data-tone="hidden"] { background: var(--color-panel-purple); border-color: #685376; }
+:root[data-color-mode="dark"] .tile-btn { border-color: #85818b; }

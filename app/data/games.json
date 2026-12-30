@@ -11,6 +11,11 @@
   },
   "1v1_elimination": [
     {
+      "name": "Signal Ledger",
+      "source_show": "GameOfFools original",
+      "core_mechanic": "Bluff about a secret number, challenge claims, and spend earned credits on private parity scans"
+    },
+    {
       "name": "Black and White",
       "source_show": "The Genius S2/S4",
       "core_mechanic": "Hidden tile bidding (0-8); opponent only sees tile color (even/odd), highest value wins round",
@@ -132,6 +137,11 @@
     }
   ],
   "small_multiplayer_elimination_3_to_6": [
+    {
+      "name": "Relay Grid",
+      "source_show": "GameOfFools original",
+      "core_mechanic": "Two teams route a finite supply of power tiles across three contested lanes"
+    },
     {
       "name": "Minus Auction / Minus Auction 2",
       "source_show": "The Genius S2/S4",

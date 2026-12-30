@@ -1,12 +1,13 @@
 {
   "name": "game-of-fools",
   "version": "1.0.0",
-  "description": "Fan-made zero-build browser strategy platform recreating 45 survival games with 4-tier AI opponents.",
+  "description": "Zero-build browser strategy platform with 47 original and broadcast-inspired games and four AI tiers.",
   "private": false,
   "type": "module",
   "scripts": {
-    "start": "npx --yes serve -l 8765 .",
-    "serve:python": "python -m http.server 8765"
+    "start": "python3 server.py 8765",
+    "serve:python": "python server.py 8765",
+    "test": "node --test tests/*.mjs"
   },
   "keywords": [
     "strategy-games",

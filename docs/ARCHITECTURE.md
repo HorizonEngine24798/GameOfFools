@@ -21,16 +21,16 @@ This document describes the modular architecture, pure engine state contract, hi
 - `types.js` — 16-player Transit Line color palette, geometric player primitives, AI tier descriptors, and optional procedural Web Audio feedback (`soundFx`).
 - `mathEval.js` — Safe recursive-descent / PEMDAS arithmetic evaluator (`+`, `-`, `*`, `/`) and combinatorial target-equation search (`bestEquationValue`) shared by *Open, Pass*, *Equation Hi-Lo*, *Chain Auction*, *Expression Auction*, and *Formula Game*.
 - `runner.js` — `MatchRunner` orchestrating turn validation, bot scheduling, and event subscriptions.
-- `registry.js` — Central `PLAYABLE_GAMES` registry mapping all 45 game IDs to `{ module, bot, aiFamily, impossibleSummary }`.
+- `registry.js` — Central `PLAYABLE_GAMES` registry mapping game IDs to `{ module, bot, aiFamily, impossibleSummary }`.
 
 ### Data (`app/data/` & `app/src/data/`)
-- `app/data/games.json` — Master catalog of all 45 games grouped into `1v1_elimination` (20), `small_multiplayer_elimination_3_to_6` (10), and `many_multiplayer_elimination_7_plus` (15).
+- `app/data/games.json` — Browser catalog grouped into `1v1_elimination`, `small_multiplayer_elimination_3_to_6`, and `many_multiplayer_elimination_7_plus`.
 - `app/data/theme_modes.json` — Localization dictionary supporting **Faithful** (broadcast terminology) and **Imaginative** (Transit Original terminology) modes.
-- `app/data/broadcast_matches.json` — Historical episode cast sizes and spoiler-guarded match outcome presets.
+- `app/data/broadcast_matches.json` — Historical episode lineups, outcomes, and rule variants kept for reference.
 - `app/src/data/catalog.js` — Loads JSON manifests via `new URL('../../data/...', import.meta.url)` so paths work identically from `/`, `/app/`, or any GitHub Pages subpath.
-- `app/src/data/rulesDocs.js` — Explicit structured rules (`objective`, `setup`, `turnFlow`, `special`, `winCondition`) for all 45 games.
+- `app/src/data/rulesDocs.js` — Structured rules (`objective`, `setup`, `turnFlow`, `special`, `winCondition`) for each game.
 
-### Game Engines (`app/src/games/*.js` — 45 Modules)
+### Game Engines (`app/src/games/*.js`)
 Every game module exports a pure object implementing six methods:
 ```js
 export const exampleGame = {
@@ -50,7 +50,9 @@ export const exampleGame = {
 ```
 
 ### Modular 2D UI & Boards (`app/src/ui/`)
-- `lobby.js` — Searchable 45-game catalog with AI tier selector, category tabs, AI family badges, and broadcast preset launcher.
+- `gamePicker.js` and `matchSetup.js` provide the searchable game chooser, board previews, and match setup controls. Match variants in `core/gameVariants.js` map to game engine options.
+- `preferences.js` and `sound.js` handle appearance, volume, and procedural sound cues.
+- `lobby.js` — Searchable game catalog with AI tier selector, category tabs, and entry points for tutorials and matches.
 - `gameView.js` — Active match workspace pairing `#board-mount` with the permanent `How to Play` dock and FLIP transition hooks.
 - `aiLabView.js` — Interactive test/benchmark UI and headless JSON automation hooks (`?autotest=1`, `?domaudit=1`, `?multibench=`, `?pairbench=`, `?autobench=`).
 - `animator.js` — Flat 2D HTML + SVG FLIP sliding engine.
@@ -66,7 +68,7 @@ export const exampleGame = {
 ### 4-Tier AI Framework (`app/src/ai/`)
 - `framework.js` — Shared decision envelope (`makeDecision`) and `chooseEasyRandom`.
 - `search.js` — Reusable **Iterative-Deepening Alpha-Beta Search** with root alpha-pruning, transposition table support, and partial-depth abort protection (`alphaBetaSearch`), plus **Counterfactual Regret-Matching** for zero-sum simultaneous matrix subgames (`solveZeroSumMatrixGame`).
-- `bots/*.js` — Dedicated 4-tier policies for all 45 games:
+- `bots/*.js` — Dedicated four-tier policies for browser games:
   - `easy`: Near-random legal selection.
   - `medium`: Broadcast meta-heuristics with 0 multi-turn lookahead.
   - `hard`: Multi-strategy adaptive play with 2-ply lookahead / belief sampling / Monte Carlo rollouts.
@@ -80,3 +82,9 @@ export const exampleGame = {
 2. Implement the 4-tier bot in `app/src/ai/bots/<newGame>Bot.js`.
 3. Add explicit rules in `app/src/data/rulesDocs.js`, register `{ module, bot }` in `app/src/core/registry.js`, and map its visual renderer in `app/src/ui/boards/index.js`.
 4. Verify in any browser via `http://localhost:8765/?autotest=1`, `http://localhost:8765/?domaudit=1`, and `http://localhost:8765/?autobench=<new_game_id>&n=24`.
+
+## Experiment review
+
+The Python referee writes event journals and standings. Session-agent runs also record a decision journal and separate MCP request and response records. The replay extractor turns these inputs into a versioned, static JSON catalog and per-experiment replay. The browser reads these files relative to its module URL, so it works at a project subpath. See the [schema and metric definitions](REPLAY_METRICS.md).
+
+AI Review imports legacy summaries and journals from disk. Its Server runs view lists recorded checkpoints, including day folders, on the localhost research API. The public HTTP paths serve the game, documentation, and published results.

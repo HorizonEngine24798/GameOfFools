@@ -1,25 +1,28 @@
 # GameOfFools
 
-**GameOfFools** is a zero-dependency, zero-build browser strategy platform featuring **45 playable tabletop, mathematical, auction, memory, wagering, and social-deduction survival games** paired with **4-tier AI opponents** (`Easy`, `Medium`, `Hard`, and `Impossible`).
+**GameOfFools** is a zero-dependency, zero-build browser strategy platform featuring **47 playable tabletop, mathematical, auction, memory, wagering, and social-deduction survival games** paired with **4-tier AI opponents** (`Easy`, `Medium`, `Hard`, and `Impossible`).
+
+[Experiment results](results/README.md) · [Research questions](results/FINDINGS.md) · [Replay metrics](docs/REPLAY_METRICS.md)
 
 ---
 
 ## Key Features
 
-- **All 45 Survival Strategy Games Playable in the Browser**
-  - **20 `1v1` Elimination Duels**: *Black and White*, *Black and White 2*, *Betting Black and White*, *Indian Poker*, *Indian Hold'em*, *Double-Sided Poker*, *Betting Rock Paper Scissors*, *Twelve Chess (Twelve Janggi)*, *Monorail*, *Quattro*, *Find a Set (Gyul! Hap!)*, *Same Picture / Number Hunt*, *Memory Maze*, *Laser Chess*, *Mystery Sign*, *Number Chess (Number Janggi)*, *Sun, Moon, and Star*, *Strategy Yutnori*, *Nine Men's Morris*, and *Hexagon*.
+- **45 broadcast-inspired games and two original games playable in the browser**
+  - **21 `1v1` Elimination Duels**: *Black and White*, *Black and White 2*, *Betting Black and White*, *Indian Poker*, *Indian Hold'em*, *Double-Sided Poker*, *Betting Rock Paper Scissors*, *Twelve Chess (Twelve Janggi)*, *Monorail*, *Quattro*, *Find a Set (Gyul! Hap!)*, *Same Picture / Number Hunt*, *Memory Maze*, *Laser Chess*, *Mystery Sign*, *Number Chess (Number Janggi)*, *Sun, Moon, and Star*, *Strategy Yutnori*, *Nine Men's Morris*, and *Hexagon*.
   - **10 Small-Table Games (`3–6` Players)**: *Minus Auction*, *Chain Auction*, *Expression Auction*, *5:5 Game*, *Seed Poker*, *Coop Hold'em*, *How Much?*, *Doubt Yutnori*, *Equation Hi-Lo*, and *Formula Game*.
   - **15 Large Multiplayer Arenas (`7–16` Players)**: *Food Chain Game*, *Zombie Game*, *1, 2, 3 Game*, *Abundance and Famine*, *Scamming Horse Race*, *Open, Pass*, *Fruit Store*, *Jury Game*, *Middle Race*, *Swords and Shields*, *Miner Game*, *Stormy Stock Market*, *Virus Game*, *Rules Race*, and *Distribution Game*.
+  - **Two GameOfFools originals**. *Signal Ledger* is a bluffing duel with earnable scan credits. *Relay Grid* is a four-player team game about dispatching a limited supply across contested routes.
 - **Honest 4-Tier AI Opponents (Zero Hidden-State Cheating)**
   - Every AI bot receives **only** the perspective-redacted `getPlayerView(state, botId)` object—never hidden decks, unflipped memory tiles, or private opponent hands.
   - **Easy**: Near-random legal play with zero memory, card counting, or lookahead.
   - **Medium**: Single-turn broadcast meta-strategies and heuristics with zero multi-turn lookahead.
   - **Hard**: Adaptive multi-strategy play with genuine multi-turn lookahead (Alpha-Beta, Expectiminimax, Monte Carlo rollouts).
   - **Impossible**: Subgame-optimal play powered by Exact Constraint Solvers, Sprague-Grundy parity traps, Iterative-Deepening Alpha-Beta with Transposition Tables, Counterfactual Regret-Matching Nash Equilibria, and Bayesian Belief-Filtered Expectimax / ISMCTS.
-- **Transit Logic 2D Visual Design & Always-Visible Rules**
-  - Clean modernist 2D vector boards, directional piece movement arrows, geometric card backs and colorblind-friendly suit pips, layered chip stacks, visual board legends, and flat 2D FLIP sliding motion (strictly no 3D clutter or hidden rules modals).
-  - Complete **How to Play** documentation stays permanently visible beside the board during every match.
-  - **Faithful / Imaginative Theme Toggle** and **Historical Broadcast Match Presets**.
+- **2D Boards & Guided Practice**
+  - Clean modernist 2D vector boards, directional piece movement arrows, geometric card backs and colorblind-friendly suit pips, layered chip stacks, visual board legends, and flat 2D FLIP sliding motion.
+  - Each game has a **How to Play** walkthrough. The match sidebar shows the win condition, essential references, and collapsible full rules.
+  - **Faithful / Imaginative Theme Toggle**.
 
 ---
 
@@ -50,6 +53,14 @@ cd GameOfFools
   ```
   Then open **`http://localhost:8765/`** (or the printed `http://<YOUR-LAN-IP>:8765/` URL on phones/laptops on the same Wi-Fi for **LAN Multiplayer**).
 
+### Play and review
+
+- **Singleplayer** lets you browse by table size and choose AI difficulty. Open **How to Play** for the rules, then use the left and right arrow keys to step through the worked example. Choose **Try this opening** to practice against an easy AI or **Play vs AI** to choose difficulty, table size, and available rule variants before starting. At the table, **Win Condition** opens a quick reference and **How to Play** lets you review the lesson and resume the match.
+- **Multiplayer** offers Pass & Play on a shared device and Wi-Fi rooms when you launch the Python server. Search the game picker to preview the board and choose a game. A room invite opens the join form with its code filled in.
+- **AI Review** has its own [page](app/review/). Browse and download published metrics replays, import raw journals, inspect recordings on the localhost Python server, or compare bot tiers in background benchmarks.
+
+- **Settings** has System, Light, and Dark appearance options, plus sound and volume controls.
+
 ### 3. Run 7-Day Autonomous Multi-LLM Survival Tournaments (CLI)
 
 See **[`AI_HANDOFF_GUIDE.md`](./AI_HANDOFF_GUIDE.md)** and **[`docs/RESEARCH_AND_PROGRESS_NOTES.md`](./docs/RESEARCH_AND_PROGRESS_NOTES.md)** for full experimental documentation:
@@ -68,41 +79,37 @@ python run_tournament.py --resume experiments/<run_directory>
 
 ---
 
-## Hosting on GitHub Pages & Any Static Website
+## Static hosting
 
 The repository is pre-configured to deploy out-of-the-box as a static site at **any root domain or subpath** (data URLs resolve relative to `import.meta.url`, and `.nojekyll` is included).
 
-### Option A: Host on GitHub Pages (Automatic via Included Workflow)
-1. Push this repository to GitHub (`main` branch).
-2. In your GitHub repository, open **Settings → Pages**.
-3. Under **Build and deployment → Source**, select **GitHub Actions** (uses the included [`.github/workflows/pages.yml`](./.github/workflows/pages.yml) workflow) — *or* select **Deploy from a branch** → Branch **`main`** / Folder **`/ (root)`** and click **Save**.
-4. Within ~30 seconds your live site will be published at:
-   `https://<your-github-username>.github.io/GameOfFools/`
+The Pages workflow stages the browser app and published replays. Set **Settings → Pages → Source** to **GitHub Actions**. The same staged layout works on static hosting at a project subpath.
 
-### Option B: Host as a General Website (Cloudflare Pages, Netlify, Vercel, S3, Nginx)
-Point any static web host directly at the repository root:
-- **Build Command**: *(leave blank — none required)*
-- **Output / Publish Directory**: `.` (repository root)
-
----
+Use `python3 server.py 8765` in a recording workspace. The public app and LAN rooms are available on the advertised addresses. Research endpoints are available on localhost. Browser file imports stay in the selected browser.
 
 ## Documentation
 
-- **[Complete 45-Game Rules & AI Reference (`docs/GAMES_GUIDE.md`)](./docs/GAMES_GUIDE.md)** — Full rules, setup, turn flow, special penalties, win conditions, and AI solver breakdown for every single game.
+- [Documentation index](docs/README.md)
+- [Replay metrics](docs/REPLAY_METRICS.md)
+
+- **[Game Rules & AI Reference](./docs/GAMES_GUIDE.md)** — Full rules, setup, turn flow, win conditions, and AI for each game.
+- **[Broadcast Coverage and Currency](./docs/GAME_COVERAGE.md)** — Missing games by season, Piece payouts, and the tournament’s purchasable shield.
+- **[Main Match Advantages](./docs/MAIN_MATCH_ADVANTAGES.md)** — Open **Optional advantage** in a solo game designed for three or more seats. Add `--main-match-advantages` to a new full tournament to use the same shop with persistent Pieces. Includes episode-by-episode currency research.
+- **[Three-model deception season](./docs/THREE_MODEL_SEASON.md)** — Game rankings, nine-seat rules, and instructions for preparing a fresh season.
 - **[Technical Architecture & Developer Guide (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)** — Engine state-machine contract, hidden-information redaction, modular 2D UI board architecture, FLIP sliding animator, and AI search framework.
 
 ---
 
 ## Built-In Verification & AI Benchmark Suite
 
-Open the **AI Lab & 45-Game Benchmark** directly from the top lobby banner, or use URL query parameters:
+Open **AI Review** and choose **Benchmarks**, or use these URL query parameters.
 
 | URL Query | Purpose |
 | :--- | :--- |
-| `?autotest=1` | Runs 45-game deterministic replay & termination soak tests + hidden-information redaction leak tests (`50/50`). |
+| `?autotest=1` | Runs deterministic replay, termination, and hidden-information redaction checks. |
 | `?autobench=<gameId>&n=16` | Runs mirror-seeded head-to-head AI tier benchmarks (`MEDIUM vs EASY`, `HARD vs MEDIUM`, `IMPOSSIBLE vs HARD`, `IMPOSSIBLE vs EASY`). |
 | `?game=<gameId>&diff=hard` | Launches a deterministic match of `<gameId>` directly against the specified AI tier (`easy`, `medium`, `hard`, `impossible`). |
-| `?domaudit=1` | Runs an automated 45-game live DOM visual, rules-dock, hidden-info, and disclaimer audit (`JSON` output). |
+| `?domaudit=1` | Runs a live DOM visual, rules-guide, hidden-view, and disclaimer audit (`JSON` output). |
 
 ---
 
@@ -115,19 +122,22 @@ GameOfFools/
 ├── package.json                    # Zero-dependency static server metadata
 ├── .nojekyll                       # Disables Jekyll filtering on GitHub Pages
 ├── .github/workflows/pages.yml     # Automated GitHub Pages deployment workflow
+├── results/                       # Experiment reports, metrics replays, and catalog
+├── research/                      # Reproducible mixed-season referee and audit tools
+├── tournament/                    # Python referee, relay, and replay extractor
 ├── docs/
-│   ├── GAMES_GUIDE.md              # Complete 45-game rules, mechanics & AI encyclopedia
+│   ├── GAMES_GUIDE.md              # Game rules, mechanics, and AI
 │   └── ARCHITECTURE.md             # Engine contract, UI modules & AI search architecture
 └── app/
     ├── index.html                  # Subpath-compatible entry point (/app/)
-    ├── data/                       # Canonical JSON manifests (games, themes, broadcast presets)
+    ├── data/                       # Game and theme manifests, historical episode metadata
     ├── styles/transit.css          # Transit Logic 2D design tokens & layout system
     └── src/
         ├── main.js                 # Application shell & match lifecycle
-        ├── core/                   # PRNG, math PEMDAS evaluator, MatchRunner, 45-game registry
+        ├── core/                   # PRNG, math PEMDAS evaluator, MatchRunner, game registry
         ├── data/                   # Data loader & always-visible rules documentation store
-        ├── games/                  # 45 pure functional game engines with strict getPlayerView()
-        ├── ai/                     # Iterative-deepening Alpha-Beta, CFR Nash & 45 4-tier bots
+        ├── games/                  # Pure functional game engines with per-player views
+        ├── ai/                     # Search tools and four-tier bots
         ├── ui/                     # Lobby, match view, AI lab, 2D FLIP animator, SVG icons & boards/
         └── tests/suite.js          # Determinism soak tests, leak tests & duplicate-seeded benchmarks
 ```

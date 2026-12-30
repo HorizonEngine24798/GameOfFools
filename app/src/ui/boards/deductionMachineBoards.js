@@ -1,9 +1,13 @@
+import { createBoardState } from './boardState.js';
 import { renderSituationBanner, renderLogBox } from '../boardHelpers.js';
 
-let msInputA = 2;
-let msInputB = 5;
+const getState = createBoardState(() => ({
+  msInputA: 2,
+  msInputB: 5,
+}));
 
 export function renderDeductionMachineBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const gid = view.gameId;
   const isFinished = view.phase === 'finished';
@@ -12,6 +16,7 @@ export function renderDeductionMachineBoard(container, view, legalActions, onAct
 
   // 1. MYSTERY SIGN (Interactive Formula Machine + Candidate Formula Cards)
   if (gid === 'mystery_sign') {
+    const query = ctx.exampleAction?.type === 'QUERY' ? ctx.exampleAction : null;
     const opp = view.players.find((p) => p.id !== humanId);
     container.innerHTML = `
       ${renderSituationBanner({
@@ -31,22 +36,22 @@ export function renderDeductionMachineBoard(container, view, legalActions, onAct
       <div class="surface-card" style="background:var(--color-bg-primary);margin-bottom:16px;text-align:center;">
         <div class="hud-label">Mystery Sign Test Machine</div>
         <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px;">
-          <input id="ms-a" type="number" min="-20" max="50" value="${msInputA}" class="btn tabular-nums" style="width:74px;text-align:center;" ${myTurn ? '' : 'disabled'} aria-label="Input a" />
+          <input id="ms-a" type="number" min="-20" max="50" value="${query?.a ?? ui.msInputA}" class="btn tabular-nums" style="width:74px;text-align:center;" ${myTurn ? '' : 'disabled'} aria-label="Input a" />
           <span style="width:36px;height:36px;border-radius:50%;background:#26292B;color:#FFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">?</span>
-          <input id="ms-b" type="number" min="-20" max="50" value="${msInputB}" class="btn tabular-nums" style="width:74px;text-align:center;" ${myTurn ? '' : 'disabled'} aria-label="Input b" />
+          <input id="ms-b" type="number" min="-20" max="50" value="${query?.b ?? ui.msInputB}" class="btn tabular-nums" style="width:74px;text-align:center;" ${myTurn ? '' : 'disabled'} aria-label="Input b" />
           <button id="btn-ms-query" class="btn btn-accent" ${myTurn ? '' : 'disabled'}>Test Inputs →</button>
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;">
           ${view.hints.length === 0
             ? '<span style="font-size:12px;color:var(--color-text-secondary);">No hints queried yet this round.</span>'
-            : view.hints.map((h) => `<span class="badge tabular-nums" style="font-size:13px;padding:5px 10px;background:#FFF;"><strong>${h.a}</strong> ? <strong>${h.b}</strong> = <strong style="color:var(--color-line-1);">${h.out}</strong></span>`).join('')}
+            : view.hints.map((h) => `<span class="badge tabular-nums" style="font-size:13px;padding:5px 10px;background:var(--color-bg-surface);"><strong>${h.a}</strong> ? <strong>${h.b}</strong> = <strong style="color:var(--color-line-1);">${h.out}</strong></span>`).join('')}
         </div>
       </div>
 
       <div>
         <div class="hud-label">Candidate Formula Bank (Click to Guess — Ruled-Out Formulas Dimmed)</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(175px, 1fr));gap:8px;margin-top:8px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 175px), 1fr));gap:8px;margin-top:8px;">
           ${view.formulas.map((f) => {
             const isWrong = (view.wrongGuesses || []).includes(f.id);
             return `
@@ -63,9 +68,9 @@ export function renderDeductionMachineBoard(container, view, legalActions, onAct
 
     if (myTurn) {
       container.querySelector('#btn-ms-query')?.addEventListener('click', () => {
-        msInputA = Number(container.querySelector('#ms-a')?.value || 0);
-        msInputB = Number(container.querySelector('#ms-b')?.value || 0);
-        onAction({ type: 'QUERY', a: msInputA, b: msInputB });
+        ui.msInputA = Number(container.querySelector('#ms-a')?.value || 0);
+        ui.msInputB = Number(container.querySelector('#ms-b')?.value || 0);
+        onAction({ type: 'QUERY', a: ui.msInputA, b: ui.msInputB });
       });
       container.querySelectorAll('button[data-ms-guess]').forEach((b) => {
         b.addEventListener('click', () => onAction({ type: 'GUESS', formulaId: b.dataset.msGuess }));

@@ -7,7 +7,18 @@ __pycache__/
 .env
 .env.*
 *.local.json
+/experiments/
 
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Local room service and recordings
+/.private-rooms/
+
+# Original evidence and host-specific runbooks
+/results/luna/day-01/*.json
+/results/luna/day-01/*.jsonl
+*.local.md
+/.local/
+/results/day1-20261228

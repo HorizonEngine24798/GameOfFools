@@ -45,7 +45,7 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
         { label: `<strong>Your Predators (Avoid):</strong> ${rel.eatenBy.length ? rel.eatenBy.join(', ') : 'None (Apex Predator!)'}` },
       ])}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin-bottom:14px;">
         ${['River', 'Sky', 'Forest', 'Field'].map((hab) => {
           const bgMap = { River: '#E1F5FE', Sky: '#F3E5F5', Forest: '#E8F5E9', Field: '#FFFDE7' };
           const occ = view.players.filter((p) => view.alive[p.id] && view.habitats[p.id] === hab);
@@ -57,7 +57,7 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
                 ${occ.map((p) => `
-                  <span class="badge" style="background:#FFF;border-color:${playerColor(p)};padding:4px 8px;" data-flip-id="fc-${p.id}">
+                  <span class="badge" style="background:var(--color-bg-surface);border-color:${playerColor(p)};padding:4px 8px;" data-flip-id="fc-${p.id}">
                     <span style="width:10px;height:10px;border-radius:50%;background:${playerColor(p)};display:inline-block;"></span>
                     ${p.displayName}${view.visibleRoles[p.id] !== '?' ? ` (${view.visibleRoles[p.id]})` : ''}
                   </span>
@@ -99,7 +99,7 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
         { label: '<strong>Zombie Goal:</strong> Convert all Humans (Cure resets infection once)' },
       ])}
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(168px, 1fr));gap:10px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 168px), 1fr));gap:10px;margin-bottom:14px;">
         ${view.players.map((p) => {
           const isMe = p.id === humanId;
           return `
@@ -145,8 +145,8 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
         rightMetricValue: `${view.scores[humanId]}`,
       })}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
-        <div class="surface-card" style="background:#FFF8E1;border-color:#F2B705;text-align:center;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:16px;margin-bottom:16px;">
+        <div class="surface-card" style="background:var(--color-panel-gold);border-color:#F2B705;text-align:center;">
           <div class="hud-label">High-Risk / Cap-Limited</div>
           <h3 style="margin:4px 0;">BREAD FIELD</h3>
           <div class="tabular-nums" style="font-size:22px;font-weight:800;">15 Grain Pool</div>
@@ -160,7 +160,7 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
           ${myTurn ? `<div><button class="btn btn-primary" data-field="bread">Enter Bread Field</button></div>` : ''}
         </div>
 
-        <div class="surface-card" style="background:#E8F5E9;border-color:#008D4C;text-align:center;">
+        <div class="surface-card" style="background:var(--color-panel-green);border-color:#008D4C;text-align:center;">
           <div class="hud-label">Guaranteed Safe Yield</div>
           <h3 style="margin:4px 0;">RICE FIELD</h3>
           <div class="tabular-nums" style="font-size:22px;font-weight:800;">10 Grain Pool</div>
@@ -214,7 +214,7 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
           <div style="display:flex;gap:8px;justify-content:center;align-items:center;">
             ${[1, 2, 3].map((i) => i <= view.bombs[humanId]
               ? renderMineralSvg('bomb', 26)
-              : `<span style="width:24px;height:24px;border-radius:50%;border:2px dashed #90A4AE;background:#FFF;display:inline-block;"></span>`
+              : `<span style="width:24px;height:24px;border-radius:50%;border:2px dashed #90A4AE;background:var(--color-bg-surface);display:inline-block;"></span>`
             ).join('')}
           </div>
         </div>
@@ -227,7 +227,7 @@ export function renderEcosystemAndFieldBoard(container, view, legalActions, onAc
       ` : ''}
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(165px, 1fr));gap:8px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 165px), 1fr));gap:8px;">
       ${view.players.map((p) => `
         <div class="surface-card" style="padding:10px;font-size:12px;">
           <strong>${p.displayName}</strong>

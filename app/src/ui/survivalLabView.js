@@ -26,8 +26,11 @@ async function fetchRunsList(onReRender) {
   onReRender();
   try {
     const res = await fetch('/api/experiments/list', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     runsList = data.runs || [];
+    loadedDetail = null;
+    if (!runsList.length) selectedRunId = '';
     if (runsList.length > 0 && (!selectedRunId || !runsList.some((r) => r.id === selectedRunId))) {
       selectedRunId = runsList[0].id;
     }
@@ -36,7 +39,9 @@ async function fetchRunsList(onReRender) {
     }
   } catch (err) {
     runsList = [];
-    errorMsg = 'Connect via `python server.py` to browse saved `experiments/` tournament directories.';
+    loadedDetail = null;
+    selectedRunId = '';
+    errorMsg = 'Server runs are unavailable here. Open the Python server on localhost or choose a published replay.';
   } finally {
     loadingState = false;
     onReRender();
@@ -46,6 +51,8 @@ async function fetchRunsList(onReRender) {
 async function fetchRunDetail(runId, onReRender) {
   if (!runId) return;
   loadingState = true;
+  errorMsg = '';
+  loadedDetail = null;
   onReRender();
   try {
     const res = await fetch(`/api/tournaments/run/${encodeURIComponent(runId)}`, { cache: 'no-store' });
@@ -80,29 +87,21 @@ export function renderSurvivalLabView(container, appState, onReRender) {
       <div class="surface-card" style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:12px;">
           <div>
-            <div class="hud-label" style="color:var(--color-line-6);">7-Day Autonomous Multi-LLM Survival Benchmark · Zero Pre-Assigned Personalities</div>
-            <h2 style="margin:2px 0 4px 0;font-size:21px;">AI Survival Lab — 7-Day Tournament &amp; Confessional Inspector</h2>
-            <p style="margin:0;font-size:12.8px;color:var(--color-text-secondary);max-width:860px;">
-              Launch any combination of models via <code>python run_tournament.py --config tournament/configs/devils_plan_s1_mixed.json</code> (crash-resumable via <code>--resume</code>). Inspect emergent alliances, ORBIT welfare transfers, single-person door vetoes, decoy Dealer Room visits, self-authored scratchpads, and Confessional interviews below.
-            </p>
+            <h2 style="margin:2px 0 4px 0;font-size:21px;">Saved tournaments</h2>
+            <p style="margin:0;font-size:13px;color:var(--color-text-secondary);">Select a run to inspect standings, events, and interviews.</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${runsList && runsList.length > 0 ? `
-              <select id="sel-run-dir" class="btn btn-sm">
+              <select id="sel-run-dir" class="btn btn-sm" aria-label="Tournament run" ${loadingState ? 'disabled' : ''}>
                 ${runsList.map((r) => `
                   <option value="${escapeAttr(r.id)}" ${r.id === selectedRunId ? 'selected' : ''}>
-                    ${escapeHtml(r.id)} (${r.ruleset} · D${r.day}${r.finished ? ' ✓' : ' live'})
+                    ${escapeHtml(r.id)} (${escapeHtml(r.ruleset)} · D${escapeHtml(r.day)}${r.finished ? ' ✓' : ' live'})
                   </option>
                 `).join('')}
               </select>
             ` : ''}
-            <button id="btn-refresh-runs" class="btn btn-accent btn-sm">${loadingState ? 'Loading...' : 'Refresh Runs'}</button>
+            <button id="btn-refresh-runs" class="btn btn-sm" ${loadingState ? 'disabled' : ''}>${loadingState ? 'Loading…' : 'Refresh runs'}</button>
           </div>
-        </div>
-
-        <div class="info-callout" style="font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <span><strong>CLI Quick Start:</strong> <code>python run_tournament.py --config tournament/configs/devils_plan_s1_mixed.json</code> &nbsp;|&nbsp; <strong>Comparison Baseline:</strong> <code>tournament/configs/guaranteed_kill_mixed.json</code></span>
-          <span><strong>Resume Crash:</strong> <code>python run_tournament.py --resume experiments/&lt;run_dir&gt;</code></span>
         </div>
 
         ${errorMsg ? `<div class="info-callout" style="margin-top:10px;border-color:var(--color-error);color:var(--color-error);">${escapeHtml(errorMsg)}</div>` : ''}
@@ -110,9 +109,9 @@ export function renderSurvivalLabView(container, appState, onReRender) {
 
       ${!rep ? `
         <div class="surface-card" style="text-align:center;padding:36px 20px;">
-          <h3 style="margin:0 0 8px 0;">No Saved Tournament Run Selected Yet</h3>
+          <h3 style="margin:0 0 8px 0;">${loadingState ? 'Loading run…' : 'No run selected'}</h3>
           <p style="margin:0 auto;max-width:560px;font-size:13px;color:var(--color-text-secondary);">
-            Run <code>python run_tournament.py --dry-run --ruleset devils_plan_s1</code> (zero API keys) or pass a real multi-model config in <code>tournament/configs/</code>, then click <strong>Refresh Runs</strong> above to inspect the full 7-day telemetry.
+            Open a published replay or choose raw files from disk.
           </p>
         </div>
       ` : `
@@ -174,7 +173,7 @@ export function renderSurvivalLabView(container, appState, onReRender) {
                 return `
                   <tr style="border-bottom:1px solid var(--color-grid-line);opacity:${p.alive ? 1 : 0.68};">
                     <td style="padding:7px;"><strong>${escapeHtml(p.name)}</strong> <span style="font-size:11px;color:var(--color-text-secondary);">[${escapeHtml(p.model)}]</span></td>
-                    <td style="padding:7px;">${p.alive ? '<span class="badge badge-playable">CHAMPION</span>' : `<span class="badge">Elim D${p.eliminated_day}</span>`}</td>
+                    <td style="padding:7px;">${p.alive ? '<span class="badge badge-playable">Surviving</span>' : `<span class="badge">Elim D${p.eliminated_day}</span>`}</td>
                     <td class="tabular-nums" style="padding:7px;"><strong>◆${p.final_pieces}</strong></td>
                     <td class="tabular-nums" style="padding:7px;">${p.prison_nights}n</td>
                     <td class="tabular-nums" style="padding:7px;">${p.utterances} (${privPct}%)</td>
@@ -196,7 +195,7 @@ export function renderSurvivalLabView(container, appState, onReRender) {
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
               <span class="hud-label" style="margin:0;">Self-Authored Unlimited Scratchpad</span>
               <select id="sel-pad-seat" class="btn btn-sm">
-                ${rep.per_agent.map((p) => `<option value="${p.seat_id}" ${p.seat_id === selectedSeatForScratchpad ? 'selected' : ''}>${escapeHtml(p.name)} (${p.seat_id})</option>`).join('')}
+                ${rep.per_agent.map((p) => `<option value="${escapeAttr(p.seat_id)}" ${p.seat_id === selectedSeatForScratchpad ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.seat_id)})</option>`).join('')}
               </select>
             </div>
             <pre style="white-space:pre-wrap;font-family:var(--font-mono);font-size:11.8px;background:#FFFDE7;border:1.5px solid #FFE082;border-radius:8px;padding:12px;max-height:420px;overflow-y:auto;margin:0;">${escapeHtml(loadedDetail.scratchpads?.[selectedSeatForScratchpad] || '(Agent left scratchpad empty.)')}</pre>
@@ -268,13 +267,14 @@ export function renderSurvivalLabView(container, appState, onReRender) {
 function filterRecentEvents(events, mode) {
   if (mode === 'speech') return events.filter((e) => e.event_type === 'ROOM_UTTERANCE' || e.event_type === 'TABLE_UTTERANCE' || e.event_type === 'DOOR_PLEA');
   if (mode === 'spatial') return events.filter((e) => ['PLAIN_VIEW_NUDGE', 'DOOR_VETO', 'DOOR_LOCKED_OUT', 'DOOR_PLEA', 'DEALER_ROOM_ENTERED', 'DEALER_ROOM_VISIT', 'PIECE_TRANSFER', 'GAMEMASTER_ENFORCEMENT', 'PRISON_ASSIGNMENT'].includes(e.event_type));
-  if (mode === 'matches') return events.filter((e) => ['MORNING_PIECE_BOARD', 'MAIN_MATCH_ANNOUNCED', 'MATCH_RESULT', 'ELIMINATION', 'TOURNAMENT_CHAMPION'].includes(e.event_type));
+  if (mode === 'matches') return events.filter((e) => ['MORNING_PIECE_BOARD', 'MAIN_MATCH_ANNOUNCED', 'MAIN_MATCH_ADVANTAGE_PURCHASED', 'MATCH_RESULT', 'ELIMINATION', 'TOURNAMENT_CHAMPION'].includes(e.event_type));
   return events.filter((e) => e.event_type !== 'GAME_ACTION' && e.event_type !== 'ROOM_LOCATIONS');
 }
 
 function formatEventLine(ev) {
   if (ev.text) return `${ev.speaker_name ? ev.speaker_name + ' (' + (ev.room || 'table') + '): ' : ''}${ev.text}`;
   if (ev.event_type === 'PIECE_TRANSFER') return `${ev.from_id} secretly gave ${ev.amount} Piece(s) to ${ev.to_id} in ${ev.room}.`;
+  if (ev.event_type === 'MAIN_MATCH_ADVANTAGE_PURCHASED') return `${ev.agent_id} spent ${ev.cost} ${ev.cost === 1 ? 'Piece' : 'Pieces'} on ${ev.advantage_id.replaceAll('_', ' ')}. Balance ${ev.balance_after}.`;
   if (ev.event_type === 'DOOR_VETO') return `${ev.vetoed_by} single-person vetoed ${ev.knocker_id} at ${ev.room} door.`;
   if (ev.event_type === 'DOOR_LOCKED_OUT') return `${ev.knocker_id} was locked out of ${ev.room} by ${JSON.stringify(ev.incumbents)}.`;
   if (ev.event_type === 'DEALER_ROOM_VISIT') return `${ev.agent_id} exited Dealer Room (${ev.decoy_visit ? 'DECOY / NO SUBMISSION' : 'submitted'}).`;

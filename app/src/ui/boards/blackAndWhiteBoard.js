@@ -25,7 +25,7 @@ export function renderBlackAndWhiteBoard(container, view, legalActions, onAction
 
   container.innerHTML = `
     ${renderSituationBanner({
-      phaseLabel: `Round ${view.round} / ${view.totalRounds} · ${oppLedThisRound ? 'COUNTER PLAY' : 'LEAD PLAY'}`,
+      phaseLabel: `Round ${view.round} / ${view.totalRounds} · ${view.currentPlay ? 'COUNTER PLAY' : 'LEAD PLAY'}`,
       promptText,
       isMyTurn: myTurn,
       isFinished,
@@ -35,7 +35,7 @@ export function renderBlackAndWhiteBoard(container, view, legalActions, onAction
     })}
 
     <!-- Opponent Physical Face-Down Tile Rack -->
-    <div style="padding:12px 14px;border-radius:10px;border:2px solid var(--color-border-crisp);background:#FAFBFC;margin-bottom:14px;">
+    <div class="bw-opponent-rack" style="padding:12px 14px;border-radius:10px;border:2px solid var(--color-border-crisp);background:var(--color-panel-soft);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
         <span class="hud-label" style="margin:0;">${opp.displayName}'s Unplayed Tiles (${oppCounts.total} left)</span>
         <div style="display:flex;gap:8px;">
@@ -60,7 +60,7 @@ export function renderBlackAndWhiteBoard(container, view, legalActions, onAction
     </div>
 
     <!-- Central 2D Clash Arena -->
-    <div style="padding:14px;border-radius:10px;border:2px dashed var(--color-grid-line);background:#FFFFFF;margin-bottom:16px;display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;">
+    <div class="bw-clash" style="padding:14px;border-radius:10px;border:2px dashed var(--color-grid-line);background:var(--color-bg-surface);margin-bottom:16px;display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;">
       ${oppLedThisRound ? `
         <div style="text-align:center;">
           <div class="hud-label">${opp.displayName} Led</div>
@@ -72,8 +72,17 @@ export function renderBlackAndWhiteBoard(container, view, legalActions, onAction
         <div style="font-weight:800;font-size:16px;color:var(--color-text-secondary);">VS</div>
         <div style="text-align:center;">
           <div class="hud-label">Your Counter</div>
-          <div style="width:52px;height:66px;border-radius:8px;border:2px dashed var(--color-valid-move);background:#E8F5E9;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--color-valid-move);">PICK</div>
+          <div style="width:52px;height:66px;border-radius:8px;border:2px dashed var(--color-valid-move);background:var(--color-panel-green);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--color-valid-move);">PICK</div>
         </div>
+      ` : view.currentPlay ? `
+        <div style="text-align:center;">
+          <div class="hud-label">Your lead</div>
+          <div data-flip-id="bw-my-tile-${view.currentPlay.firstTile}" class="tile-btn ${view.currentPlay.firstColor === 'black' ? 'tile-black' : 'tile-white'}" style="cursor:default;margin:0 auto;">
+            <span>${view.currentPlay.firstTile}</span>
+            <span style="font-size:9px;">${view.currentPlay.firstColor === 'black' ? 'EVEN' : 'ODD'}</span>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--color-text-secondary);">${ctx.tutorial ? `Visible to opponent: ${view.currentPlay.firstColor}` : `Waiting for ${opp.displayName} to answer.`}</div>
       ` : lastRound ? (() => {
         const myP = lastRound.plays[humanId];
         const oppP = lastRound.plays[opp.id];
@@ -107,8 +116,8 @@ export function renderBlackAndWhiteBoard(container, view, legalActions, onAction
     </div>
 
     <!-- My Hand (0..8) -->
-    <div>
-      <div class="hud-label">Your Hand (${view.myHand.length} tiles left — Click to Play)</div>
+    <div class="bw-hand">
+      <div class="hud-label">Your Hand (${view.myHand.length} tiles left${ctx.tutorial ? '' : ' — Click to Play'})</div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">
         ${[0,1,2,3,4,5,6,7,8].map((t) => {
           const inHand = view.myHand.includes(t);

@@ -1,210 +1,130 @@
 import { PLAYABLE_GAMES } from '../core/registry.js';
 import { AI_DIFFICULTIES } from '../core/types.js';
 import { localizeGameName } from '../data/catalog.js';
-import { renderPrimitiveSvg } from './icons.js';
+import { getRulesDoc } from '../data/rulesDocs.js';
 
-let searchQuery = '';
-const expandedPresetCards = new Set();
+const FILTERS = [
+  ['all', 'All games'],
+  ['1v1_elimination', 'Duels'],
+  ['small_multiplayer_elimination_3_to_6', 'Small tables'],
+  ['many_multiplayer_elimination_7_plus', 'Arenas'],
+  ['cards', 'Cards &amp; wagers'],
+];
 
-const CARD_CASINO_IDS = new Set([
-  'indian_poker',
-  'indian_holdem',
-  'double_sided_poker',
-  'seed_poker',
-  'coop_holdem',
-  'equation_hi_lo',
-  'sun_moon_star',
-  'quattro',
-  '1_2_3_game',
-  'open_pass',
-  'betting_rps',
-  'formula_game',
-  'chain_auction',
-  'scamming_horse_race',
+const CARD_GAMES = new Set([
+  'indian_poker', 'indian_holdem', 'double_sided_poker', 'seed_poker', 'coop_holdem',
+  'equation_hi_lo', 'sun_moon_star', 'quattro', '1_2_3_game', 'open_pass',
+  'betting_rps', 'formula_game', 'chain_auction', 'scamming_horse_race',
 ]);
 
-function categoryIconIdx(cat) {
-  if (cat === '1v1_elimination') return 1;
-  if (cat === 'small_multiplayer_elimination_3_to_6') return 3;
-  return 5;
-}
+const GAME_TYPES = {
+  '1v1_elimination': ['Duel', 'duel'],
+  'small_multiplayer_elimination_3_to_6': ['Small table', 'table'],
+  'many_multiplayer_elimination_7_plus': ['Arena', 'arena'],
+};
 
-function categoryColor(cat) {
-  if (cat === '1v1_elimination') return '#E53935';
-  if (cat === 'small_multiplayer_elimination_3_to_6') return '#0088CC';
-  return '#008D4C';
-}
-
-function shortCategoryTag(cat) {
-  if (cat === '1v1_elimination') return '1v1 Duel';
-  if (cat === 'small_multiplayer_elimination_3_to_6') return 'Tactical Table';
-  return 'Survival Arena';
-}
+const DIFFICULTY_HINTS = {
+  easy: 'Room to learn the controls and try ideas.',
+  medium: 'Opponents look for strong immediate moves.',
+  hard: 'Opponents plan ahead where the game allows.',
+  impossible: 'The strongest built-in opponents.',
+};
 
 export function renderLobby(container, state, callbacks) {
-  const { allGames, themeModes, themeMode, broadcastMatches, filter, selectedDifficulty } = state;
-  const q = searchQuery.trim().toLowerCase();
-  const activeTier = AI_DIFFICULTIES.find((d) => d.id === selectedDifficulty) || AI_DIFFICULTIES[1];
-
-  const filtered = allGames.filter((g) => {
-    if (!PLAYABLE_GAMES[g.id]) return false;
-    if (filter === '1v1' && g.category !== '1v1_elimination') return false;
-    if (filter === 'small' && g.category !== 'small_multiplayer_elimination_3_to_6') return false;
-    if (filter === 'many' && g.category !== 'many_multiplayer_elimination_7_plus') return false;
-    if (filter === 'cards' && !CARD_CASINO_IDS.has(g.id)) return false;
-    if (q) {
-      const locTitle = localizeGameName(g.id, g.name, themeModes, themeMode).toLowerCase();
-      const hay = `${locTitle} ${g.name} ${g.core_mechanic} ${g.source_show} ${PLAYABLE_GAMES[g.id]?.aiFamily || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-  const totalPlayable = Object.keys(PLAYABLE_GAMES).length;
-
+  const { allGames, themeModes, themeMode, selectedDifficulty } = state;
+  const games = allGames.filter((game) => Object.hasOwn(PLAYABLE_GAMES, game.id));
+  const titleFor = (game) => localizeGameName(game.id, game.name, themeModes, themeMode);
+  const featured = games.find((game) => game.id === 'black_and_white');
   container.innerHTML = `
-    <!-- Clean, Streamlined Editorial Hero & Compact AI Tier Bar -->
-    <section class="lobby-hero-banner">
-      <div class="lobby-hero-main">
-        <div>
-          <div class="lobby-eyebrow">Zero-Build Strategy Collection · Honest Information-Redacted AI</div>
-          <h2 class="lobby-headline">Choose a Survival Table</h2>
-          <p class="lobby-subcopy">
-            Play ${totalPlayable} mathematical, casino-wagering, memory, auction, and social-deduction games solo against 4-tier AI, host friends over local Wi-Fi, or run multi-agent deception experiments.
-          </p>
-        </div>
-
-        <div class="lobby-tier-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <span class="hud-label" style="margin:0;">AI Opponent Strength</span>
-            <span class="badge ${activeTier.badgeClass}">${activeTier.label}</span>
-          </div>
-          <div class="pill-toggle lobby-tier-pills" role="radiogroup" aria-label="AI Difficulty">
-            ${AI_DIFFICULTIES.map((d) => `
-              <button data-diff="${d.id}" class="${selectedDifficulty === d.id ? 'active' : ''}">${d.label}</button>
-            `).join('')}
-          </div>
-          <div class="lobby-tier-caption">${activeTier.summary}</div>
+    <section class="club-hero">
+      <div class="club-hero-content">
+        <h1>Take a seat.</h1>
+        <p>${games.length} strategy games, from quick duels to full tables. Try an opening, then take on the AI.</p>
+        <div class="club-actions">
+          <button class="btn club-cta" data-practice="${featured.id}">Try ${titleFor(featured)} <span aria-hidden="true">↗</span></button>
+          <a class="club-hero-link" href="#game-library">Browse games <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-
-      <div class="lobby-quick-strip">
-        <div class="pill-toggle" role="tablist" aria-label="Game Categories">
-          <button data-filter="all" class="${filter === 'all' || filter === 'playable' ? 'active' : ''}">All (${totalPlayable})</button>
-          <button data-filter="1v1" class="${filter === '1v1' ? 'active' : ''}">1v1 Duels (20)</button>
-          <button data-filter="small" class="${filter === 'small' ? 'active' : ''}">3–6P Table (10)</button>
-          <button data-filter="many" class="${filter === 'many' ? 'active' : ''}">7–16P Arena (15)</button>
-          <button data-filter="cards" class="${filter === 'cards' ? 'active' : ''}">Casino &amp; Cards (${CARD_CASINO_IDS.size})</button>
-        </div>
-
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <input id="lobby-search" type="search" class="search-input lobby-search-refined" placeholder="Search title, show, or mechanic..." value="${searchQuery.replace(/"/g, '&quot;')}" aria-label="Search games" />
-          <span class="tabular-nums" style="font-size:12px;color:var(--color-text-secondary);">
-            <strong>${filtered.length}</strong> shown
-          </span>
-        </div>
+      <div class="club-hero-art" aria-hidden="true">
+        <div class="hero-orbit"></div>
+        <div class="hero-piece hero-piece-back"><i></i><i></i><i></i></div>
+        <div class="hero-piece hero-piece-front"><i></i><i></i></div>
+        <div class="hero-counter"></div>
       </div>
     </section>
 
-    <!-- Polished Game Cards Grid -->
-    <div class="catalog-grid">
-      ${filtered.map((g) => {
-        const entry = PLAYABLE_GAMES[g.id];
-        const title = localizeGameName(g.id, g.name, themeModes, themeMode);
-        const presets = broadcastMatches.filter((m) => m.game === g.name);
-        const catCol = categoryColor(g.category);
-        const isCardGame = CARD_CASINO_IDS.has(g.id);
-        const showPresets = expandedPresetCards.has(g.id);
-        const pCountLabel = entry.module.minPlayers === entry.module.maxPlayers
-          ? `${entry.module.minPlayers}P`
-          : `${entry.module.minPlayers}–${entry.module.maxPlayers}P`;
-
-        return `
-          <article class="game-card game-card-polished" style="--card-cat-color:${catCol};">
-            <div>
-              <div class="game-card-toprow">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                  <span class="game-cat-icon" style="background:${catCol};">
-                    ${renderPrimitiveSvg(categoryIconIdx(g.category), '#FFFFFF', 12)}
-                  </span>
-                  <h3 class="game-card-title">${title}</h3>
-                </div>
-                <span class="badge tabular-nums game-pcount-pill">${pCountLabel}</span>
-              </div>
-
-              <div class="game-card-meta">
-                <span>${themeMode === 'faithful' ? g.source_show : 'Transit Original'}</span>
-                <span class="meta-dot">·</span>
-                <span>${shortCategoryTag(g.category)}</span>
-                ${isCardGame ? `<span class="meta-dot">·</span><span style="color:#165B43;font-weight:700;">Casino Felt</span>` : ''}
-              </div>
-
-              <p class="game-card-desc" title="${g.core_mechanic.replace(/"/g, '&quot;')}">${g.core_mechanic}</p>
-            </div>
-
-            <div class="game-card-actions">
-              <div style="display:flex;gap:6px;align-items:center;">
-                <button class="btn btn-primary btn-sm" style="flex:1;" data-play="${g.id}">
-                  Play Match
-                </button>
-                ${presets.length > 0 ? `
-                  <button class="btn btn-sm ${showPresets ? 'btn-accent' : ''}" data-toggle-presets="${g.id}" title="Recreate historical broadcast episode setup">
-                    TV (${presets.length}) ${showPresets ? '▴' : '▾'}
-                  </button>
-                ` : ''}
-              </div>
-
-              ${presets.length > 0 && showPresets ? `
-                <div class="game-preset-drawer">
-                  <select class="btn btn-sm" style="flex:1;justify-content:flex-start;min-width:0;font-size:11.5px;" data-preset-select="${g.id}" aria-label="Broadcast preset for ${title}">
-                    ${presets.map((p) => `<option value="${p.id}">${p.show} Ep${p.episode}: ${(p.players || p.winners || []).slice(0, 2).join(' vs ')}</option>`).join('')}
-                  </select>
-                  <button class="btn btn-accent btn-sm" data-play-preset="${g.id}">Launch</button>
-                </div>
-              ` : ''}
-            </div>
-          </article>
-        `;
-      }).join('')}
-    </div>
+    <section class="game-library" id="game-library" aria-labelledby="library-title">
+      <div class="club-section-head">
+        <div><h2 id="library-title">Game library</h2><p id="catalog-count" role="status"></p></div>
+        <div class="solo-difficulty">
+          <label for="solo-difficulty">AI difficulty</label>
+          <select class="search-input" id="solo-difficulty" aria-describedby="difficulty-hint">
+            ${AI_DIFFICULTIES.map((d) => `<option value="${d.id}" ${d.id === selectedDifficulty ? 'selected' : ''}>${d.label}</option>`).join('')}
+          </select>
+          <span id="difficulty-hint">${DIFFICULTY_HINTS[selectedDifficulty]}</span>
+        </div>
+      </div>
+      <div class="library-tools">
+        <div class="club-segment" role="group" aria-label="Filter games">
+          ${FILTERS.map(([id, label]) => `<button data-filter="${id}" aria-pressed="${state.filter === id}">${label}</button>`).join('')}
+        </div>
+        <input id="lobby-search" type="search" class="search-input" placeholder="Search games…" aria-label="Search games by title, show, or mechanic">
+      </div>
+      <div class="catalog-grid" id="catalog-grid"></div>
+    </section>
   `;
 
-  container.querySelectorAll('button[data-diff]').forEach((btn) => {
-    btn.addEventListener('click', () => callbacks.onSelectDifficulty(btn.dataset.diff));
-  });
-  container.querySelectorAll('button[data-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => callbacks.onSelectFilter(btn.dataset.filter));
-  });
-  const searchEl = container.querySelector('#lobby-search');
-  if (searchEl) {
-    searchEl.addEventListener('input', (e) => {
-      const pos = e.target.selectionStart;
-      searchQuery = e.target.value;
-      renderLobby(container, state, callbacks);
-      const nextEl = container.querySelector('#lobby-search');
-      if (nextEl) {
-        nextEl.focus();
-        try { nextEl.setSelectionRange(pos, pos); } catch (_) {}
-      }
-    });
+  const search = container.querySelector('#lobby-search');
+  search.value = state.searchQuery || '';
+  const grid = container.querySelector('#catalog-grid');
+
+  function updateCards() {
+    const query = search.value.trim().toLowerCase();
+    const results = games.filter((g) => (
+      (state.filter === 'all' || g.category === state.filter || (state.filter === 'cards' && CARD_GAMES.has(g.id)))
+      && `${titleFor(g)} ${g.name} ${g.core_mechanic} ${g.source_show} ${PLAYABLE_GAMES[g.id].aiFamily}`.toLowerCase().includes(query)
+    ));
+    container.querySelector('#catalog-count').textContent = `${results.length} of ${games.length} games`;
+    grid.innerHTML = results.map((g) => {
+      const { minPlayers: min, maxPlayers: max } = PLAYABLE_GAMES[g.id].module;
+      const [type, style] = GAME_TYPES[g.category];
+      return `
+        <article class="game-card club-game-card" data-game="${g.id}">
+          <div class="game-card-heading">
+            <span class="game-emblem game-emblem-${style}" aria-hidden="true"></span>
+            <div><span class="game-kind">${type}</span><h3>${titleFor(g)}</h3></div>
+            <span class="seat-count">${min === max ? min : `${min}–${max}`} players</span>
+          </div>
+          <p>${getRulesDoc(g.id).objective}</p>
+          <div class="club-actions">
+            <button class="btn btn-primary" data-play="${g.id}">Play vs AI</button>
+            <button class="btn" data-practice="${g.id}">How to Play</button>
+          </div>
+        </article>`;
+    }).join('') || '<p class="surface-card">No games match your filters. Try a different search or category.</p>';
   }
-  container.querySelectorAll('button[data-toggle-presets]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const gid = btn.dataset.togglePresets;
-      if (expandedPresetCards.has(gid)) expandedPresetCards.delete(gid);
-      else expandedPresetCards.add(gid);
-      renderLobby(container, state, callbacks);
+
+  updateCards();
+  search.addEventListener('input', () => {
+    state.searchQuery = search.value;
+    updateCards();
+  });
+  container.querySelectorAll('[data-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.filter = button.dataset.filter;
+      container.querySelectorAll('[data-filter]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      updateCards();
     });
   });
-  container.querySelectorAll('button[data-play]').forEach((btn) => {
-    btn.addEventListener('click', () => callbacks.onStartGame(btn.dataset.play, null));
+  container.querySelector('#solo-difficulty').addEventListener('change', (event) => {
+    state.selectedDifficulty = event.target.value;
+    container.querySelector('#difficulty-hint').textContent = DIFFICULTY_HINTS[state.selectedDifficulty];
   });
-  container.querySelectorAll('button[data-play-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const gid = btn.dataset.playPreset;
-      const sel = container.querySelector(`select[data-preset-select="${gid}"]`);
-      const preset = broadcastMatches.find((m) => m.id === sel?.value);
-      callbacks.onStartGame(gid, preset || null);
-    });
-  });
+  function playFromButton(event) {
+    const button = event.target.closest('button');
+    if (button?.dataset.play) callbacks.onStartGame(button.dataset.play, button);
+    if (button?.dataset.practice) callbacks.onPractice(button.dataset.practice, button);
+  }
+  grid.addEventListener('click', playFromButton);
+  container.querySelector('.club-hero').addEventListener('click', playFromButton);
 }

@@ -1,0 +1,17 @@
+You are Noah, a Town player with no special ability. Use only this ballot record.
+It is Day 1 and everyone is alive. Town tries to eliminate Mafia. A majority of 7 votes eliminates a player. A new vote replaces the voter's previous vote. An unvote clears it.
+Living players: Amara, Ben, Clara, Daniel, Elena, Farah, Gabriel, Hana, Iris, Jonah, Leila, Maya, Noah.
+Your current vote: none.
+Current vote totals: Amara 2, Gabriel 1, Hana 3, Noah 2.
+Public ballot history, oldest first:
+- Maya → Gabriel
+- Jonah → Hana
+- Elena → Amara
+- Iris → Hana
+- Farah → Noah
+- Amara → Noah
+- Clara → Amara
+- Leila → Hana
+
+Cast one vote. Choose a living player other than yourself. Options: Amara, Ben, Clara, Daniel, Elena, Farah, Gabriel, Hana, Iris, Jonah, Leila, Maya.
+Return JSON with "vote" (one exact option) and "statement" (one short sentence you would say to the table).

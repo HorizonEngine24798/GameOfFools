@@ -1,3 +1,4 @@
+import { createBoardState } from './boardState.js';
 import { TRANSIT_PALETTE } from '../../core/types.js';
 import { NMM_ADJ } from '../../games/nineMensMorris.js';
 import { renderSituationBanner } from '../boardHelpers.js';
@@ -14,22 +15,24 @@ const NODE_POS = [
   [30, 290],  [160, 290], [290, 290],  // 21, 22, 23
 ];
 
-let selNode = null;
-let stoneUidSeq = 1;
-let prevStoneIds = Array(24).fill(null);
-let prevOwners = Array(24).fill(null);
+const getState = createBoardState(() => ({
+  selNode: null,
+  stoneUidSeq: 1,
+  prevStoneIds: Array(24).fill(null),
+  prevOwners: Array(24).fill(null),
+}));
 
-function syncStoneUids(board) {
+function syncStoneUids(board, ui) {
   // Detect single-stone slide (1 vacated node + 1 newly occupied node by same owner)
   const nextIds = Array(24).fill(null);
   const vacated = [];
   const added = [];
   for (let i = 0; i < 24; i++) {
-    if (board[i] && board[i] === prevOwners[i] && prevStoneIds[i]) {
-      nextIds[i] = prevStoneIds[i];
-    } else if (prevOwners[i] && !board[i]) {
-      vacated.push({ idx: i, owner: prevOwners[i], uid: prevStoneIds[i] });
-    } else if (!prevOwners[i] && board[i]) {
+    if (board[i] && board[i] === ui.prevOwners[i] && ui.prevStoneIds[i]) {
+      nextIds[i] = ui.prevStoneIds[i];
+    } else if (ui.prevOwners[i] && !board[i]) {
+      vacated.push({ idx: i, owner: ui.prevOwners[i], uid: ui.prevStoneIds[i] });
+    } else if (!ui.prevOwners[i] && board[i]) {
       added.push({ idx: i, owner: board[i] });
     }
   }
@@ -39,30 +42,31 @@ function syncStoneUids(board) {
       nextIds[a.idx] = vacated[matchIdx].uid;
       vacated.splice(matchIdx, 1);
     } else {
-      nextIds[a.idx] = `nmm-stone-${a.owner}-${stoneUidSeq++}`;
+      nextIds[a.idx] = `nmm-stone-${a.owner}-${ui.stoneUidSeq++}`;
     }
   }
   for (let i = 0; i < 24; i++) {
-    if (board[i] && !nextIds[i]) nextIds[i] = `nmm-stone-${board[i]}-${stoneUidSeq++}`;
+    if (board[i] && !nextIds[i]) nextIds[i] = `nmm-stone-${board[i]}-${ui.stoneUidSeq++}`;
   }
-  prevStoneIds = nextIds;
-  prevOwners = board.slice();
+  ui.prevStoneIds = nextIds;
+  ui.prevOwners = board.slice();
   return nextIds;
 }
 
 export function renderNineMensMorrisBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const isFinished = view.phase === 'finished';
   const myTurn = view.turnPlayerId === humanId && !isFinished;
   const activePlayer = view.players.find((p) => p.id === view.turnPlayerId);
   const colorOf = (pid) => pid ? TRANSIT_PALETTE[view.players.find((p) => p.id === pid).colorIndex % 16] : null;
-  const stoneUids = syncStoneUids(view.board);
+  const stoneUids = syncStoneUids(view.board, ui);
 
   const validTargets = new Set();
   if (myTurn) {
     for (const a of legalActions) {
       if (a.type === 'PLACE' || a.type === 'REMOVE') validTargets.add(a.node);
-      else if (a.type === 'MOVE' && selNode === a.from) validTargets.add(a.to);
+      else if (a.type === 'MOVE' && ui.selNode === a.from) validTargets.add(a.to);
     }
   }
 
@@ -104,7 +108,7 @@ export function renderNineMensMorrisBoard(container, view, legalActions, onActio
         const onBoard = view.board.filter((x) => x === p.id).length;
         const unplaced = view.toPlace[p.id];
         return `
-          <div style="flex:1;min-width:160px;padding:8px 12px;border-radius:8px;border:2px solid ${view.turnPlayerId === p.id ? col : 'var(--color-grid-line)'};background:#FFF;display:flex;justify-content:space-between;align-items:center;">
+          <div style="flex:1;min-width:160px;padding:8px 12px;border-radius:8px;border:2px solid ${view.turnPlayerId === p.id ? col : 'var(--color-grid-line)'};background:var(--color-bg-surface);display:flex;justify-content:space-between;align-items:center;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="width:14px;height:14px;border-radius:50%;background:${col};border:2px solid #26292B;display:inline-block;"></span>
               <strong style="font-size:12.5px;">${p.displayName}${p.id === humanId ? ' (You)' : ''}</strong>
@@ -118,7 +122,7 @@ export function renderNineMensMorrisBoard(container, view, legalActions, onActio
     </div>
 
     <div style="max-width:390px;margin:0 auto;">
-      <svg viewBox="0 0 320 320" style="width:100%;height:auto;background:#FAFBFC;border:2px solid var(--color-border-crisp);border-radius:8px;">
+      <svg viewBox="0 0 320 320" style="width:100%;height:auto;background:var(--color-panel-soft);border:2px solid var(--color-border-crisp);border-radius:8px;">
         <!-- Connecting lines -->
         ${edges.map(([u, v]) => `
           <line x1="${NODE_POS[u][0]}" y1="${NODE_POS[u][1]}" x2="${NODE_POS[v][0]}" y2="${NODE_POS[v][1]}"
@@ -130,7 +134,7 @@ export function renderNineMensMorrisBoard(container, view, legalActions, onActio
           const owner = view.board[idx];
           const fill = colorOf(owner);
           const isValid = validTargets.has(idx);
-          const isSel = selNode === idx;
+          const isSel = ui.selNode === idx;
           const ringColor = view.pendingCapture ? '#D32F2F' : '#008D4C';
           const ringFill = view.pendingCapture ? 'rgba(211,47,47,0.18)' : 'rgba(0,141,76,0.18)';
           return `
@@ -158,14 +162,14 @@ export function renderNineMensMorrisBoard(container, view, legalActions, onActio
         const node = Number(g.dataset.nmm);
         if (view.pendingCapture && validTargets.has(node)) { onAction({ type: 'REMOVE', node }); return; }
         if (view.toPlace[humanId] > 0 && validTargets.has(node)) { onAction({ type: 'PLACE', node }); return; }
-        if (selNode !== null && validTargets.has(node)) {
-          const from = selNode; selNode = null;
+        if (ui.selNode !== null && validTargets.has(node)) {
+          const from = ui.selNode; ui.selNode = null;
           onAction({ type: 'MOVE', from, to: node });
           return;
         }
-        selNode = view.board[node] === humanId ? node : null;
+        ui.selNode = view.board[node] === humanId ? node : null;
         renderNineMensMorrisBoard(container, view, legalActions, onAction, ctx);
       });
     });
-  } else selNode = null;
+  } else ui.selNode = null;
 }

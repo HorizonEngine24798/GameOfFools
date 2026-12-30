@@ -1,3 +1,4 @@
+import { createBoardState } from './boardState.js';
 import { renderSituationBanner, renderLegendBar, renderLogBox } from '../boardHelpers.js';
 import {
   renderPlayingCard,
@@ -8,11 +9,13 @@ import {
 } from '../visuals.js';
 import { isQuattro, quattroScore } from '../../games/quattro.js';
 
-let bnw2BidVal = 10;
-let bbnwSwapIdx = null;
-let bbnwDraftQueue = null;
-let bbnwDraftAlloc = null;
-let quattroSelHand = null;
+const getState = createBoardState(() => ({
+  bnw2BidVal: 10,
+  bbnwSwapIdx: null,
+  bbnwDraftQueue: null,
+  bbnwDraftAlloc: null,
+  quattroSelHand: null,
+}));
 
 function renderRangeLamp(stages) {
   return `
@@ -23,6 +26,7 @@ function renderRangeLamp(stages) {
 }
 
 export function renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const gid = view.gameId;
   const isFinished = view.phase === 'finished';
@@ -33,8 +37,9 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
   if (gid === 'black_and_white_2') {
     const opp = view.players.find((p) => p.id !== humanId);
     const myRem = view.points[humanId] ?? 0;
-    bnw2BidVal = Math.max(0, Math.min(myRem, bnw2BidVal));
-    const bidColor = bnw2BidVal <= 9 ? 'BLACK (0–9)' : 'WHITE (10+)';
+    ui.bnw2BidVal = Math.max(0, Math.min(myRem, ui.bnw2BidVal));
+    const bidPreview = ctx.exampleAction?.type === 'BID_POINTS' ? ctx.exampleAction.amount : ui.bnw2BidVal;
+    const bidColor = bidPreview <= 9 ? 'BLACK (0–9)' : 'WHITE (10+)';
 
     container.innerHTML = `
       ${renderSituationBanner({
@@ -56,7 +61,7 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
         { label: '<strong>Announced Color:</strong> 0–9 = BLACK · 10–99 = WHITE' },
       ])}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:14px;margin-bottom:18px;">
         <div class="surface-card" style="background:var(--color-bg-primary);">
           <div class="hud-label">${opp.displayName}'s 20-Point Range Lamp</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
@@ -83,16 +88,16 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
           <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;flex-wrap:wrap;">
             <button class="btn btn-sm" data-step="-10">-10</button>
             <button class="btn btn-sm" data-step="-1">-1</button>
-            <div class="tile-btn ${bnw2BidVal <= 9 ? 'tile-black' : 'tile-white'}" style="width:86px;height:72px;cursor:default;">
-              <span>${bnw2BidVal}</span>
-              <span style="font-size:9px;opacity:0.8;">${bnw2BidVal <= 9 ? 'BLACK' : 'WHITE'}</span>
+            <div class="tile-btn ${bidPreview <= 9 ? 'tile-black' : 'tile-white'}" style="width:86px;height:72px;cursor:default;">
+              <span>${bidPreview}</span>
+              <span style="font-size:9px;opacity:0.8;">${bidPreview <= 9 ? 'BLACK' : 'WHITE'}</span>
             </div>
             <button class="btn btn-sm" data-step="1">+1</button>
             <button class="btn btn-sm" data-step="10">+10</button>
           </div>
-          <input id="bnw2-slider" type="range" min="0" max="${myRem}" value="${bnw2BidVal}" style="width:100%;max-width:360px;margin-bottom:12px;" />
+          <input id="bnw2-slider" type="range" min="0" max="${myRem}" value="${bidPreview}" style="width:100%;max-width:360px;margin-bottom:12px;" />
           <div>
-            <button id="btn-bnw2-confirm" class="btn btn-primary">Confirm ${bnw2BidVal} Points (Announces ${bidColor})</button>
+            <button id="btn-bnw2-confirm" class="btn btn-primary">Confirm ${bidPreview} Points (Announces ${bidColor})</button>
           </div>
         </div>
       ` : ''}
@@ -106,16 +111,16 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
     if (myTurn) {
       container.querySelectorAll('button[data-step]').forEach((b) => {
         b.addEventListener('click', () => {
-          bnw2BidVal = Math.max(0, Math.min(myRem, bnw2BidVal + Number(b.dataset.step)));
+          ui.bnw2BidVal = Math.max(0, Math.min(myRem, ui.bnw2BidVal + Number(b.dataset.step)));
           renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx);
         });
       });
       container.querySelector('#bnw2-slider')?.addEventListener('input', (e) => {
-        bnw2BidVal = Number(e.target.value);
+        ui.bnw2BidVal = Number(e.target.value);
         renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx);
       });
       container.querySelector('#btn-bnw2-confirm')?.addEventListener('click', () => {
-        onAction({ type: 'BID_POINTS', amount: bnw2BidVal });
+        onAction({ type: 'BID_POINTS', amount: ui.bnw2BidVal });
       });
     }
     return;
@@ -125,26 +130,28 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
   if (gid === 'betting_black_and_white') {
     const opp = view.players.find((p) => p.id !== humanId);
     if (view.subPhase === 'setup') {
-      if (!bbnwDraftQueue) bbnwDraftQueue = view.myQueue.slice();
-      if (!bbnwDraftAlloc) bbnwDraftAlloc = view.myAllocs.slice();
+      if (!ui.bbnwDraftQueue) ui.bbnwDraftQueue = view.myQueue.slice();
+      if (!ui.bbnwDraftAlloc || ui.bbnwDraftAlloc.reduce((total, amount) => total + amount, 0) !== view.startingChips) {
+        ui.bbnwDraftAlloc = view.myAllocs.slice();
+      }
 
       container.innerHTML = `
         ${renderSituationBanner({
-          phaseLabel: 'Pre-Match Setup · Arrange 10 Tiles & 30 Chips',
+          phaseLabel: `Pre-Match Setup · Arrange 10 Tiles & ${view.startingChips} Chips`,
           promptText: myTurn
-            ? 'Click any two tiles to swap their round order, or click + / − to shift chips between rounds (total must stay 30, ≥1/tile).'
+            ? `Swap any two tiles or use + / − to move chips between rounds. Keep all ${view.startingChips} chips in play and at least one on each tile.`
             : `${opp.displayName} is locking their schedule...`,
           isMyTurn: myTurn,
           isFinished: false,
           activePlayer,
           rightMetricLabel: 'Total Allocated',
-          rightMetricValue: `${bbnwDraftAlloc.reduce((a, b) => a + b, 0)} / ${view.startingChips}`,
+          rightMetricValue: `${ui.bbnwDraftAlloc.reduce((a, b) => a + b, 0)} / ${view.startingChips}`,
         })}
 
-        <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:10px;margin-bottom:16px;">
-          ${bbnwDraftQueue.map((tile, idx) => {
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 88px), 1fr));gap:8px;margin-bottom:16px;">
+          ${ui.bbnwDraftQueue.map((tile, idx) => {
             const isBlack = tile % 2 === 0;
-            const isSel = bbnwSwapIdx === idx;
+            const isSel = ui.bbnwSwapIdx === idx;
             return `
               <div class="surface-card" style="padding:10px;text-align:center;border-color:${isSel ? 'var(--color-focus-ring)' : 'var(--color-border-crisp)'};">
                 <div class="hud-label">Round ${idx + 1}</div>
@@ -153,8 +160,8 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
                   ${tile}
                 </button>
                 <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;">
-                  <button class="btn btn-sm" style="padding:2px 7px;min-height:26px;" data-chip-sub="${idx}" ${myTurn && bbnwDraftAlloc[idx] > 1 ? '' : 'disabled'}>−</button>
-                  <strong class="tabular-nums" style="font-size:13px;">${bbnwDraftAlloc[idx]}c</strong>
+                  <button class="btn btn-sm" style="padding:2px 7px;min-height:26px;" data-chip-sub="${idx}" ${myTurn && ui.bbnwDraftAlloc[idx] > 1 ? '' : 'disabled'}>−</button>
+                  <strong class="tabular-nums" style="font-size:13px;">${ui.bbnwDraftAlloc[idx]}c</strong>
                   <button class="btn btn-sm" style="padding:2px 7px;min-height:26px;" data-chip-add="${idx}" ${myTurn ? '' : 'disabled'}>+</button>
                 </div>
               </div>
@@ -173,12 +180,12 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
         container.querySelectorAll('button[data-swap-slot]').forEach((b) => {
           b.addEventListener('click', () => {
             const idx = Number(b.dataset.swapSlot);
-            if (bbnwSwapIdx === null) bbnwSwapIdx = idx;
+            if (ui.bbnwSwapIdx === null) ui.bbnwSwapIdx = idx;
             else {
-              const tmp = bbnwDraftQueue[bbnwSwapIdx];
-              bbnwDraftQueue[bbnwSwapIdx] = bbnwDraftQueue[idx];
-              bbnwDraftQueue[idx] = tmp;
-              bbnwSwapIdx = null;
+              const tmp = ui.bbnwDraftQueue[ui.bbnwSwapIdx];
+              ui.bbnwDraftQueue[ui.bbnwSwapIdx] = ui.bbnwDraftQueue[idx];
+              ui.bbnwDraftQueue[idx] = tmp;
+              ui.bbnwSwapIdx = null;
             }
             renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx);
           });
@@ -186,9 +193,9 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
         container.querySelectorAll('button[data-chip-sub]').forEach((b) => {
           b.addEventListener('click', () => {
             const idx = Number(b.dataset.chipSub);
-            if (bbnwDraftAlloc[idx] > 1) {
-              bbnwDraftAlloc[idx]--;
-              bbnwDraftAlloc[(idx + 1) % 10]++;
+            if (ui.bbnwDraftAlloc[idx] > 1) {
+              ui.bbnwDraftAlloc[idx]--;
+              ui.bbnwDraftAlloc[(idx + 1) % 10]++;
               renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx);
             }
           });
@@ -196,28 +203,28 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
         container.querySelectorAll('button[data-chip-add]').forEach((b) => {
           b.addEventListener('click', () => {
             const idx = Number(b.dataset.chipAdd);
-            const donor = bbnwDraftAlloc.findIndex((v, k) => k !== idx && v > 1);
+            const donor = ui.bbnwDraftAlloc.findIndex((v, k) => k !== idx && v > 1);
             if (donor !== -1) {
-              bbnwDraftAlloc[donor]--;
-              bbnwDraftAlloc[idx]++;
+              ui.bbnwDraftAlloc[donor]--;
+              ui.bbnwDraftAlloc[idx]++;
               renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx);
             }
           });
         });
         container.querySelector('#btn-bbnw-lock')?.addEventListener('click', () => {
-          const q = bbnwDraftQueue.slice();
-          const a = bbnwDraftAlloc.slice();
-          bbnwDraftQueue = null;
-          bbnwDraftAlloc = null;
-          bbnwSwapIdx = null;
+          const q = ui.bbnwDraftQueue.slice();
+          const a = ui.bbnwDraftAlloc.slice();
+          ui.bbnwDraftQueue = null;
+          ui.bbnwDraftAlloc = null;
+          ui.bbnwSwapIdx = null;
           onAction({ type: 'LOCK_SETUP', queue: q, alloc: a });
         });
       }
       return;
     }
 
-    bbnwDraftQueue = null;
-    bbnwDraftAlloc = null;
+    ui.bbnwDraftQueue = null;
+    ui.bbnwDraftAlloc = null;
     container.innerHTML = `
       ${renderSituationBanner({
         phaseLabel: `Round ${view.round} / 10`,
@@ -234,7 +241,7 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
       })}
 
       <div class="hud-label">${opp.displayName}'s 10-Slot Schedule</div>
-      <div style="display:grid;grid-template-columns:repeat(10, 1fr);gap:6px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 42px), 1fr));gap:6px;margin-bottom:14px;">
         ${view.schedule[opp.id].map((s, idx) => `
           <div style="text-align:center;padding:6px 2px;border-radius:6px;border:2px solid ${idx + 1 === view.round && !isFinished ? 'var(--color-focus-ring)' : 'var(--color-border-crisp)'};opacity:${idx + 1 < view.round ? 0.5 : 1};">
             <div class="tile-btn ${s.color === 'black' ? 'tile-black' : 'tile-white'}" style="min-width:34px;min-height:44px;font-size:15px;margin:0 auto;cursor:default;">
@@ -246,7 +253,7 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
       </div>
 
       <div class="hud-label">Your 10-Slot Schedule</div>
-      <div style="display:grid;grid-template-columns:repeat(10, 1fr);gap:6px;margin-bottom:16px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 42px), 1fr));gap:6px;margin-bottom:16px;">
         ${view.schedule[humanId].map((s, idx) => `
           <div style="text-align:center;padding:6px 2px;border-radius:6px;border:2px solid ${idx + 1 === view.round && !isFinished ? 'var(--color-valid-move)' : 'var(--color-border-crisp)'};opacity:${idx + 1 < view.round ? 0.5 : 1};">
             <div class="tile-btn ${s.color === 'black' ? 'tile-black' : 'tile-white'}" style="min-width:34px;min-height:44px;font-size:15px;margin:0 auto;cursor:default;">
@@ -282,6 +289,7 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
   const oppHand = view.visibleHands[opp.id];
   const hasQ = isQuattro(myHand);
   const qSum = quattroScore(myHand);
+  const selectedHand = ctx.exampleAction?.type === 'SWAP' ? ctx.exampleAction.handIdx : ui.quattroSelHand;
 
   container.innerHTML = `
     ${renderSituationBanner({
@@ -289,7 +297,7 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
       promptText: isFinished
         ? 'Final Hands Revealed at Showdown!'
         : myTurn
-          ? (quattroSelHand !== null
+          ? (selectedHand !== null
               ? 'Now click a Center Pool card on the felt to swap with your selected hand card!'
               : 'Hover your 4 face-down hand cards to peek, click Swap Card # below one to exchange with the Center Pool, or Keep Hand.')
           : `${opp.displayName} is considering a swap...`,
@@ -301,7 +309,7 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
     })}
 
     ${renderLegendBar([
-      { label: '<strong>Quattro Goal:</strong> Hold all 4 colors (◆ Red · ● Blue · ▲ Green · ■ Yellow) to score their sum; missing any color = 0 pts!' },
+      { label: '<strong>Quattro Goal:</strong> Hold four different colors and four different numbers to score their sum.' },
     ])}
 
     <div class="poker-table-felt casino-felt-arena">
@@ -324,10 +332,10 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
 
       <!-- Center Face-Up Swap Pool -->
       <div class="casino-center-well" style="margin:14px auto;">
-        <div class="casino-felt-heading">CENTER FACE-UP SWAP POOL ${quattroSelHand !== null ? '— CLICK A CARD TO COMPLETE SWAP' : ''}</div>
+        <div class="casino-felt-heading">CENTER FACE-UP SWAP POOL ${selectedHand !== null ? '— CLICK A CARD TO COMPLETE SWAP' : ''}</div>
         <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
           ${view.pool.map((c, pIdx) => `
-            <button style="background:none;border:none;padding:0;cursor:${myTurn && quattroSelHand !== null ? 'pointer' : 'default'};transform:${myTurn && quattroSelHand !== null ? 'scale(1.04)' : 'none'};"
+            <button style="background:none;border:none;padding:0;cursor:${myTurn && selectedHand !== null ? 'pointer' : 'default'};transform:${myTurn && selectedHand !== null ? 'scale(1.04)' : 'none'};"
               data-q-pool="${pIdx}" data-flip-id="qcard-${c.color}-${c.num}">
               ${renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase(), width: 60, height: 84 })}
             </button>
@@ -341,8 +349,8 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
         <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
           ${myHand.map((c, hIdx) => `
             <div style="display:flex;flex-direction:column;align-items:center;gap:6px;" data-flip-id="qcard-${c.color}-${c.num}">
-              <div style="border-radius:9px;outline:${quattroSelHand === hIdx ? '3px solid #F2B705' : 'none'};">
-                ${isFinished
+              <div style="border-radius:9px;outline:${selectedHand === hIdx ? '3px solid #F2B705' : 'none'};">
+                ${isFinished || ctx.tutorial
                   ? renderPlayingCard(c.num, { color: c.color, subLabel: c.color.toUpperCase(), width: 60, height: 84 })
                   : renderPeekableCard(c.num, {
                       peekKey: `q-my-${hIdx}-${c.color}-${c.num}`,
@@ -353,8 +361,8 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
                     })}
               </div>
               ${myTurn ? `
-                <button class="btn btn-sm ${quattroSelHand === hIdx ? 'btn-accent' : ''}" style="min-height:28px;padding:2px 9px;" data-q-hand="${hIdx}">
-                  ${quattroSelHand === hIdx ? 'Selected ✓' : `Swap #${hIdx + 1}`}
+                <button class="btn btn-sm ${selectedHand === hIdx ? 'btn-accent' : ''}" style="min-height:28px;padding:2px 9px;" data-q-hand="${hIdx}">
+                  ${selectedHand === hIdx ? 'Selected ✓' : `Swap #${hIdx + 1}`}
                 </button>
               ` : ''}
             </div>
@@ -371,21 +379,21 @@ export function renderPointAndScheduleBoard(container, view, legalActions, onAct
     container.querySelectorAll('button[data-q-hand]').forEach((b) => {
       b.addEventListener('click', () => {
         const idx = Number(b.dataset.qHand);
-        quattroSelHand = quattroSelHand === idx ? null : idx;
+        ui.quattroSelHand = ui.quattroSelHand === idx ? null : idx;
         renderPointAndScheduleBoard(container, view, legalActions, onAction, ctx);
       });
     });
     container.querySelectorAll('button[data-q-pool]').forEach((b) => {
       b.addEventListener('click', () => {
-        if (quattroSelHand === null) return;
-        const handIdx = quattroSelHand;
-        quattroSelHand = null;
+        if (ui.quattroSelHand === null) return;
+        const handIdx = ui.quattroSelHand;
+        ui.quattroSelHand = null;
         onAction({ type: 'SWAP', handIdx, poolIdx: Number(b.dataset.qPool) });
       });
     });
     container.querySelector('#btn-q-keep')?.addEventListener('click', () => {
-      quattroSelHand = null;
+      ui.quattroSelHand = null;
       onAction({ type: 'KEEP' });
     });
-  } else quattroSelHand = null;
+  } else ui.quattroSelHand = null;
 }

@@ -1,26 +1,23 @@
 import { PLAYABLE_GAMES } from '../core/registry.js';
+import { bindGamePicker, renderGameChoice } from './gamePicker.js';
+import { soundFx } from './sound.js';
 import { runAllTests, runDifficultyBenchmark, runPairBenchmark } from '../tests/suite.js';
 
 export function renderAiLabView(rootEl, appState, onReRender) {
-  const gameOptions = Object.values(PLAYABLE_GAMES).map((e) =>
-    `<option value="${e.module.id}" ${appState.benchmarkGameId === e.module.id ? 'selected' : ''}>${e.module.name}</option>`
-  ).join('');
-
   rootEl.innerHTML = `
-    <div class="surface-card" style="margin-bottom:18px;">
-      <h2 style="margin:0 0 6px 0;font-size:20px;">AI Lab, Leak Tests &amp; Difficulty Benchmarks</h2>
-      <p style="margin:0 0 14px 0;font-size:13px;color:var(--color-text-secondary);">
-        Verify engine determinism across all 45 games, hidden-information redaction (<code>getPlayerView</code>), and mirror-seeded head-to-head AI tier strength.
-      </p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-        <button id="btn-run-tests" class="btn btn-primary">Run 45-Game Engine &amp; Leak Suite</button>
-        <select id="sel-bench-game" class="btn" aria-label="Select game for benchmark">${gameOptions}</select>
-        <button id="btn-run-bench" class="btn btn-accent">Run Difficulty Ladder (16 matches/pair)</button>
+    <section class="surface-card review-import">
+      <div><h2>Opponent benchmarks</h2><p>Compare difficulty tiers with mirrored seeds, or check all game engines and hidden views.</p></div>
+      <div class="club-actions">
+        ${renderGameChoice('pick-bench-game', appState.benchmarkGameId, appState, { disabled: Boolean(appState.benchmarkJob) })}
+        <button id="btn-run-bench" class="btn btn-primary" ${appState.benchmarkJob ? 'disabled' : ''}>Run difficulty ladder</button>
+        <button id="btn-run-tests" class="btn" ${appState.benchmarkJob ? 'disabled' : ''}>Run engine checks</button>
+        ${appState.benchmarkJob ? '<button id="btn-cancel-bench" class="btn">Cancel</button>' : ''}
       </div>
-    </div>
+      <p id="bench-status" role="status">${appState.benchmarkJob ? 'Running…' : appState.benchmarkError || ''}</p>
+    </section>
 
     ${appState.testResults ? `
-      <div class="surface-card" style="margin-bottom:18px;" id="autotest-results">
+      <div class="surface-card review-results" id="autotest-results">
         <h3 class="hud-label">Automated Test Results (${appState.testResults.filter((r) => r.passed).length}/${appState.testResults.length} Passed)</h3>
         <div style="display:flex;flex-direction:column;gap:6px;">
           ${appState.testResults.map((r) => `
@@ -34,16 +31,19 @@ export function renderAiLabView(rootEl, appState, onReRender) {
     ` : ''}
 
     ${appState.benchmarkResults ? `
-      <div class="surface-card" id="autobench-results">
-        <h3 class="hud-label">Difficulty Ladder Results — ${PLAYABLE_GAMES[appState.benchmarkGameId].module.name}</h3>
-        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <div class="surface-card review-results" id="autobench-results">
+        <h3 class="hud-label">Difficulty Ladder Results — ${PLAYABLE_GAMES[appState.benchmarkResultGame || appState.benchmarkGameId].module.name}</h3>
+        <p>Tier A’s score counts a draw as half a win and excludes unfinished matches.</p>
+        <div class="review-table-wrap">
+        <table class="review-table">
           <thead>
             <tr style="text-align:left;border-bottom:2px solid var(--color-border-crisp);">
               <th style="padding:8px;">Matchup</th>
               <th style="padding:8px;">Wins (A)</th>
               <th style="padding:8px;">Wins (B)</th>
               <th style="padding:8px;">Draws</th>
-              <th style="padding:8px;">Win Rate (A)</th>
+              <th style="padding:8px;">Unfinished</th>
+              <th style="padding:8px;">Score (A)</th>
             </tr>
           </thead>
           <tbody>
@@ -53,24 +53,62 @@ export function renderAiLabView(rootEl, appState, onReRender) {
                 <td class="tabular-nums" style="padding:8px;">${row.winsA}</td>
                 <td class="tabular-nums" style="padding:8px;">${row.winsB}</td>
                 <td class="tabular-nums" style="padding:8px;">${row.draws}</td>
+                <td class="tabular-nums" style="padding:8px;">${row.unfinished ?? 0}</td>
                 <td class="tabular-nums" style="padding:8px;"><strong>${row.winRateA}</strong></td>
               </tr>
             `).join('')}
           </tbody>
         </table>
+        </div>
       </div>
     ` : ''}
   `;
 
-  document.getElementById('btn-run-tests')?.addEventListener('click', () => {
-    appState.testResults = runAllTests();
+  function start(kind) {
+    if (appState.benchmarkJob) return;
+    const gameId = appState.benchmarkGameId;
+    const job = new Worker(new URL('./benchmarkWorker.js', import.meta.url), { type: 'module' });
+    appState.benchmarkJob = job;
+    appState.benchmarkError = '';
+    const finish = () => {
+      job.terminate();
+      appState.benchmarkJob = null;
+      onReRender();
+    };
+    job.onmessage = ({ data }) => {
+      const status = rootEl.querySelector('#bench-status');
+      if (data.checks) {
+        if (status) status.textContent = `Running engine checks… ${data.checks} complete`;
+        return;
+      }
+      if (data.error) appState.benchmarkError = 'The run could not finish.';
+      else if (kind === 'tests') appState.testResults = data.results;
+      else {
+        appState.benchmarkResults = data.results;
+        appState.benchmarkResultGame = gameId;
+      }
+      soundFx.play(data.error ? 'error' : 'reveal');
+      finish();
+    };
+    job.onerror = () => {
+      appState.benchmarkError = 'The benchmark worker could not start.';
+      finish();
+    };
+    soundFx.play('deal');
+    job.postMessage({ kind, gameId });
     onReRender();
-  });
-  document.getElementById('sel-bench-game')?.addEventListener('change', (e) => {
-    appState.benchmarkGameId = e.target.value;
-  });
-  document.getElementById('btn-run-bench')?.addEventListener('click', () => {
-    appState.benchmarkResults = runDifficultyBenchmark(appState.benchmarkGameId, 16);
+  }
+
+  rootEl.querySelector('#btn-run-tests').addEventListener('click', () => start('tests'));
+  bindGamePicker(rootEl, 'pick-bench-game', appState.benchmarkGameId, { theme: appState, onSelect: (gameId) => {
+    appState.benchmarkGameId = gameId;
+    onReRender();
+  } });
+  rootEl.querySelector('#btn-run-bench').addEventListener('click', () => start('ladder'));
+  rootEl.querySelector('#btn-cancel-bench')?.addEventListener('click', () => {
+    appState.benchmarkJob.terminate();
+    appState.benchmarkJob = null;
+    appState.benchmarkError = 'Run canceled.';
     onReRender();
   });
 }
@@ -116,14 +154,15 @@ export function runQueryHooksIfPresent(params, appState, { startGame, render, cl
       audit.total++;
       const issues = [];
       try {
-        startGame(gid, null, 4242);
+        startGame(gid, { seed: 4242 });
         clearTimers();
         const html = rootEl.innerHTML;
         const boardEl = document.getElementById('board-mount');
         if (!boardEl || boardEl.innerHTML.trim().length < 40) issues.push('EMPTY_BOARD_MOUNT');
         if (!rootEl.querySelector('.situation-banner')) issues.push('MISSING_SITUATION_BANNER');
-        if (!html.includes('How to Play') || (!html.includes('Turn Flow &amp; Legal Actions') && !html.includes('Turn Flow & Legal Actions')) || !html.includes('Winning:')) {
-          issues.push('MISSING_ALWAYS_VISIBLE_RULES_DOCK');
+        if (!rootEl.querySelector('.rules-guide details[data-guide="rules"]')
+          || rootEl.querySelector('#win-condition')?.textContent !== 'Win Condition') {
+          issues.push('MISSING_RULES_GUIDE');
         }
         if (html.includes('AI Strategy Inspector')) issues.push('AI_INSPECTOR_BLOAT');
         if (html.includes('setup-overlay')) issues.push('SETUP_OVERLAY_PRESENT');

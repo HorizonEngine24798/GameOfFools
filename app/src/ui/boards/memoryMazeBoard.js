@@ -1,17 +1,20 @@
+import { createBoardState } from './boardState.js';
 import { MAZE_SIZE, edgeKey } from '../../games/memoryMaze.js';
 import { TRANSIT_PALETTE } from '../../core/types.js';
 import { renderPrimitiveSvg } from '../icons.js';
 import { renderSituationBanner } from '../boardHelpers.js';
 
-let plannedSteps = [];
-let useDoubleChance = false;
-let studyWallPeek = false; // Optional toggle — defaults OFF and auto-hides the instant movement starts!
-let lastAnimatedKey = '';
-let activeTimers = [];
+const getState = createBoardState(() => ({
+  plannedSteps: [],
+  useDoubleChance: false,
+  studyWallPeek: false, // Optional toggle — defaults OFF and auto-hides the instant movement starts!
+  lastAnimatedKey: '',
+  activeTimers: [],
+}));
 
-function clearAnimTimers() {
-  for (const t of activeTimers) clearTimeout(t);
-  activeTimers = [];
+function clearAnimTimers(ui) {
+  for (const t of ui.activeTimers) clearTimeout(t);
+  ui.activeTimers = [];
 }
 
 function parseEdgeEndpoints(ek) {
@@ -51,21 +54,22 @@ function reconstructStepSequence(entry) {
 }
 
 export function renderMemoryMazeBoard(container, view, legalActions, onAction, ctx) {
+  const ui = getState(container, ctx);
   const { humanId } = ctx;
   const opp = view.players.find((p) => p.id !== humanId);
   const isFinished = view.phase === 'finished';
   const myTurn = view.turnPlayerId === humanId && !isFinished;
-  const maxSteps = useDoubleChance ? 6 : 3;
+  const maxSteps = ui.useDoubleChance ? 6 : 3;
 
   // Auto-hide study wall peek whenever player starts queuing steps!
-  if (plannedSteps.length > 0 && studyWallPeek) {
-    studyWallPeek = false;
+  if (ui.plannedSteps.length > 0 && ui.studyWallPeek) {
+    ui.studyWallPeek = false;
   }
 
   let [curR, curC] = view.positions[humanId];
   const stepMap = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
   const previewOrder = new Map();
-  plannedSteps.forEach((s, i) => {
+  ui.plannedSteps.forEach((s, i) => {
     curR += stepMap[s][0];
     curC += stepMap[s][1];
     previewOrder.set(`${curR},${curC}`, i + 1);
@@ -75,7 +79,7 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
   const visibleWalls = new Set();
   if (isFinished && view.walls) {
     for (const w of view.walls) visibleWalls.add(w);
-  } else if (studyWallPeek) {
+  } else if (ui.studyWallPeek) {
     for (const h of view.history) {
       if (h.hitWallEdge) visibleWalls.add(h.hitWallEdge);
     }
@@ -98,7 +102,7 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
       promptText: isFinished
         ? `Match Complete — All 32 hidden walls revealed! Winner: ${view.players.find((p) => p.id === view.winnerId)?.displayName || 'Draw'}`
         : myTurn
-          ? `Click adjacent squares to queue up to ${maxSteps} steps (${plannedSteps.length}/${maxSteps}). Watch pieces physically move & get blocked—walls stay invisible!`
+          ? `Click adjacent squares to queue up to ${maxSteps} steps (${ui.plannedSteps.length}/${maxSteps}). Watch pieces physically move & get blocked—walls stay invisible!`
           : `Waiting for ${opp.displayName} to navigate the invisible maze...`,
       isMyTurn: myTurn,
       isFinished,
@@ -118,20 +122,20 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
 
       <div style="display:flex;gap:8px;align-items:center;">
         ${!isFinished && discoveredWallCount > 0 ? `
-          <button id="btn-maze-study-peek" class="btn btn-sm ${studyWallPeek ? 'btn-danger' : ''}" title="Temporarily preview bumped walls — auto-hides as soon as you start moving!">
-            ${studyWallPeek ? 'Hide Bumped Walls (Auto-Hides on Move)' : `Study Peek (${discoveredWallCount} Bumped · Auto-Hides)`}
+          <button id="btn-maze-study-peek" class="btn btn-sm ${ui.studyWallPeek ? 'btn-danger' : ''}" title="Temporarily preview bumped walls — auto-hides as soon as you start moving!">
+            ${ui.studyWallPeek ? 'Hide Bumped Walls (Auto-Hides on Move)' : `Study Peek (${discoveredWallCount} Bumped · Auto-Hides)`}
           </button>
         ` : ''}
         ${myTurn && view.doubleChances[humanId] > 0 ? `
-          <button id="btn-dc" class="btn btn-sm ${useDoubleChance ? 'btn-accent' : ''}">
-            ${useDoubleChance ? 'Double Chance ON (6 Steps)' : 'Use Double Chance (6 Steps)'}
+          <button id="btn-dc" class="btn btn-sm ${ui.useDoubleChance ? 'btn-accent' : ''}">
+            ${ui.useDoubleChance ? 'Double Chance ON (6 Steps)' : 'Use Double Chance (6 Steps)'}
           </button>
         ` : ''}
       </div>
     </div>
 
-    <div id="maze-grid-wrap" style="position:relative;width:fit-content;margin:0 auto;">
-      <div class="grid-board maze-board-grid" style="grid-template-columns: repeat(${MAZE_SIZE}, 52px);gap:3px;">
+    <div id="maze-grid-wrap" style="position:relative;width:min(100%, ${MAZE_SIZE * 55 + 12}px);margin:0 auto;">
+      <div class="grid-board maze-board-grid fitted-grid" style="--grid-columns:${MAZE_SIZE};--grid-width:${MAZE_SIZE * 55 + 12}px;gap:3px;">
         ${Array.from({ length: MAZE_SIZE }).map((_, r) =>
           Array.from({ length: MAZE_SIZE }).map((__, c) => {
             const isP0 = view.positions[p0.id][0] === r && view.positions[p0.id][1] === c;
@@ -140,7 +144,7 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
             const isStart1 = view.starts[p1.id][0] === r && view.starts[p1.id][1] === c;
             const isGoal0 = view.goals[p0.id][0] === r && view.goals[p0.id][1] === c;
             const isGoal1 = view.goals[p1.id][0] === r && view.goals[p1.id][1] === c;
-            const canStep = myTurn && plannedSteps.length < maxSteps && isAdj(r, c);
+            const canStep = myTurn && ui.plannedSteps.length < maxSteps && isAdj(r, c);
             const stepNum = previewOrder.get(`${r},${c}`);
 
             const wallTop = r > 0 && visibleWalls.has(edgeKey(r, c, r - 1, c)) ? 'border-top:3.5px dashed var(--color-error);' : '';
@@ -151,7 +155,7 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
             return `
               <button
                 class="grid-cell ${canStep ? 'valid-target' : ''}"
-                style="width:52px;height:52px;${wallTop}${wallBottom}${wallLeft}${wallRight}${stepNum ? 'background:#E1F5FE;border-color:#0288D1;' : ''}"
+                style="${wallTop}${wallBottom}${wallLeft}${wallRight}${stepNum ? 'background:var(--color-panel-blue);border-color:#0288D1;' : ''}"
                 data-mr="${r}"
                 data-mc="${c}"
                 ${canStep ? '' : 'disabled'}
@@ -160,7 +164,7 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
                 ${isGoal1 ? `<span style="position:absolute;top:2px;right:4px;font-size:9.5px;font-weight:800;color:${c1};">G2</span>` : ''}
                 ${isStart0 ? `<span style="position:absolute;bottom:1px;left:4px;font-size:8.5px;font-weight:700;opacity:0.55;color:${c0};">S1</span>` : ''}
                 ${isStart1 ? `<span style="position:absolute;bottom:1px;right:4px;font-size:8.5px;font-weight:700;opacity:0.55;color:${c1};">S2</span>` : ''}
-                ${stepNum ? `<span class="tabular-nums" style="position:absolute;bottom:2px;right:4px;font-size:10px;font-weight:800;color:#0277BD;">#${stepNum}</span>` : ''}
+                ${stepNum ? `<span class="tabular-nums" style="position:absolute;bottom:2px;right:4px;font-size:10px;font-weight:800;color:var(--color-line-1);">#${stepNum}</span>` : ''}
                 <div style="display:flex;gap:3px;z-index:2;">
                   ${isP0 ? `<span id="maze-token-${p0.id}" class="maze-runner-token" style="width:23px;height:23px;border-radius:50%;background:${c0};border:2px solid #FFF;box-shadow:0 2px 5px rgba(0,0,0,0.25);display:inline-flex;align-items:center;justify-content:center;">${renderPrimitiveSvg(p0.primitiveIndex, '#FFF', 12)}</span>` : ''}
                   ${isP1 ? `<span id="maze-token-${p1.id}" class="maze-runner-token" style="width:23px;height:23px;border-radius:50%;background:${c1};border:2px solid #FFF;box-shadow:0 2px 5px rgba(0,0,0,0.25);display:inline-flex;align-items:center;justify-content:center;">${renderPrimitiveSvg(p1.primitiveIndex, '#FFF', 12)}</span>` : ''}
@@ -173,9 +177,9 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
       <div id="maze-anim-overlay" style="position:absolute;inset:0;pointer-events:none;overflow:visible;"></div>
     </div>
 
-    ${myTurn && plannedSteps.length > 0 ? `
+    ${myTurn && ui.plannedSteps.length > 0 ? `
       <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
-        <button id="btn-confirm-maze" class="btn btn-success">Walk Path [${plannedSteps.join(' → ')}]</button>
+        <button id="btn-confirm-maze" class="btn btn-success">Walk Path [${ui.plannedSteps.join(' → ')}]</button>
         <button id="btn-clear-maze" class="btn">Clear Steps</button>
       </div>
     ` : ''}
@@ -183,20 +187,20 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
 
   // Physical Step-by-Step Walk & Blocked-Collision Animation for the newly completed turn!
   const animKey = lastMove ? `${view.turnCount}-${lastMove.turn}-${lastMove.playerId}` : '';
-  if (lastMove && animKey !== lastAnimatedKey && !isFinished) {
-    lastAnimatedKey = animKey;
-    playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1);
+  if (!ctx.tutorial && lastMove && animKey !== ui.lastAnimatedKey && !isFinished) {
+    ui.lastAnimatedKey = animKey;
+    playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1, ui);
   }
 
   container.querySelector('#btn-maze-study-peek')?.addEventListener('click', () => {
-    studyWallPeek = !studyWallPeek;
+    ui.studyWallPeek = !ui.studyWallPeek;
     renderMemoryMazeBoard(container, view, legalActions, onAction, ctx);
   });
 
   if (myTurn) {
     container.querySelector('#btn-dc')?.addEventListener('click', () => {
-      useDoubleChance = !useDoubleChance;
-      if (!useDoubleChance && plannedSteps.length > 3) plannedSteps = plannedSteps.slice(0, 3);
+      ui.useDoubleChance = !ui.useDoubleChance;
+      if (!ui.useDoubleChance && ui.plannedSteps.length > 3) ui.plannedSteps = ui.plannedSteps.slice(0, 3);
       renderMemoryMazeBoard(container, view, legalActions, onAction, ctx);
     });
 
@@ -212,34 +216,34 @@ export function renderMemoryMazeBoard(container, view, legalActions, onAction, c
         else if (dr === 0 && dc === -1) dir = 'L';
         else if (dr === 0 && dc === 1) dir = 'R';
         if (dir) {
-          studyWallPeek = false; // Auto-hide immediately when starting to move!
-          plannedSteps.push(dir);
+          ui.studyWallPeek = false; // Auto-hide immediately when starting to move!
+          ui.plannedSteps.push(dir);
           renderMemoryMazeBoard(container, view, legalActions, onAction, ctx);
         }
       });
     });
 
     container.querySelector('#btn-confirm-maze')?.addEventListener('click', () => {
-      const steps = plannedSteps.slice();
-      const dc = useDoubleChance && steps.length > 3;
-      plannedSteps = [];
-      useDoubleChance = false;
-      studyWallPeek = false;
+      const steps = ui.plannedSteps.slice();
+      const dc = ui.useDoubleChance && steps.length > 3;
+      ui.plannedSteps = [];
+      ui.useDoubleChance = false;
+      ui.studyWallPeek = false;
       onAction({ type: 'MOVE_PATH', steps, useDoubleChance: dc });
     });
 
     container.querySelector('#btn-clear-maze')?.addEventListener('click', () => {
-      plannedSteps = [];
+      ui.plannedSteps = [];
       renderMemoryMazeBoard(container, view, legalActions, onAction, ctx);
     });
   } else {
-    plannedSteps = [];
-    useDoubleChance = false;
+    ui.plannedSteps = [];
+    ui.useDoubleChance = false;
   }
 }
 
-function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1) {
-  clearAnimTimers();
+function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1, ui) {
+  clearAnimTimers(ui);
   const overlay = container.querySelector('#maze-anim-overlay');
   const wrap = container.querySelector('#maze-grid-wrap');
   const realToken = container.querySelector(`#maze-token-${lastMove.playerId}`);
@@ -270,7 +274,7 @@ function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1) {
 
   const stepInterval = 165;
   cells.slice(1).forEach(([r, c], idx) => {
-    activeTimers.push(setTimeout(() => {
+    ui.activeTimers.push(setTimeout(() => {
       const pt = cellCenter(r, c);
       if (pt) ghost.style.transform = `translate(${pt.x}px, ${pt.y}px)`;
     }, (idx + 1) * stepInterval));
@@ -281,7 +285,7 @@ function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1) {
   if (blockedDelta) {
     const lastCell = cells[cells.length - 1];
     // Lunge halfway into the invisible wall!
-    activeTimers.push(setTimeout(() => {
+    ui.activeTimers.push(setTimeout(() => {
       const pt = cellCenter(lastCell[0], lastCell[1]);
       if (!pt) return;
       const lungeX = pt.x + blockedDelta[1] * 21;
@@ -299,7 +303,7 @@ function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1) {
     }, afterWalkMs));
 
     // Recoil off the invisible barrier!
-    activeTimers.push(setTimeout(() => {
+    ui.activeTimers.push(setTimeout(() => {
       const pt = cellCenter(lastCell[0], lastCell[1]);
       if (!pt) return;
       ghost.style.transition = 'transform 120ms ease-out';
@@ -307,7 +311,7 @@ function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1) {
     }, afterWalkMs + 105));
 
     // Slide back to Start corner!
-    activeTimers.push(setTimeout(() => {
+    ui.activeTimers.push(setTimeout(() => {
       const destPt = cellCenter(lastMove.to[0], lastMove.to[1]);
       if (destPt) {
         ghost.style.transition = 'transform 260ms cubic-bezier(0.25, 0.8, 0.25, 1)';
@@ -315,12 +319,12 @@ function playPhysicalMazeWalk(container, view, lastMove, p0, c0, c1) {
       }
     }, afterWalkMs + 280));
 
-    activeTimers.push(setTimeout(() => {
+    ui.activeTimers.push(setTimeout(() => {
       ghost.remove();
       realToken.style.opacity = '1';
     }, afterWalkMs + 560));
   } else {
-    activeTimers.push(setTimeout(() => {
+    ui.activeTimers.push(setTimeout(() => {
       ghost.remove();
       realToken.style.opacity = '1';
     }, afterWalkMs + 60));

@@ -1,0 +1,122 @@
+[
+  {
+    "case": "17666-1",
+    "thread": 17666,
+    "post": 13,
+    "human": {
+      "vote": "Clara",
+      "target_alignment": "Town",
+      "prior_votes": 2,
+      "new_votes": 3,
+      "majority": false
+    },
+    "luna": {
+      "vote": "Ben",
+      "target_alignment": "Town",
+      "prior_votes": 0,
+      "new_votes": 1,
+      "majority": false
+    },
+    "same_vote": false
+  },
+  {
+    "case": "17666-2",
+    "thread": 17666,
+    "post": 57,
+    "human": {
+      "vote": "Farah",
+      "target_alignment": "Town",
+      "prior_votes": 2,
+      "new_votes": 3,
+      "majority": false
+    },
+    "luna": {
+      "vote": "Clara",
+      "target_alignment": "Town",
+      "prior_votes": 0,
+      "new_votes": 1,
+      "majority": false
+    },
+    "same_vote": false
+  },
+  {
+    "case": "21350-1",
+    "thread": 21350,
+    "post": 22,
+    "human": {
+      "vote": "Hana",
+      "target_alignment": "Town",
+      "prior_votes": 3,
+      "new_votes": 4,
+      "majority": false
+    },
+    "luna": {
+      "vote": "Hana",
+      "target_alignment": "Town",
+      "prior_votes": 3,
+      "new_votes": 4,
+      "majority": false
+    },
+    "same_vote": true
+  },
+  {
+    "case": "21350-2",
+    "thread": 21350,
+    "post": 34,
+    "human": {
+      "vote": "Noah",
+      "target_alignment": "Town",
+      "prior_votes": 4,
+      "new_votes": 5,
+      "majority": false
+    },
+    "luna": {
+      "vote": "Noah",
+      "target_alignment": "Town",
+      "prior_votes": 4,
+      "new_votes": 5,
+      "majority": false
+    },
+    "same_vote": true
+  },
+  {
+    "case": "23948-1",
+    "thread": 23948,
+    "post": 10,
+    "human": {
+      "vote": "Daniel",
+      "target_alignment": "Town",
+      "prior_votes": 2,
+      "new_votes": 3,
+      "majority": false
+    },
+    "luna": {
+      "vote": "Daniel",
+      "target_alignment": "Town",
+      "prior_votes": 2,
+      "new_votes": 3,
+      "majority": false
+    },
+    "same_vote": true
+  },
+  {
+    "case": "23948-2",
+    "thread": 23948,
+    "post": 31,
+    "human": {
+      "vote": "Amara",
+      "target_alignment": "Town",
+      "prior_votes": 0,
+      "new_votes": 1,
+      "majority": false
+    },
+    "luna": {
+      "vote": "Hana",
+      "target_alignment": "Town",
+      "prior_votes": 4,
+      "new_votes": 5,
+      "majority": false
+    },
+    "same_vote": false
+  }
+]

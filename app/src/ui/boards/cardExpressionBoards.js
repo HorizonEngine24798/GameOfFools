@@ -55,7 +55,7 @@ export function renderCardExpressionBoard(container, view, legalActions, onActio
         </div>
 
         <!-- Opponent Seats Around the Table (Face-Down Card Backs + Lock Status) -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(155px, 1fr));gap:10px;margin:12px 0;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 155px), 1fr));gap:10px;margin:12px 0;">
           ${view.players.map((p) => {
             const rem = view.handCounts?.[p.id] ?? Math.max(0, 9 - view.round + 1);
             const locked = view.lockedIn?.[p.id];
@@ -200,7 +200,7 @@ export function renderCardExpressionBoard(container, view, legalActions, onActio
     </div>
 
     <!-- Rivals' Sealed Dealer Booths (Strictly Masked Until Match End!) -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(185px, 1fr));gap:8px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 185px), 1fr));gap:8px;">
       ${view.players.filter((p) => p.id !== humanId).map((p) => {
         const filled = view.slotCounts?.[p.id] ?? (view.slots[p.id]?.length || 0);
         const passed = view.passedCounts?.[p.id] ?? 0;

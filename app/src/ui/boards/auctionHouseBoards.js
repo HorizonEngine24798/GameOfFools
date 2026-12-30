@@ -70,7 +70,7 @@ export function renderAuctionHouseBoard(container, view, legalActions, onAction,
         </div>
       ` : ''}
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:10px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 220px), 1fr));gap:10px;">
         ${view.players.map((p) => {
           const runs = groupConsecutiveRuns(view.cubes[p.id]);
           const chips = view.chips[p.id];
@@ -159,7 +159,7 @@ export function renderAuctionHouseBoard(container, view, legalActions, onAction,
     ` : ''}
 
     ${view.nums ? `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(215px, 1fr));gap:10px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 215px), 1fr));gap:10px;margin-bottom:14px;">
         ${view.players.map((p) => {
           const isMe = p.id === humanId;
           const pNums = view.nums[p.id];

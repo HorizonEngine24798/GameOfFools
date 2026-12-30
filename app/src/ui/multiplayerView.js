@@ -1,15 +1,22 @@
 import { PLAYABLE_GAMES } from '../core/registry.js';
-import { AI_DIFFICULTIES, TRANSIT_PALETTE, soundFx } from '../core/types.js';
+import { AI_DIFFICULTIES, TRANSIT_PALETTE } from '../core/types.js';
 import { localizeGameName } from '../data/catalog.js';
 import { getRulesDoc } from '../data/rulesDocs.js';
+import { renderGameGuide } from './gameGuide.js';
+import { bindGamePicker, mountGamePreview, renderGameChoice } from './gamePicker.js';
+import { bindVariantField, renderVariantField } from './matchSetup.js';
+import { getMatchVariant } from '../core/gameVariants.js';
+import { soundFx } from './sound.js';
 
 let draftHostName = 'Host Player';
 let draftJoinName = 'Guest Player';
-let draftJoinCode = '';
+let draftJoinCode = new URLSearchParams(globalThis.location?.search).get('room') || '';
 let draftGameId = 'indian_poker';
 let draftSeatCount = 2;
 let draftBotDiff = 'medium';
-let draftModeTab = 'lan'; // 'lan' | 'hotseat'
+const draftVariants = new Map();
+let draftModeTab = 'hotseat'; // 'lan' | 'hotseat'
+if (draftJoinCode) draftModeTab = 'lan';
 let lobbySideTab = 'chat'; // 'chat' | 'rules' | 'browse' | 'prefs'
 let browseFilter = 'all';  // 'all' | '1v1' | 'small' | 'large'
 let browseSearch = '';
@@ -32,11 +39,16 @@ function filterGameModules(gameEntries, filterKey, searchText, themeModes, theme
 
 export function renderMultiplayerView(container, appState, callbacks) {
   const { lanClient, themeModes, themeMode } = appState;
+  const chatInput = container.querySelector('#inp-mp-chat');
+  const chatDraft = chatInput?.value || '';
+  const selection = chatInput && chatInput === document.activeElement ? [chatInput.selectionStart, chatInput.selectionEnd] : null;
+  const connected = Boolean(lanClient?.connected);
   const gameEntries = Object.values(PLAYABLE_GAMES);
   const selectedEntry = PLAYABLE_GAMES[draftGameId] || PLAYABLE_GAMES.indian_poker;
   const mod = selectedEntry.module;
+  const draftVariant = draftVariants.get(mod.id) || '';
   draftSeatCount = Math.max(mod.minPlayers, Math.min(mod.maxPlayers, draftSeatCount));
-  hotseatCount = Math.max(1, Math.min(mod.maxPlayers, hotseatCount));
+  hotseatCount = Math.max(1, Math.min(8, mod.maxPlayers, hotseatCount));
   const minExtraBots = Math.max(0, mod.minPlayers - hotseatCount);
   const maxExtraBots = Math.max(0, mod.maxPlayers - hotseatCount);
   hotseatBotFill = Math.max(minExtraBots, Math.min(maxExtraBots, hotseatBotFill));
@@ -59,6 +71,8 @@ export function renderMultiplayerView(container, appState, callbacks) {
     const myReady = Boolean(mySeat?.ready);
     const humanSeats = room.seats.filter((s) => !s.isBot);
     const readyHumans = humanSeats.filter((s) => s.ready).length;
+    const occupiedSeats = Math.max(...humanSeats.map(({ index }) => index + 1), 1);
+    const roomVariant = getMatchVariant(rMod.id, room.variant);
 
     // Aggregate guest game suggestions by gameId
     const suggestionGroups = new Map();
@@ -78,7 +92,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
             <div>
               <div class="hud-label" style="color:var(--color-line-1);">
-                LAN Multiplayer Lobby · Your Seat: ${(lanClient.seatId || '').toUpperCase()} (${isHost ? 'Host' : 'Player'})
+                Your seat ${(lanClient.seatId || '').toUpperCase()} (${isHost ? 'Host' : 'Player'})
               </div>
               <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px;">
                 <span class="mp-room-code tabular-nums">${room.code}</span>
@@ -90,7 +104,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
                     </span>
                   </div>
                   <div style="font-size:12.5px;color:var(--color-text-secondary);margin-top:2px;">
-                    Invite on Wi-Fi: <code class="mp-url-pill">${joinLink}</code>
+                    Wi-Fi invite <code class="mp-url-pill">${escapeHtml(joinLink)}</code>
                     <button id="btn-copy-lan-url" class="btn btn-sm" style="min-height:26px;padding:2px 8px;margin-left:6px;">Copy Link</button>
                   </div>
                 </div>
@@ -116,21 +130,21 @@ export function renderMultiplayerView(container, appState, callbacks) {
 
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <span class="badge tabular-nums" style="font-size:12px;">
-                Ready Check: ${readyHumans}/${humanSeats.length} Human${humanSeats.length !== 1 ? 's' : ''}
+                Ready · ${readyHumans}/${humanSeats.length} Human${humanSeats.length !== 1 ? 's' : ''}
               </span>
               ${!isHost ? `
                 <button id="btn-toggle-ready" class="btn btn-sm ${myReady ? 'btn-success' : 'btn-primary'}" style="min-width:136px;">
                   ${myReady ? '✓ You Are Ready' : 'Mark Ready'}
                 </button>
               ` : `
-                <button id="btn-open-browse-tab" class="btn btn-sm">Browse All 45 Games</button>
+                <button id="btn-open-browse-tab" class="btn btn-sm">Browse games</button>
               `}
             </div>
           </div>
 
           ${groupedSuggestions.length > 0 && room.status === 'waiting' ? `
-            <div class="info-callout" style="margin-top:12px;display:flex;flex-direction:column;gap:6px;background:#FFFDF5;border-color:#F2B705;">
-              <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#8D6E00;">
+            <div class="info-callout" style="margin-top:12px;display:flex;flex-direction:column;gap:6px;background:var(--color-panel-gold);border-color:#F2B705;">
+              <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--club-wine);">
                 Player Game Suggestions
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -138,7 +152,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
                   const sMod = PLAYABLE_GAMES[sg.gameId].module;
                   const sTitle = localizeGameName(sMod.id, sMod.name, themeModes, themeMode);
                   return `
-                    <div style="display:inline-flex;align-items:center;gap:8px;background:#FFFFFF;border:1.5px solid var(--color-border-crisp);border-radius:8px;padding:4px 10px;font-size:12.5px;">
+                    <div style="display:inline-flex;align-items:center;gap:8px;background:var(--color-bg-surface);border:1.5px solid var(--color-border-crisp);border-radius:8px;padding:4px 10px;font-size:12.5px;">
                       <span><strong>${escapeHtml(sTitle)}</strong> <span style="color:var(--color-text-secondary);">(${escapeHtml(sg.voters.join(', '))})</span></span>
                       ${isHost
                         ? `<button class="btn btn-accent btn-sm" style="min-height:24px;padding:2px 8px;font-size:11.5px;" data-accept-suggestion="${sg.gameId}">Select Game</button>`
@@ -158,19 +172,19 @@ export function renderMultiplayerView(container, appState, callbacks) {
               <div>
                 <h3 style="margin:0;font-size:16px;">Table Seats (${humanSeats.length} Human · ${room.seats.length - humanSeats.length} AI Bot)</h3>
                 <div style="font-size:11.5px;color:var(--color-text-secondary);margin-top:2px;">
-                  ${room.status === 'waiting' ? 'Click "Move Here" on any open bot slot to pick your seat or team position.' : 'Match currently active.'}
+                  ${room.status === 'waiting' ? 'Open seats will be filled by AI when the host starts.' : 'Match currently active.'}
                 </div>
               </div>
               ${isHost && room.status === 'waiting' ? `
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                  <label style="font-size:12px;font-weight:600;">Seats:
+                  <label ${rMod.maxPlayers <= Math.max(rMod.minPlayers, occupiedSeats) ? 'hidden' : ''}>Seats
                     <select id="sel-room-seats" class="btn btn-sm">
-                      ${Array.from({ length: rMod.maxPlayers - rMod.minPlayers + 1 }, (_, i) => rMod.minPlayers + i).map((n) =>
+                      ${Array.from({ length: rMod.maxPlayers - Math.max(rMod.minPlayers, occupiedSeats) + 1 }, (_, i) => Math.max(rMod.minPlayers, occupiedSeats) + i).map((n) =>
                         `<option value="${n}" ${room.seatCount === n ? 'selected' : ''}>${n} Seats</option>`
                       ).join('')}
                     </select>
                   </label>
-                  <label style="font-size:12px;font-weight:600;">Bot Tier:
+                  <label ${room.seatCount === humanSeats.length ? 'hidden' : ''}>Bot difficulty
                     <select id="sel-room-botdiff" class="btn btn-sm">
                       ${AI_DIFFICULTIES.map((d) => `<option value="${d.id}" ${room.botDifficulty === d.id ? 'selected' : ''}>${d.label}</option>`).join('')}
                     </select>
@@ -182,19 +196,14 @@ export function renderMultiplayerView(container, appState, callbacks) {
             </div>
 
             ${isHost && room.status === 'waiting' ? `
-              <div style="margin-bottom:14px;">
-                <label class="hud-label" style="display:block;">Selected Game (45 Playable)</label>
-                <select id="sel-room-game" class="btn" style="width:100%;justify-content:flex-start;">
-                  ${gameEntries.map((e) => {
-                    const gm = e.module;
-                    const pLbl = gm.minPlayers === gm.maxPlayers ? `${gm.minPlayers}P` : `${gm.minPlayers}–${gm.maxPlayers}P`;
-                    return `<option value="${gm.id}" ${gm.id === room.gameId ? 'selected' : ''}>${localizeGameName(gm.id, gm.name, themeModes, themeMode)} (${pLbl})</option>`;
-                  }).join('')}
-                </select>
+              <div class="game-setup-summary">
+                ${renderGameChoice('pick-room-game', rMod.id, appState)}
+                <div data-setup-preview></div>
+                ${renderVariantField(rMod.id, room.variant)}
               </div>
-            ` : ''}
+            ` : roomVariant ? `<p class="room-form-note">${roomVariant.detail}</p>` : ''}
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(215px, 1fr));gap:10px;margin-bottom:16px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 215px), 1fr));gap:10px;margin-bottom:16px;">
               ${room.seats.map((s, idx) => {
                 const col = TRANSIT_PALETTE[idx % 16];
                 const isMe = s.seatId === lanClient.seatId;
@@ -283,36 +292,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
               </div>
             ` : ''}
 
-            ${lobbySideTab === 'rules' ? `
-              <div style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;padding-right:4px;">
-                <div>
-                  <div class="hud-label" style="color:var(--color-line-1);">Selected Game Briefing</div>
-                  <div style="font-size:15px;font-weight:750;">${localizeGameName(rMod.id, rMod.name, themeModes, themeMode)}</div>
-                  <div style="font-size:12.5px;margin-top:3px;">${escapeHtml(rDoc.objective)}</div>
-                </div>
-                <div style="border-top:1px solid var(--color-grid-line);padding-top:8px;">
-                  <div class="hud-label">Setup</div>
-                  <div style="font-size:12px;color:var(--color-text-secondary);">${escapeHtml(rDoc.setup)}</div>
-                </div>
-                <div style="border-top:1px solid var(--color-grid-line);padding-top:8px;">
-                  <div class="hud-label">Turn Flow</div>
-                  <ul class="rules-dock-list">
-                    ${(rDoc.turnFlow || []).map((step) => `<li>${escapeHtml(step)}</li>`).join('')}
-                  </ul>
-                </div>
-                ${rDoc.special ? `
-                  <div class="rules-special-callout">
-                    <strong>Key Rule / Tip:</strong> ${escapeHtml(rDoc.special)}
-                  </div>
-                ` : ''}
-                <div style="border-top:1px solid var(--color-grid-line);padding-top:8px;font-size:12px;">
-                  <strong>Winning:</strong> ${escapeHtml(rDoc.winCondition)}
-                </div>
-                <div class="info-callout" style="font-size:11.5px;">
-                  <strong>AI Solver Fill (${room.botDifficulty.toUpperCase()}):</strong> ${escapeHtml(rEntry.impossibleSummary)}
-                </div>
-              </div>
-            ` : ''}
+            ${lobbySideTab === 'rules' ? renderGameGuide(rDoc, rMod.id, room.variant) : ''}
 
             ${lobbySideTab === 'browse' ? `
               <div style="display:flex;flex-direction:column;gap:8px;flex:1;">
@@ -404,9 +384,14 @@ export function renderMultiplayerView(container, appState, callbacks) {
     `;
 
     // Event bindings for Active Room Lobby
-    const copyFn = (e) => {
-      navigator.clipboard?.writeText(joinLink);
-      e.currentTarget.textContent = 'Copied!';
+    const copyFn = async (event) => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(joinLink);
+        button.textContent = 'Copied';
+      } catch {
+        window.prompt('Copy this invite link', joinLink);
+      }
     };
     container.querySelector('#btn-copy-lan-url')?.addEventListener('click', copyFn);
     container.querySelector('#btn-prefs-copy-link')?.addEventListener('click', copyFn);
@@ -462,12 +447,17 @@ export function renderMultiplayerView(container, appState, callbacks) {
 
     const applyHostGameChoice = (nextGid) => {
       const nextMod = PLAYABLE_GAMES[nextGid]?.module;
-      if (!nextMod) return;
+      if (!nextMod || nextMod.maxPlayers < occupiedSeats) return;
       const clampedSeats = Math.max(nextMod.minPlayers, Math.min(nextMod.maxPlayers, room.seatCount));
       lanClient.configureRoom({ gameId: nextGid, seatCount: clampedSeats });
     };
 
-    container.querySelector('#sel-room-game')?.addEventListener('change', (e) => applyHostGameChoice(e.target.value));
+    bindGamePicker(container, 'pick-room-game', rMod.id, {
+      theme: appState, minimumSeats: occupiedSeats, onSelect: applyHostGameChoice,
+    });
+    const roomPreview = container.querySelector('[data-setup-preview]');
+    if (roomPreview) mountGamePreview(roomPreview, rMod.id, appState);
+    bindVariantField(container, rMod.id, (variant) => lanClient.configureRoom({ variant }));
     container.querySelectorAll('button[data-host-pick-game]').forEach((b) => {
       b.addEventListener('click', () => applyHostGameChoice(b.dataset.hostPickGame));
     });
@@ -500,6 +490,14 @@ export function renderMultiplayerView(container, appState, callbacks) {
     container.querySelectorAll('button[data-quick-chat]').forEach((b) => {
       b.addEventListener('click', () => lanClient.sendChat(b.dataset.quickChat));
     });
+    const restoredChat = container.querySelector('#inp-mp-chat');
+    if (restoredChat && chatDraft) {
+      restoredChat.value = chatDraft;
+      if (selection) {
+        restoredChat.focus({ preventScroll: true });
+        restoredChat.setSelectionRange(...selection);
+      }
+    }
     container.querySelector('#form-mp-chat')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = container.querySelector('#inp-mp-chat');
@@ -529,24 +527,22 @@ export function renderMultiplayerView(container, appState, callbacks) {
   // =========================================================================
   container.innerHTML = `
     <div class="mp-shell">
-      <div class="surface-card" style="margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div class="club-page-head" style="margin-bottom:12px;">
+        <div class="club-section-head">
           <div>
-            <h2 style="margin:0;font-size:20px;">Local &amp; LAN Multiplayer</h2>
-            <p style="margin:3px 0 0 0;font-size:13px;color:var(--color-text-secondary);">
-              Host a live room across phones &amp; laptops on your Wi-Fi (strict per-device hidden cards + interactive player lobby!), or play Pass-and-Play on one screen.
-            </p>
+            <h1>Multiplayer</h1>
+            <p>Share one screen or join a room from a device on the same Wi-Fi.</p>
           </div>
-          <div class="pill-toggle" role="tablist">
-            <button data-mptab="lan" class="${draftModeTab === 'lan' ? 'active' : ''}">Wi-Fi / LAN Rooms</button>
-            <button data-mptab="hotseat" class="${draftModeTab === 'hotseat' ? 'active' : ''}">Pass &amp; Play (1 Device)</button>
+          <div class="club-segment" role="group" aria-label="Multiplayer mode">
+            <button data-mptab="lan" class="${draftModeTab === 'lan' ? 'active' : ''}">Wi-Fi rooms</button>
+            <button data-mptab="hotseat" class="${draftModeTab === 'hotseat' ? 'active' : ''}">Pass &amp; Play</button>
           </div>
         </div>
 
         ${draftModeTab === 'lan' ? `
           <div class="info-callout" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
-              <strong>LAN Server Status:</strong>
+              <strong>Wi-Fi server</strong> ·
               ${lanClient?.connected
                 ? `<span style="color:var(--color-valid-move);font-weight:700;">● Connected</span>`
                 : `<span style="color:var(--color-error);font-weight:700;">○ Offline</span> (run <code>start.bat</code> or <code>python server.py</code>)`}
@@ -567,26 +563,22 @@ export function renderMultiplayerView(container, appState, callbacks) {
         <div class="mp-room-grid">
           <!-- Host a New LAN Room -->
           <div class="surface-card">
-            <div class="hud-label" style="color:var(--color-line-1);">Host on Local Network</div>
-            <h3 style="margin:0 0 12px 0;font-size:17px;">Create a LAN Room</h3>
+
+            <h3 style="margin:0 0 12px 0;font-size:17px;">Create a room</h3>
 
             <div style="display:flex;flex-direction:column;gap:10px;">
               <label style="font-size:12.5px;font-weight:600;">Your Display Name
                 <input id="inp-host-name" type="text" class="search-input" style="width:100%;margin-top:4px;" value="${escapeAttr(draftHostName)}" maxlength="24" />
               </label>
 
-              <label style="font-size:12.5px;font-weight:600;">Game (All 45 Playable)
-                <select id="sel-host-game" class="btn" style="width:100%;justify-content:flex-start;margin-top:4px;">
-                  ${gameEntries.map((e) => {
-                    const gm = e.module;
-                    const pLbl = gm.minPlayers === gm.maxPlayers ? `${gm.minPlayers}P` : `${gm.minPlayers}–${gm.maxPlayers}P`;
-                    return `<option value="${gm.id}" ${gm.id === draftGameId ? 'selected' : ''}>${localizeGameName(gm.id, gm.name, themeModes, themeMode)} (${pLbl})</option>`;
-                  }).join('')}
-                </select>
-              </label>
+              <div class="game-setup-summary">
+                ${renderGameChoice('pick-host-game', mod.id, appState)}
+                <div data-setup-preview></div>
+              </div>
+              ${renderVariantField(mod.id, draftVariant)}
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <label style="font-size:12.5px;font-weight:600;">Table Seats
+              <div class="setup-fields">
+                <label ${mod.minPlayers === mod.maxPlayers ? 'hidden' : ''}>Table seats
                   <select id="sel-host-seats" class="btn" style="width:100%;margin-top:4px;">
                     ${Array.from({ length: mod.maxPlayers - mod.minPlayers + 1 }, (_, i) => mod.minPlayers + i).map((n) =>
                       `<option value="${n}" ${draftSeatCount === n ? 'selected' : ''}>${n} Players</option>`
@@ -601,14 +593,14 @@ export function renderMultiplayerView(container, appState, callbacks) {
                 </label>
               </div>
 
-              <button id="btn-create-room" class="btn btn-primary" style="margin-top:6px;">Host LAN Room →</button>
+              <button id="btn-create-room" class="btn btn-primary" ${connected ? '' : 'disabled'}>Create room</button>
             </div>
           </div>
 
           <!-- Join Existing LAN Room -->
           <div class="surface-card">
-            <div class="hud-label" style="color:var(--color-valid-move);">Join From Any Device on Wi-Fi</div>
-            <h3 style="margin:0 0 12px 0;font-size:17px;">Join by 4-Letter Room Code</h3>
+
+            <h3 style="margin:0 0 12px 0;font-size:17px;">Join a room</h3>
 
             <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
               <label style="font-size:12.5px;font-weight:600;">Your Display Name
@@ -616,15 +608,15 @@ export function renderMultiplayerView(container, appState, callbacks) {
               </label>
 
               <div style="display:flex;gap:8px;">
-                <input id="inp-join-code" type="text" class="search-input tabular-nums" style="flex:1;text-transform:uppercase;font-size:16px;font-weight:700;letter-spacing:0.14em;" placeholder="CODE (e.g. K7P4)" value="${escapeAttr(draftJoinCode)}" maxlength="6" />
-                <button id="btn-join-code" class="btn btn-success">Join Room</button>
+                <input id="inp-join-code" type="text" class="search-input tabular-nums" style="flex:1;text-transform:uppercase;font-size:16px;font-weight:700;letter-spacing:0.14em;" placeholder="Room code" aria-label="Room code" value="${escapeAttr(draftJoinCode)}" maxlength="6" />
+                <button id="btn-join-code" class="btn btn-primary" ${connected ? '' : 'disabled'}>Join room</button>
               </div>
             </div>
 
-            <div class="hud-label">Active Rooms Discovered on LAN (${(lanClient?.openRooms || []).length})</div>
+            <div class="hud-label">Open rooms (${(lanClient?.openRooms || []).length})</div>
             <div style="display:flex;flex-direction:column;gap:8px;">
               ${(lanClient?.openRooms || []).length === 0
-                ? `<div class="info-callout" style="color:var(--color-text-secondary);">No open rooms yet. Create one on the left!</div>`
+                ? `<div class="info-callout" style="color:var(--color-text-secondary);">No open rooms.</div>`
                 : lanClient.openRooms.map((r) => {
                     const gm = PLAYABLE_GAMES[r.gameId]?.module;
                     const gTitle = gm ? localizeGameName(gm.id, gm.name, themeModes, themeMode) : r.gameId;
@@ -644,21 +636,18 @@ export function renderMultiplayerView(container, appState, callbacks) {
       ` : `
         <!-- Pass & Play (Hotseat) Setup -->
         <div class="surface-card" style="max-width:680px;margin:0 auto;">
-          <div class="hud-label" style="color:var(--color-line-6);">Single-Screen Local Multiplayer</div>
-          <h3 style="margin:0 0 12px 0;font-size:17px;">Pass &amp; Play Table Setup (with Privacy Curtain)</h3>
+
+          <h3 style="margin:0 0 12px 0;font-size:17px;">Set up a shared table</h3>
+          <p class="room-form-note">Hand the device to the next player when the board is covered.</p>
 
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <label style="font-size:12.5px;font-weight:600;">Select Game
-              <select id="sel-hs-game" class="btn" style="width:100%;justify-content:flex-start;margin-top:4px;">
-                ${gameEntries.map((e) => {
-                  const gm = e.module;
-                  const pLbl = gm.minPlayers === gm.maxPlayers ? `${gm.minPlayers}P` : `${gm.minPlayers}–${gm.maxPlayers}P`;
-                  return `<option value="${gm.id}" ${gm.id === draftGameId ? 'selected' : ''}>${localizeGameName(gm.id, gm.name, themeModes, themeMode)} (${pLbl})</option>`;
-                }).join('')}
-              </select>
-            </label>
+            <div class="game-setup-summary">
+                ${renderGameChoice('pick-hs-game', mod.id, appState)}
+                <div data-setup-preview></div>
+              </div>
+              ${renderVariantField(mod.id, draftVariant)}
 
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+            <div class="setup-fields">
               <label style="font-size:12.5px;font-weight:600;">Human Players
                 <select id="sel-hs-humans" class="btn" style="width:100%;margin-top:4px;">
                   ${Array.from({ length: Math.min(8, mod.maxPlayers) }, (_, i) => i + 1).map((n) =>
@@ -667,7 +656,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
                 </select>
               </label>
 
-              <label style="font-size:12.5px;font-weight:600;">Extra AI Bots
+              <label ${minExtraBots === maxExtraBots ? 'hidden' : ''}>Extra AI bots
                 <select id="sel-hs-bots" class="btn" style="width:100%;margin-top:4px;">
                   ${Array.from({ length: maxExtraBots - minExtraBots + 1 }, (_, i) => minExtraBots + i).map((n) =>
                     `<option value="${n}" ${hotseatBotFill === n ? 'selected' : ''}>+${n} Bot${n !== 1 ? 's' : ''}</option>`
@@ -675,14 +664,14 @@ export function renderMultiplayerView(container, appState, callbacks) {
                 </select>
               </label>
 
-              <label style="font-size:12.5px;font-weight:600;">Bot Difficulty
+              <label ${hotseatBotFill === 0 ? 'hidden' : ''}>Bot difficulty
                 <select id="sel-hs-diff" class="btn" style="width:100%;margin-top:4px;">
                   ${AI_DIFFICULTIES.map((d) => `<option value="${d.id}" ${draftBotDiff === d.id ? 'selected' : ''}>${d.label}</option>`).join('')}
                 </select>
               </label>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:8px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 180px), 1fr));gap:8px;">
               ${Array.from({ length: hotseatCount }, (_, idx) => `
                 <label style="font-size:11.5px;font-weight:600;">Seat ${idx + 1} Name
                   <input type="text" class="search-input" data-hs-name="${idx}" style="width:100%;min-width:0;margin-top:3px;" value="${escapeAttr(hotseatNames[idx] || `Player ${idx + 1}`)}" maxlength="20" />
@@ -690,7 +679,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
               `).join('')}
             </div>
 
-            <button id="btn-start-hotseat" class="btn btn-primary">Start Pass &amp; Play Match →</button>
+            <button id="btn-start-hotseat" class="btn btn-primary">Start match</button>
           </div>
         </div>
       `}
@@ -711,12 +700,15 @@ export function renderMultiplayerView(container, appState, callbacks) {
   });
 
   container.querySelector('#inp-host-name')?.addEventListener('input', (e) => { draftHostName = e.target.value; });
-  container.querySelector('#sel-host-game')?.addEventListener('change', (e) => {
-    draftGameId = e.target.value;
+  const draftPreview = container.querySelector('[data-setup-preview]');
+  if (draftPreview) mountGamePreview(draftPreview, mod.id, appState);
+  bindVariantField(container, mod.id, (variant) => draftVariants.set(mod.id, variant));
+  bindGamePicker(container, 'pick-host-game', mod.id, { theme: appState, onSelect: (gameId) => {
+    draftGameId = gameId;
     const gm = PLAYABLE_GAMES[draftGameId].module;
     draftSeatCount = gm.minPlayers;
     renderMultiplayerView(container, appState, callbacks);
-  });
+  } });
   container.querySelector('#sel-host-seats')?.addEventListener('change', (e) => { draftSeatCount = Number(e.target.value); });
   container.querySelector('#sel-host-diff')?.addEventListener('change', (e) => { draftBotDiff = e.target.value; });
 
@@ -727,6 +719,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
       seatCount: draftSeatCount,
       botDifficulty: draftBotDiff,
       themeMode: appState.themeMode,
+      variant: draftVariants.get(draftGameId) || '',
     });
   });
 
@@ -742,12 +735,13 @@ export function renderMultiplayerView(container, appState, callbacks) {
   });
 
   // Hotseat bindings
-  container.querySelector('#sel-hs-game')?.addEventListener('change', (e) => {
-    draftGameId = e.target.value;
+  bindGamePicker(container, 'pick-hs-game', mod.id, { theme: appState, onSelect: (gameId) => {
+    draftGameId = gameId;
     const gm = PLAYABLE_GAMES[draftGameId].module;
-    hotseatCount = Math.min(gm.maxPlayers, Math.max(2, gm.minPlayers <= 2 ? 2 : 2));
+    hotseatCount = Math.min(gm.maxPlayers, 2);
+    hotseatBotFill = 0;
     renderMultiplayerView(container, appState, callbacks);
-  });
+  } });
   container.querySelector('#sel-hs-humans')?.addEventListener('change', (e) => {
     hotseatCount = Number(e.target.value);
     renderMultiplayerView(container, appState, callbacks);
@@ -769,6 +763,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
       gameId: draftGameId,
       humanNames: Array.from({ length: hotseatCount }, (_, i) => (hotseatNames[i] || `Player ${i + 1}`).trim() || `Player ${i + 1}`),
       extraBots: hotseatBotFill,
+      variant: draftVariants.get(draftGameId) || '',
       botDifficulty: draftBotDiff,
     });
   });

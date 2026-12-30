@@ -17,11 +17,14 @@ import { renderEcosystemAndFieldBoard } from './ecosystemAndFieldBoards.js';
 import { renderMarketAndRaceBoard } from './marketAndRaceBoards.js';
 import { renderCardExpressionBoard } from './cardExpressionBoards.js';
 import { renderSocialRingAndTeamBoard } from './socialRingAndTeamBoards.js';
+import { renderRelayGridBoard, renderSignalLedgerBoard } from './originalGamesBoards.js';
 
 /**
- * Unified 2D Visual Board Renderer Registry for all 45 playable games.
+ * Unified 2D Visual Board Renderer Registry for playable games.
  */
 export const BOARD_RENDERERS = {
+  signal_ledger: renderSignalLedgerBoard,
+  relay_grid: renderRelayGridBoard,
   // 1v1 Spatial, Grid, Graph & Tactical Boards
   black_and_white: renderBlackAndWhiteBoard,
   twelve_chess: renderTwelveChessBoard,
