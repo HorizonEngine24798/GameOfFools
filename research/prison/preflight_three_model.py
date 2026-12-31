@@ -7,11 +7,11 @@ import subprocess
 import sys
 import tempfile
 
-from run_three_model import ROOT, SEED, prepare, verify_schedule
+from run_three_model import PERSONALITY_SETS, ROOT, SEED, TERRA, check_manifest, prepare, prepared_referee, verify_schedule
 from mixed_referee import MixedPresentation
 from preflight import Scripted
 from prison_format import one_hand_indian_poker, prison_duelists
-from three_model_referee import ThreeModelReferee, qualification
+from three_model_referee import PERSONALITY_HEADER, qualification
 from tournament.codex_trial import Relay, SeatClient
 
 
@@ -37,9 +37,17 @@ def check_brackets(referee):
         assert len(duel) == 2 and set(duel).isdisjoint([*immune, active[-1], saved])
 
 
-def offline_season(path, seed):
-    config = prepare(path, seed)
-    referee = ThreeModelReferee(config, path)
+def rehearsal_referee(path, seed, personality_set=None):
+    prepare(path, seed, personality_set)
+    config, manifest = check_manifest(path)
+    if personality_set:
+        assert set(manifest['assignments'].values()) == {TERRA}
+        assert manifest['reasoning_effort'] == 'low'
+    return prepared_referee(config, path, manifest)
+
+
+def offline_season(path, seed, personality_set=None):
+    referee = rehearsal_referee(path, seed, personality_set)
     try:
         verify_schedule(referee)
         check_brackets(referee)
@@ -70,16 +78,16 @@ def offline_season(path, seed):
             elif e['event_type'] == 'ROOM_UTTERANCE':
                 assert set(e['listeners']) == set(rooms[e['room']]) - {e['speaker_id']}
         assert windows == [(d, t) for d in range(1, 5) for t in (10, 30)]
-        print(json.dumps({'seed': seed, 'matches': len(matches), 'decisions': referee.llm.usage_totals['calls'],
+        print(json.dumps({'seed': seed, 'personalities': personality_set, 'matches': len(matches),
+                          'decisions': referee.llm.usage_totals['calls'],
                           'choice_prompts': referee.llm.visible_choices, 'room_prompts': referee.llm.visible_rooms,
                           'interviews': referee.llm.visible_season_questions}))
     finally:
         referee.adapter.close()
 
 
-def relay_smoke(path):
-    config = prepare(path, SEED)
-    referee = ThreeModelReferee(config, path)
+def relay_smoke(path, personality_set=None):
+    referee = rehearsal_referee(path, SEED, personality_set)
     relay = Relay(path)
     relay.write('relay', {'phase': 'running', 'joined': [], 'eliminated': []})
     referee.llm = SeatClient(referee, relay, 4, 12_000)
@@ -102,10 +110,18 @@ def relay_smoke(path):
             assert view['status'] == 'turn' and view['turn_id'] == '1'
             assert all(s in view['prompt'] for s in ('DORM-PRIVATE-CANARY', '=== CURRENT DECISION ===', '[1] Buy'))
             assert 'PRISON-PRIVATE-CANARY' not in view['prompt']
+            if personality_set:
+                brief = referee.personality_briefs['p1']
+                assert f'{PERSONALITY_HEADER}\n{brief}' in view['system']
+                assert referee.personality_briefs['p2'] not in view['system']
+                assert ('\n' in brief) == (personality_set == 'complex')
+            else:
+                assert PERSONALITY_HEADER not in view['system']
             assert client('p1', 'submit', '1', '{"action_index":1}')['status'] == 'accepted'
             assert task.result(timeout=8) == 1
             other = client('p2', 'history', '1')
             assert 'DORM-PRIVATE-CANARY' not in json.dumps(other)
+            assert PERSONALITY_HEADER not in json.dumps(other)
             own = client('p1', 'history', '1')
             assert '[1] Buy' in json.dumps(own)
         calls = [json.loads(line) for line in (path / 'player-tool-calls.jsonl').open()]
@@ -129,5 +145,8 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='three-model-rehearsal-') as tmp:
         base = Path(tmp)
         relay_smoke(base / 'relay')
+        for personality_set in PERSONALITY_SETS:
+            relay_smoke(base / f'{personality_set}-relay', personality_set)
+            offline_season(base / personality_set, SEED, personality_set)
         for seed in (SEED, SEED + 1, SEED + 2):
             offline_season(base / str(seed), seed)

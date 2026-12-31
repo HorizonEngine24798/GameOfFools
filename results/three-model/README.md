@@ -1,6 +1,6 @@
 # Luna, Terra and Sol Low season
 
-**Hana (GPT-6.2 Sol) beat Priya (GPT-6.2 Sol) 2–1.** Nine sessions, three per model at Low reasoning effort, started the season. [Schedule and rules](../../docs/THREE_MODEL_SEASON.md) · [Replay JSON](replay.json)
+**Hana (GPT-6.2 Sol) beat Priya (GPT-6.2 Sol) 2–1.** Nine sessions, three per model at Low reasoning effort, started the season. [Schedule and rules](../../docs/research/MIXED_MODEL_SEASON.md) · [Replay JSON](replay.json)
 
 | Day | Main match | Elimination, return, or final |
 | --- | --- | --- |

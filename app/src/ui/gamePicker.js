@@ -11,7 +11,7 @@ const examples = new Map();
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
-function searchText(value) {
+export function normalizeGameSearch(value) {
   return value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replaceAll('&', ' and ')
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
@@ -72,7 +72,7 @@ export function openGamePicker(trigger, currentId, { theme = {}, minimumSeats = 
   const games = Object.values(PLAYABLE_GAMES).map(({ module, aiFamily }) => ({
     module,
     title: gameTitle(module.id, theme),
-    search: searchText([gameTitle(module.id, theme), module.name, module.id, aiFamily].join(' ')),
+    search: normalizeGameSearch([gameTitle(module.id, theme), module.name, module.id, aiFamily].join(' ')),
   })).filter(({ module }) => Object.hasOwn(BOARD_RENDERERS, module.id) && module.maxPlayers >= minimumSeats)
     .sort((a, b) => a.title.localeCompare(b.title));
   let selected = games.find(({ module }) => module.id === currentId) || games[0];
@@ -111,7 +111,7 @@ export function openGamePicker(trigger, currentId, { theme = {}, minimumSeats = 
   }
 
   function filter() {
-    const words = searchText(search.value).split(/\s+/);
+    const words = normalizeGameSearch(search.value).split(/\s+/);
     const matches = games.filter(({ search: index }) => words.every((word) => index.includes(word)));
     if (!matches.includes(selected)) selected = matches[0];
     count.textContent = matches.length ? `${matches.length} games` : 'No games found.';

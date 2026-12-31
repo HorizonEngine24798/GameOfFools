@@ -6,7 +6,20 @@ __pycache__/
 # Local secrets & environment variables
 .env
 .env.*
-*.local.json
+*.local.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+.aws/
+.ssh/
 /experiments/
 
 # OS metadata
@@ -15,10 +28,16 @@ Thumbs.db
 
 # Local room service and recordings
 /.private-rooms/
-
-# Original evidence and host-specific runbooks
-/results/luna/day-01/*.json
-/results/luna/day-01/*.jsonl
-*.local.md
 /.local/
+*.ovpn
+*.mobileconfig
+azurevpnconfig*.xml
+*.service
+*.sbatch
+*.slurm
+
+# Raw experiment files
+/results/**/*.jsonl
+/results/**/checkpoint.json
+/results/luna/day-01/*.json
 /results/day1-20261228

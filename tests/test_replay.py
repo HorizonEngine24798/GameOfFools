@@ -1,10 +1,13 @@
 import json
+from io import BytesIO
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
+from server import serve_static_file
 from tournament.memory import DualTrackMemory
-from tournament.replay import extract_stream
+from tournament.replay import SCHEMA, extract_stream, indexed_replays
 
 
 def jsonl(path, rows):
@@ -12,6 +15,46 @@ def jsonl(path, rows):
 
 
 class ReplayTest(unittest.TestCase):
+    def test_static_server_serves_only_indexed_replays(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            files = {
+                "app/index.html": "GameOfFools",
+                "results/index.json": json.dumps({"schema": SCHEMA, "experiments": [
+                    {"id": "archive/example", "file": "archive/example/replay.json"},
+                ]}),
+                "results/archive/example/replay.json": "{}",
+                "results/private-run/replay.json": "{}",
+                "results/archive/example/decisions.jsonl": "{}",
+                "docs/launch.local.md": "Local runbook",
+                ".private-rooms/config.json": "{}",
+            }
+            for name, content in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+
+            with patch("server.ROOT_DIR", root):
+                for index, name in enumerate(files):
+                    with self.subTest(name=name):
+                        writer = BytesIO()
+                        serve_static_file(f"/{name}", False, writer)
+                        expected = b"200 OK" if index < 3 else b"403 Forbidden"
+                        self.assertIn(expected, writer.getvalue().split(b"\r\n", 1)[0])
+
+    def test_replay_catalog_rejects_noncanonical_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            results = Path(directory).resolve()
+            for entry in (
+                {"id": "../private", "file": "../private/replay.json"},
+                {"id": "private", "file": "../../.env"},
+                {"id": "private", "file": "https://example.com/private/replay.json"},
+            ):
+                with self.subTest(entry=entry):
+                    (results / "index.json").write_text(json.dumps({"schema": SCHEMA, "experiments": [entry]}))
+                    with self.assertRaises(ValueError):
+                        indexed_replays(results)
+
     def test_decisions_are_joined_and_copied_finale_is_excluded(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)

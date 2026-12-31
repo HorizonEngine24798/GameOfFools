@@ -13,6 +13,7 @@ QUALIFIER = 'doubt_yutnori'
 FINALE = ('indian_poker', 'indian_holdem', 'double_sided_poker')
 REVIVAL = 'scamming_horse_race'
 COUNTS = (9, 7, 5, 5)
+PERSONALITY_HEADER = 'Your private playing style:'
 RANK_BONUS = frozenset(('fruit_store', 'abundance_and_famine', 'indian_poker'))
 REVIVAL_RULES = (
     'One match with three heats. Each heat independently redraws the five-horse order and all private clues. '
@@ -31,6 +32,21 @@ def qualification(ranking, day):
 
 
 class ThreeModelReferee(MixedReferee):
+    def __init__(self, config, run_dir, *, personality_briefs=None):
+        super().__init__(config, run_dir)
+        self.personality_briefs = personality_briefs or {}
+
+    def contestant_system_prompt(self, ag, venue='roam', game_meta=None, active_booth=False):
+        base = super().contestant_system_prompt(ag, venue, game_meta, active_booth)
+        brief = self.personality_briefs.get(ag['seat_id'])
+        if not brief:
+            return base
+        return (
+            f'{base.rstrip()}\n\n{PERSONALITY_HEADER}\n{brief}\n'
+            'Aim to win within the rules. Treat this as a preference and adapt to what happens. '
+            'Keep this brief private. Make your own decision on every turn.'
+        )
+
     @staticmethod
     def rules(meta):
         rules = dict(meta.get('rules') or {})

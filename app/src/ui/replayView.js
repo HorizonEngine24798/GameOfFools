@@ -22,16 +22,31 @@ function resetFilters() {
   Object.assign(state, { match: '', filter: '', day: '', page: 0 });
 }
 
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isRecordList = (value) => Array.isArray(value) && value.every(isRecord);
+
+function isReplayStream(stream) {
+  return isRecord(stream) && typeof stream.id === 'string' && isRecord(stream.metrics) &&
+    isRecordList(stream.events) && stream.events.every((event) => typeof event.event_type === 'string') &&
+    isRecordList(stream.matches) && isRecordList(stream.turns) && isRecordList(stream.interviews) &&
+    stream.interviews.every((person) => isRecordList(person.questions)) &&
+    (stream.per_seat == null || (isRecord(stream.per_seat) && Object.values(stream.per_seat).every(isRecord)));
+}
+
 function acceptReplay(replay, stream = '', match = '') {
-  if (replay?.schema !== SCHEMA || !Array.isArray(replay.streams) || !replay.metrics ||
-      replay.streams.some((item) => !['events', 'matches', 'turns', 'interviews'].every((key) => Array.isArray(item?.[key]))) ||
-      (!replay.streams.length && !Array.isArray(replay.paired_votes))) {
+  if (replay?.schema !== SCHEMA || !Array.isArray(replay.streams) || !isRecord(replay.metrics) ||
+      !replay.streams.every(isReplayStream) ||
+      (replay.summary?.standings != null && !isRecordList(replay.summary.standings)) ||
+      (!replay.streams.length && (!isRecordList(replay.paired_votes) ||
+        !replay.paired_votes.every((row) => isRecord(row.human) && isRecord(row.luna)) ||
+        (replay.historical_games != null && !isRecordList(replay.historical_games))))) {
     throw new Error('Choose a GameOfFools metrics replay (replay.json, version 1).');
   }
   state.replay = replay;
-  state.stream = replay.streams.find((item) => item.id === stream)?.id ?? replay.streams[0]?.id ?? '';
+  const activeStream = replay.streams.find((item) => item.id === stream) ?? replay.streams[0];
+  state.stream = activeStream?.id ?? '';
   resetFilters();
-  state.match = match;
+  if (activeStream?.matches.some((item) => String(item.result_line) === match)) state.match = match;
 }
 
 async function loadReplay(id, refresh, stream = '', match = '') {
@@ -48,7 +63,9 @@ async function loadReplay(id, refresh, stream = '', match = '') {
   } finally {
     if (state.request === request) {
       state.pending = false;
+      const restoreFocus = document.activeElement?.id === 'replay-experiment';
       refresh();
+      if (restoreFocus) document.querySelector('#replay-experiment')?.focus({ preventScroll: true });
     }
   }
 }
@@ -60,7 +77,10 @@ async function loadCatalog(refresh) {
     state.catalog = catalog.experiments;
     const params = new URLSearchParams(location.search);
     const id = params.get('replay') || state.catalog.find((entry) => entry.status === 'completed')?.id;
-    if (id && !state.request) await loadReplay(id, refresh, params.get('stream'), params.get('match'));
+    if (id && !state.request) {
+      await loadReplay(id, refresh, params.get('stream'), params.get('match'));
+      return;
+    }
   } catch {
     state.catalog = [];
     state.catalogError = 'Published replays are unavailable here. You can still open a replay file.';
@@ -73,7 +93,7 @@ function titleOf(match) {
 }
 
 function describeEvent(event, seat) {
-  const names = (ids) => (ids || []).map(seat).join(', ');
+  const names = (ids) => Array.isArray(ids) ? ids.map(seat).join(', ') : '';
   const score = (values) => Object.entries(values || {}).map(([id, value]) => `${seat(id)} ${value}`).join(' · ');
   switch (event.event_type) {
     case 'GAME_ACTION':
@@ -182,7 +202,7 @@ function renderStream(replay, stream) {
     </section>
     <section class="surface-card review-results">
       <div class="club-section-head">
-        <div><h2>Event replay</h2><p aria-live="polite">${fmt(filtered.length)} events · Oldest first</p></div>
+        <div><h2 id="replay-events" tabindex="-1">Event replay</h2><p aria-live="polite">${fmt(filtered.length)} events · Oldest first</p></div>
         <div class="club-actions replay-filters">
           ${days.length > 1 ? `<label>Day <select id="replay-day" class="search-input">
             <option value="">All days</option>
@@ -217,6 +237,21 @@ function renderStream(replay, stream) {
     </section>`;
 }
 
+function renderExperimentOptions(catalog) {
+  const groups = new Map();
+  for (const entry of catalog) {
+    const group = entry.group || '';
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(entry);
+  }
+  return Array.from(groups, ([group, entries]) => {
+    const options = entries.map((entry) => `<option value="${esc(entry.id)}" ${state.selected === entry.id ? 'selected' : ''}>
+      ${esc(entry.title)}${entry.status === 'archived' ? ' (archive)' : ''}
+    </option>`).join('');
+    return group ? `<optgroup label="${esc(group)}">${options}</optgroup>` : options;
+  }).join('');
+}
+
 export function renderReplayView(panel, refresh) {
   if (!state.catalog) {
     state.catalog = [];
@@ -235,12 +270,11 @@ export function renderReplayView(panel, refresh) {
       <div class="club-actions replay-filters">
         ${state.catalog.length ? `<label>Experiment <select id="replay-experiment" class="search-input">
           <option value="">Choose an experiment</option>
-          ${state.catalog.map((entry) => `<option value="${esc(entry.id)}" ${state.selected === entry.id ? 'selected' : ''}>
-            ${esc(entry.title)}${entry.status === 'archived' ? ' (archive)' : ''}
-          </option>`).join('')}
+          ${renderExperimentOptions(state.catalog)}
         </select></label>` : ''}
         <label class="btn btn-primary review-file-button">Open replay file<input id="open-replay" type="file" accept=".json"></label>
         ${item ? `<a class="btn" href="${esc(new URL(item.file, resultsRoot))}" download>Download JSON</a>` : ''}
+        ${stream?.events.length ? '<button type="button" class="btn" id="jump-to-replay-events">Jump to events</button>' : ''}
       </div>
     </section>
     ${stream ? renderStream(replay, stream) : replay ? renderPilot(replay) : ''}
@@ -248,6 +282,11 @@ export function renderReplayView(panel, refresh) {
   panel.querySelector('#replay-experiment')?.addEventListener('change', (event) => {
     loadReplay(event.target.value, refresh);
     panel.querySelector('#replay-experiment')?.focus();
+  });
+  panel.querySelector('#jump-to-replay-events')?.addEventListener('click', () => {
+    const heading = panel.querySelector('#replay-events');
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start' });
   });
   panel.querySelector('#open-replay').addEventListener('change', async (event) => {
     const file = event.target.files[0];

@@ -1,6 +1,12 @@
-# Experiments
+# AI run results
 
-Each experiment contains a report and a versioned `replay.json` with the recorded outcomes, event sequence, metrics, and source fingerprints. Open a replay in **AI Review → Replays**, or load the JSON directly for analysis.
+## Terra personality replication
+
+The [Terra Low replication report](terra-personality/README.md) indexes nine audited seasons across Simple, Advanced, and Default. The [standalone table report](terra-personality/TABLES.md) compares 18 audited repeats of Fruit Store and Abundance and Famine. All 27 runs have a replay JSON in the reports and a matching entry in AI Review. The original journals stay in the local recording workspace.
+
+## Published replays
+
+Open **AI Review → Replays** or load the versioned JSON directly. Each recording includes the outcomes, event sequence, metrics, and source fingerprints.
 
 | Experiment | Result | Record |
 | --- | --- | --- |
@@ -11,6 +17,6 @@ Each experiment contains a report and a versioned `replay.json` with the recorde
 | [Luna, Terra and Sol Low](three-model/README.md) | Hana 2–1 Priya | [Replay](three-model/replay.json) |
 | [MafiaScum voting pilot](mafia/README.md) | Luna matched 3 of 6 human vote targets | [Replay](mafia/replay.json) |
 
-[Research questions and standout events](FINDINGS.md) · [Metric definitions and extraction](../docs/REPLAY_METRICS.md) · [Earlier attempts](archive/README.md)
+[Research agenda](FINDINGS.md) · [Metric definitions and extraction](../docs/research/REPLAY.md) · [Earlier attempts](archive/README.md) · [Runbooks and handoffs](../docs/README.md#ai-runbooks-and-handoffs)
 
-The publishing registry is [experiments.json](experiments.json). To locate original journals in a recording workspace, use its relative paths and the [historical path map](../docs/experiment-paths.json). Runtime data and access material live in ignored directories. Replays include structured evidence, with season interview responses included as player self-reports.
+The publishing registry is [experiments.json](experiments.json). To locate original journals in a recording workspace, use its relative paths and the [historical path map](../docs/archive/experiment-paths.json). Runtime data and access material live in ignored directories. Replays include structured evidence, with season interview responses included as player self-reports.

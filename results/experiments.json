@@ -150,6 +150,384 @@
     "pilot": "experiments/mafiascum-luna-low"
   },
   {
+    "id": "terra-personality/season-01",
+    "title": "Terra season 01 · Simple pilot",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 01 · Simple pilot",
+        "path": "experiments/terra-personality/season-01"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-02",
+    "title": "Terra season 02 · Advanced pilot",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 02 · Advanced pilot",
+        "path": "experiments/terra-personality/season-02"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-03",
+    "title": "Terra season 03 · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 03 · Default",
+        "path": "experiments/replication-01/experiments/terra-personality/season-03"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-04",
+    "title": "Terra season 04 · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 04 · Advanced",
+        "path": "experiments/replication-01/experiments/terra-personality/season-04"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-05",
+    "title": "Terra season 05 · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 05 · Default",
+        "path": "experiments/replication-01/experiments/terra-personality/season-05"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-06",
+    "title": "Terra season 06 · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 06 · Simple",
+        "path": "experiments/replication-01/experiments/terra-personality/season-06"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-07",
+    "title": "Terra season 07 · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 07 · Default",
+        "path": "experiments/replication-01/experiments/terra-personality/season-07"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-08",
+    "title": "Terra season 08 · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 08 · Simple",
+        "path": "experiments/replication-01/experiments/terra-personality/season-08"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/season-09",
+    "title": "Terra season 09 · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality seasons",
+    "streams": [
+      {
+        "id": "season",
+        "label": "Season 09 · Advanced",
+        "path": "experiments/replication-01/experiments/terra-personality/season-09"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-01",
+    "title": "Table 01 · Fruit Store · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 01 · Fruit Store · Default",
+        "path": "experiments/personality-tables/table-01"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-02",
+    "title": "Table 02 · Abundance and Famine · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 02 · Abundance and Famine · Default",
+        "path": "experiments/personality-tables/table-02"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-03",
+    "title": "Table 03 · Fruit Store · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 03 · Fruit Store · Simple",
+        "path": "experiments/personality-tables/table-03"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-04",
+    "title": "Table 04 · Abundance and Famine · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 04 · Abundance and Famine · Simple",
+        "path": "experiments/personality-tables/table-04"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-05",
+    "title": "Table 05 · Fruit Store · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 05 · Fruit Store · Advanced",
+        "path": "experiments/personality-tables/table-05"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-06",
+    "title": "Table 06 · Abundance and Famine · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 06 · Abundance and Famine · Advanced",
+        "path": "experiments/personality-tables/table-06"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-07",
+    "title": "Table 07 · Fruit Store · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 07 · Fruit Store · Simple",
+        "path": "experiments/personality-tables/table-07"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-08",
+    "title": "Table 08 · Abundance and Famine · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 08 · Abundance and Famine · Simple",
+        "path": "experiments/personality-tables/table-08"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-09",
+    "title": "Table 09 · Fruit Store · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 09 · Fruit Store · Advanced",
+        "path": "experiments/personality-tables/table-09"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-10",
+    "title": "Table 10 · Abundance and Famine · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 10 · Abundance and Famine · Advanced",
+        "path": "experiments/personality-tables/table-10"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-11",
+    "title": "Table 11 · Fruit Store · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 11 · Fruit Store · Default",
+        "path": "experiments/personality-tables/table-11"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-12",
+    "title": "Table 12 · Abundance and Famine · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 12 · Abundance and Famine · Default",
+        "path": "experiments/personality-tables/table-12"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-13",
+    "title": "Table 13 · Fruit Store · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 13 · Fruit Store · Advanced",
+        "path": "experiments/personality-tables/table-13"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-14",
+    "title": "Table 14 · Abundance and Famine · Advanced",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 14 · Abundance and Famine · Advanced",
+        "path": "experiments/personality-tables/table-14"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-15",
+    "title": "Table 15 · Fruit Store · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 15 · Fruit Store · Default",
+        "path": "experiments/personality-tables/table-15"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-16",
+    "title": "Table 16 · Abundance and Famine · Default",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 16 · Abundance and Famine · Default",
+        "path": "experiments/personality-tables/table-16"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-17",
+    "title": "Table 17 · Fruit Store · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 17 · Fruit Store · Simple",
+        "path": "experiments/personality-tables/table-17"
+      }
+    ]
+  },
+  {
+    "id": "terra-personality/tables/table-18",
+    "title": "Table 18 · Abundance and Famine · Simple",
+    "status": "completed",
+    "effort": "low",
+    "group": "Terra personality tables",
+    "streams": [
+      {
+        "id": "table",
+        "label": "Table 18 · Abundance and Famine · Simple",
+        "path": "experiments/personality-tables/table-18"
+      }
+    ]
+  },
+  {
     "id": "archive/luna-original",
     "title": "Luna original episode",
     "status": "archived",
@@ -160,7 +538,8 @@
         "label": "Archive",
         "path": "experiments/luna-five-day"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/luna-restarted",
@@ -173,7 +552,8 @@
         "label": "Archive",
         "path": "experiments/luna/archive/luna-episode-restarted"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/luna-before-correction",
@@ -186,7 +566,8 @@
         "label": "Archive",
         "path": "experiments/luna/archive/luna-five-day-before-result-correction"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/luna-halted-0116",
@@ -199,7 +580,8 @@
         "label": "Archive",
         "path": "experiments/luna/archive/luna-five-day-halted-20261227-0116"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/luna-halted-0125",
@@ -212,7 +594,8 @@
         "label": "Archive",
         "path": "experiments/luna/archive/luna-five-day-halted-20261227-0125"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/terra-halted",
@@ -225,7 +608,8 @@
         "label": "Archive",
         "path": "experiments/terra/archive/day-01-halted"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/terra-rehearsal",
@@ -238,7 +622,8 @@
         "label": "Archive",
         "path": "experiments/terra/archive/day-01-rehearsal"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   },
   {
     "id": "archive/sol-terra-invalid",
@@ -251,6 +636,7 @@
         "label": "Archive",
         "path": "experiments/sol-terra/season"
       }
-    ]
+    ],
+    "group": "Archived attempts"
   }
 ]

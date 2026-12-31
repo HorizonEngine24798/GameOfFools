@@ -33,6 +33,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from tournament.replay import indexed_replays
+
 ROOT_DIR = Path(__file__).resolve().parent
 EXPERIMENTS_DIR = ROOT_DIR / "experiments"
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -998,11 +1000,17 @@ def serve_static_file(url_path: str, head_only: bool, writer: asyncio.StreamWrit
         relative_path = candidate.relative_to(ROOT_DIR)
         if relative_path not in {Path("index.html"), Path("README.md")} and (
             not relative_path.parts or relative_path.parts[0] not in {"app", "docs", "results"} or
-            any(part.startswith(".") or part.endswith(".local.json") for part in relative_path.parts) or
-            relative_path.parts[:3] == ("results", "luna", "day-01") and relative_path.suffix in {".json", ".jsonl"}
+            any(part.startswith(".") or ".local." in part for part in relative_path.parts)
         ):
             raise ValueError("Non-public file")
-    except ValueError:
+        if relative_path.parts[0] == "results":
+            replay_path = relative_path.relative_to("results")
+            if replay_path != Path("index.json") and (
+                replay_path.name != "replay.json" or
+                replay_path not in indexed_replays(ROOT_DIR / "results")
+            ):
+                raise ValueError("Unlisted replay")
+    except (FileNotFoundError, ValueError):
         send_http_response(writer, 403, "Forbidden", b"Forbidden", "text/plain; charset=utf-8")
         return
 

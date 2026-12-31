@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 
 SCHEMA = "gameoffools.replay.v1"
 DEFAULT_SOURCES = Path(__file__).resolve().parents[1] / "results" / "experiments.json"
+REPLAY_ID = re.compile(r"[a-z0-9_-]+(?:/[a-z0-9_-]+)*")
 LEGAL_RANGE = re.compile(r"^Legal Moves \(choose `action_index` 0\.\.(\d+)\):", re.MULTILINE)
 # Copy only referee fields needed to interpret gameplay. Free-form player
 # submissions, prompts, tool payloads, and operational metadata never enter here.
@@ -72,6 +73,27 @@ TEXT_REDACTIONS = re.compile(
 
 def load_json(path, default=None):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
+
+
+def indexed_replays(results_dir: Path) -> set[Path]:
+    """Return relative paths to replays selected for publication."""
+    catalog_path = results_dir / "index.json"
+    if catalog_path.resolve() != catalog_path:
+        raise ValueError("Replay index must not use a symbolic link")
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    if not isinstance(catalog, dict) or catalog.get("schema") != SCHEMA or not isinstance(catalog.get("experiments"), list):
+        raise ValueError("Invalid replay index")
+
+    paths = set()
+    for entry in catalog["experiments"]:
+        replay_id = entry.get("id") if isinstance(entry, dict) else None
+        if not isinstance(replay_id, str) or not REPLAY_ID.fullmatch(replay_id):
+            raise ValueError("Invalid replay ID")
+        path = Path(replay_id) / "replay.json"
+        if entry.get("file") != path.as_posix() or path in paths:
+            raise ValueError("Invalid or duplicate replay path")
+        paths.add(path)
+    return paths
 
 
 def read_rows(path):
@@ -437,7 +459,7 @@ def main():
         replay = from_registry(args.source_root, entry)
         output = f"{entry['id']}/replay.json"
         emit(args.output / output, replay)
-        index.append({**fields(entry, "id title status effort"), "file": output,
+        index.append({**fields(entry, "id title status effort group"), "file": output,
                       "champion": (replay.get("summary", {}).get("champion") or {}).get("display_name")})
     if not args.run and not args.only:
         emit(args.output / "index.json", {"schema": SCHEMA, "experiments": index})

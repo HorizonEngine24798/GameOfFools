@@ -113,7 +113,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
 
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               ${room.status === 'playing' ? `
-                <button id="btn-resume-lan-match" class="btn btn-success btn-sm">Return to Active Table</button>
+                <button id="btn-resume-lan-match" class="btn btn-success btn-sm" ${appState.lanRunner ? '' : 'disabled'}>Return to Active Table</button>
                 ${isHost ? `<button id="btn-return-room-lobby" class="btn btn-sm">Bring Everyone to Lobby</button>` : ''}
               ` : ''}
               <button id="btn-leave-room" class="btn btn-danger btn-sm">Leave Room</button>
@@ -553,7 +553,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
         ` : ''}
 
         ${lanClient?.lastError ? `
-          <div class="info-callout" style="margin-top:10px;border-color:var(--color-error);color:var(--color-error);font-weight:600;">
+          <div class="info-callout" role="alert" style="margin-top:10px;border-color:var(--color-error);color:var(--color-error);font-weight:600;">
             ${escapeHtml(lanClient.lastError)}
           </div>
         ` : ''}
@@ -626,7 +626,7 @@ export function renderMultiplayerView(container, appState, callbacks) {
                           <strong class="tabular-nums" style="color:var(--color-line-1);">${r.code}</strong> · <strong>${escapeHtml(gTitle)}</strong>
                           <div style="font-size:11px;color:var(--color-text-secondary);">Host: ${escapeHtml(r.hostName)} · ${r.humans}/${r.seatCount} Humans (${r.status})</div>
                         </div>
-                        <button class="btn btn-sm btn-accent" data-quick-join="${r.code}" ${r.status !== 'waiting' ? 'disabled' : ''}>Join</button>
+                        <button class="btn btn-sm btn-accent" data-quick-join="${r.code}" ${!connected || r.status !== 'waiting' ? 'disabled' : ''}>Join</button>
                       </div>
                     `;
                   }).join('')}

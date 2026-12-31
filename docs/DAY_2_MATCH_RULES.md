@@ -2,7 +2,7 @@
 
 This records all rules described by the available sources for the two selected
 broadcasts. Unspecified procedures are identified below. The catalog-wide
-comparison is in [the broadcast audit](BROADCAST_RULE_AUDIT.md).
+comparison is in [the broadcast audit](games/BROADCAST_AUDIT.md).
 
 ## Main Match broadcast baseline
 

@@ -30,6 +30,7 @@ const appState = {
   hotseatUnlockedFor: null,
   lastHotseatHumanId: 'p1',
   lanClient: null,
+  lanRunner: null,
   botTimer: null,
   testResults: null,
   benchmarkResults: null,
@@ -85,9 +86,8 @@ function scheduleBotIfNeeded() {
   }
 }
 
-function dispatchLanViewsFromHost() {
+function dispatchLanViewsFromHost(runner) {
   const lan = appState.lanClient;
-  const runner = appState.runner;
   if (!lan || !lan.isHost || !lan.room || !runner || !runner.state) return;
 
   const viewsBySeat = {};
@@ -106,14 +106,15 @@ function dispatchLanViewsFromHost() {
 
 function watchMatch(runner, { hotseat = false, lan = false } = {}) {
   runner.subscribe((_, events, action, actor) => {
+    if (lan && appState.lanRunner === runner) dispatchLanViewsFromHost(runner);
     if (appState.runner !== runner) return;
+    if (lan && appState.screen !== 'game') return;
     if (hotseat && runner.state.turnPlayerId !== appState.hotseatUnlockedFor) appState.hotseatUnlockedFor = null;
     const viewerId = hotseat ? null : appState.humanId;
     playMatchSound({
       results: runner.getResults(), viewerId, action, events,
       isYourTurn: actor !== viewerId && runner.state.turnPlayerId === viewerId,
     });
-    if (lan) dispatchLanViewsFromHost();
     render();
     scheduleBotIfNeeded();
   });
@@ -181,10 +182,24 @@ function startHotseatMatch({ gameId, humanNames, extraBots, botDifficulty, varia
   scheduleBotIfNeeded();
 }
 
+function showLanTable() {
+  const lan = appState.lanClient;
+  if (!lan?.room || !appState.lanRunner) return;
+  clearTimers();
+  appState.playMode = 'lan';
+  appState.practice = null;
+  appState.variant = lan.room.variant;
+  appState.humanId = lan.seatId || 'p1';
+  appState.runner = appState.lanRunner;
+  appState.screen = 'game';
+  render();
+  focusScreen();
+  if (lan.isHost) scheduleBotIfNeeded();
+}
+
 function startLanMatchAsHost() {
   const lan = appState.lanClient;
-  if (!lan || !lan.isHost || !lan.room) return;
-  clearTimers();
+  if (!lan?.isHost || !lan.room) return;
 
   const room = lan.room;
   const gameId = room.gameId;
@@ -194,29 +209,20 @@ function startLanMatchAsHost() {
   const seed = Math.floor(Date.now() % 1000000);
   const runner = new MatchRunner({ gameId, players, seed, config: getMatchVariant(gameId, room.variant)?.config });
 
-  appState.playMode = 'lan';
-  appState.practice = null;
-  appState.variant = room.variant;
-  appState.humanId = lan.seatId || 'p1';
-  appState.runner = runner;
-  appState.screen = 'game';
-
+  appState.lanRunner = runner;
   watchMatch(runner, { lan: true });
-
   soundFx.play('deal');
-  dispatchLanViewsFromHost();
-  render();
-  focusScreen();
-  scheduleBotIfNeeded();
+  dispatchLanViewsFromHost(runner);
+  showLanTable();
 }
 
 function handleLanEvent(ev) {
   const lan = appState.lanClient;
   if (!lan) return;
 
-  if (ev.type === 'REMOTE_ACTION' && lan.isHost && appState.playMode === 'lan' && appState.runner?.state) {
+  if (ev.type === 'REMOTE_ACTION' && lan.isHost && appState.lanRunner?.state) {
     try {
-      appState.runner.submitHumanAction(ev.seatId, ev.action);
+      appState.lanRunner.submitHumanAction(ev.seatId, ev.action);
     } catch (_) {}
     return;
   }
@@ -224,39 +230,46 @@ function handleLanEvent(ev) {
   if (ev.type === 'GAME_VIEW' && !lan.isHost) {
     const payload = ev.payload;
     if (!payload) return;
-    const entering = appState.screen !== 'game' || appState.playMode !== 'lan';
-    appState.playMode = 'lan';
-    appState.practice = null;
-    appState.variant = lan.room?.variant;
-    appState.humanId = ev.seatId;
-    if (appState.runner instanceof RemoteSeatRunner && appState.runner.seatId === ev.seatId) {
-      appState.runner.updatePayload(payload.gameId, payload);
+    const previous = appState.lanRunner;
+    const atLanTable = appState.screen === 'game' && appState.playMode === 'lan';
+    if (previous instanceof RemoteSeatRunner && previous.seatId === ev.seatId) {
+      previous.updatePayload(payload.gameId, payload);
     } else {
-      appState.runner = new RemoteSeatRunner(
+      appState.lanRunner = new RemoteSeatRunner(
         payload.gameId,
         ev.seatId,
         payload,
         (act) => lan.submitRemoteAction(act)
       );
     }
-    appState.screen = 'game';
-    if (entering) soundFx.play('deal');
-    else playMatchSound({ results: payload.results, viewerId: ev.seatId, isYourTurn: payload.view.turnPlayerId === ev.seatId });
-    render();
-    if (entering) focusScreen();
+    if (atLanTable && previous === appState.lanRunner) {
+      playMatchSound({ results: payload.results, viewerId: ev.seatId, isYourTurn: payload.view.turnPlayerId === ev.seatId });
+      render();
+    } else if (atLanTable || (!previous && appState.screen === 'multiplayer')) {
+      soundFx.play('deal');
+      showLanTable();
+    } else if (appState.screen === 'multiplayer') {
+      render();
+    }
     return;
   }
 
-  if (ev.type === 'SEAT_SWITCHED') {
+  if (ev.type === 'SEAT_SWITCHED' && appState.playMode === 'lan') {
     appState.humanId = ev.seatId;
     render();
     return;
   }
 
-  if (ev.type === 'ROOM_STATE' && ev.room?.status === 'waiting' && appState.playMode === 'lan' && appState.screen === 'game') {
-    appState.screen = 'multiplayer';
-    render();
-    return;
+  if (['LEFT_ROOM', 'KICKED'].includes(ev.type) || (ev.type === 'ROOM_STATE' && ev.room?.status === 'waiting')) {
+    appState.lanRunner = null;
+    if (appState.playMode === 'lan' && appState.screen === 'game') {
+      clearTimers();
+      appState.runner = null;
+      appState.screen = 'multiplayer';
+      render();
+      focusScreen();
+      return;
+    }
   }
 
   if (appState.screen === 'multiplayer' || (appState.screen === 'game' && appState.playMode === 'lan' && ev.type === 'CHAT_EVENT')) {
@@ -345,8 +358,10 @@ function render() {
         render();
       },
       onOpenLanLobby: () => {
+        clearTimers();
         appState.screen = 'multiplayer';
         render();
+        focusScreen();
       },
     });
     return;
@@ -354,15 +369,7 @@ function render() {
   if (appState.screen === 'multiplayer') {
     renderMultiplayerView(rootEl, appState, {
       onStartLanMatch: () => startLanMatchAsHost(),
-      onResumeLanMatch: () => {
-        if (appState.runner) {
-          appState.playMode = 'lan';
-          appState.screen = 'game';
-          render();
-          focusScreen();
-          if (appState.lanClient?.isHost) scheduleBotIfNeeded();
-        }
-      },
+      onResumeLanMatch: showLanTable,
       onStartHotseat: (cfg) => startHotseatMatch(cfg),
       onToggleSound: () => {
         soundFx.enabled = !soundFx.enabled;
@@ -469,7 +476,7 @@ async function init() {
     openTutorial(params.get('tutorial'));
     return;
   }
-  if (params.get('game') && PLAYABLE_GAMES[params.get('game')]) {
+  if (Object.hasOwn(PLAYABLE_GAMES, params.get('game'))) {
     startGame(params.get('game'), { seed: 4242 });
     return;
   }

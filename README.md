@@ -2,7 +2,7 @@
 
 **GameOfFools** is a zero-dependency, zero-build browser strategy platform featuring **47 playable tabletop, mathematical, auction, memory, wagering, and social-deduction survival games** paired with **4-tier AI opponents** (`Easy`, `Medium`, `Hard`, and `Impossible`).
 
-[Experiment results](results/README.md) · [Research questions](results/FINDINGS.md) · [Replay metrics](docs/REPLAY_METRICS.md)
+[Experiment results](results/README.md) · [Research questions](results/FINDINGS.md) · [Replay metrics](docs/research/REPLAY.md)
 
 ---
 
@@ -63,7 +63,8 @@ cd GameOfFools
 
 ### 3. Run 7-Day Autonomous Multi-LLM Survival Tournaments (CLI)
 
-See **[`AI_HANDOFF_GUIDE.md`](./AI_HANDOFF_GUIDE.md)** and **[`docs/RESEARCH_AND_PROGRESS_NOTES.md`](./docs/RESEARCH_AND_PROGRESS_NOTES.md)** for full experimental documentation:
+Use the [CLI guide](docs/research/API_TOURNAMENT.md) for the API-provider runner. For AI-player seasons run through Codex, see the [runbook and handoff index](docs/README.md#ai-runbooks-and-handoffs). The [AI run results](results/README.md) link to completed runs and the research agenda.
+
 ```bash
 # Run Devil's Plan Season 1 ruleset (0-Piece bankruptcy + 2-person Prison)
 python run_tournament.py --config tournament/configs/devils_plan_s1_mixed.json
@@ -83,19 +84,19 @@ python run_tournament.py --resume experiments/<run_directory>
 
 The repository is pre-configured to deploy out-of-the-box as a static site at **any root domain or subpath** (data URLs resolve relative to `import.meta.url`, and `.nojekyll` is included).
 
-The Pages workflow stages the browser app and published replays. Set **Settings → Pages → Source** to **GitHub Actions**. The same staged layout works on static hosting at a project subpath.
+The Pages workflow stages the browser app and the replays listed in [`results/index.json`](results/index.json). Keep raw recordings under `experiments/` and open them with AI Review’s local file picker. Set **Settings → Pages → Source** to **GitHub Actions**. The same staged layout works on static hosting at a project subpath.
 
 Use `python3 server.py 8765` in a recording workspace. The public app and LAN rooms are available on the advertised addresses. Research endpoints are available on localhost. Browser file imports stay in the selected browser.
 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Replay metrics](docs/REPLAY_METRICS.md)
+- [Replay metrics](docs/research/REPLAY.md)
 
-- **[Game Rules & AI Reference](./docs/GAMES_GUIDE.md)** — Full rules, setup, turn flow, win conditions, and AI for each game.
-- **[Broadcast Coverage and Currency](./docs/GAME_COVERAGE.md)** — Missing games by season, Piece payouts, and the tournament’s purchasable shield.
-- **[Main Match Advantages](./docs/MAIN_MATCH_ADVANTAGES.md)** — Open **Optional advantage** in a solo game designed for three or more seats. Add `--main-match-advantages` to a new full tournament to use the same shop with persistent Pieces. Includes episode-by-episode currency research.
-- **[Three-model deception season](./docs/THREE_MODEL_SEASON.md)** — Game rankings, nine-seat rules, and instructions for preparing a fresh season.
+- **[Game Rules & AI Reference](docs/games/GUIDE.md)** — Full rules, setup, turn flow, win conditions, and AI for each game.
+- **[Broadcast Coverage and Currency](docs/games/COVERAGE.md)** — Missing games by season, Piece payouts, and the tournament’s purchasable shield.
+- **[Main Match Advantages](docs/games/ADVANTAGES.md)** — Open **Optional advantage** in a solo game designed for three or more seats. Add `--main-match-advantages` to a new full tournament to use the same shop with persistent Pieces. Includes episode-by-episode currency research.
+- **[Three-model deception season](docs/research/MIXED_MODEL_SEASON.md)** — Game rankings, nine-seat rules, and instructions for preparing a fresh season.
 - **[Technical Architecture & Developer Guide (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)** — Engine state-machine contract, hidden-information redaction, modular 2D UI board architecture, FLIP sliding animator, and AI search framework.
 
 ---
@@ -126,8 +127,11 @@ GameOfFools/
 ├── research/                      # Reproducible mixed-season referee and audit tools
 ├── tournament/                    # Python referee, relay, and replay extractor
 ├── docs/
-│   ├── GAMES_GUIDE.md              # Game rules, mechanics, and AI
-│   └── ARCHITECTURE.md             # Engine contract, UI modules & AI search architecture
+│   ├── README.md                   # Documentation index
+│   ├── ARCHITECTURE.md             # Engine, UI, and AI search architecture
+│   ├── games/                      # Rules, coverage, and advantages
+│   ├── research/                   # Experiment runbooks and replay metrics
+│   └── archive/                    # Historical handoffs and development notes
 └── app/
     ├── index.html                  # Subpath-compatible entry point (/app/)
     ├── data/                       # Game and theme manifests, historical episode metadata

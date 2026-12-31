@@ -20,6 +20,10 @@ from tournament.config_schema import TournamentConfig
 
 
 MODELS = ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol')
+TERRA = 'gpt-6.1-terra'
+PERSONALITY_SETS = ('simple', 'complex')
+PROFILE_SOURCE = Path(__file__).with_name('personality_profiles.json')
+PROFILE_FILE = 'player-personalities.json'
 EFFORT = 'low'
 SEED = 20261230
 NAMES = ('Amina', 'Hana', 'Mateo', 'Priya', 'Samir', 'Noemi', 'Jin', 'Elena', 'Rafael')
@@ -37,11 +41,33 @@ SOURCES = (
 )
 
 
-def prepare(path, seed):
+def seat_models(seed, personality_set):
+    if personality_set is not None:
+        if personality_set not in PERSONALITY_SETS:
+            raise ValueError(f'Unknown personality set: {personality_set}')
+        return [TERRA] * len(NAMES)
     models = list(MODELS) * 3
     random.Random(seed + 3029).shuffle(models)
+    return models
+
+
+def personality_briefs(personality_set):
+    profiles = read_json(PROFILE_SOURCE)
+    return {
+        seat: profile['simple'] + ('\n' + profile['complex'] if personality_set == 'complex' else '')
+        for seat, profile in profiles.items()
+    }
+
+
+def prepare(path, seed, personality_set=None):
+    models = seat_models(seed, personality_set)
+    assignments = dict(zip((f'p{i}' for i in range(1, len(NAMES) + 1)), models))
+    briefs = personality_briefs(personality_set) if personality_set else {}
+    if personality_set and (set(briefs) != set(assignments) or not all(briefs.values())):
+        raise ValueError('Prepare one personality brief for each seat.')
+    run_name = f'terra_{personality_set}_personalities' if personality_set else 'three_model_prison_season'
     config = TournamentConfig.from_dict({
-        'run_name': 'three_model_prison_season', 'seed': seed, 'ruleset': 'guaranteed_kill',
+        'run_name': run_name, 'seed': seed, 'ruleset': 'guaranteed_kill',
         'total_days': 5, 'starting_pieces': 3, 'randomize_names': False,
         'seats': [{'seat_id': f'p{i}', 'display_name': name,
                    'endpoint': {'provider': 'codex_subagent', 'model': model, 'api_key_env': ''}}
@@ -57,18 +83,27 @@ def prepare(path, seed):
     handles.mkdir(mode=0o700)
     for seat, access in keys.items():
         write_json(handles / f'{seat}.local.json', {'run_dir': str(path), 'access': access})
+    profile_manifest = {}
+    if personality_set:
+        write_json(path / PROFILE_FILE, briefs)
+        profile_manifest = {
+            'personality_set': personality_set,
+            'personality_sha256': hashlib.sha256((path / PROFILE_FILE).read_bytes()).hexdigest(),
+        }
     write_json(path / 'run-manifest.json', {
+        **profile_manifest,
         'seed': seed, 'reasoning_effort': EFFORT, 'prepared_at': time.time(),
-        'assignments': {seat.seat_id: seat.endpoint.model for seat in config.seats},
+        'assignments': assignments,
         'config_sha256': hashlib.sha256((path / 'config.json').read_bytes()).hexdigest(),
-        'sources': source_hashes(), 'schedule': SCHEDULE,
+        'sources': source_hashes(personality_set), 'schedule': SCHEDULE,
     })
     write_json(path / 'relay.json', {'phase': 'prepared', 'joined': [], 'eliminated': []})
     return config
 
 
-def source_hashes():
-    return {str(file.relative_to(ROOT)): hashlib.sha256(file.read_bytes()).hexdigest() for file in SOURCES}
+def source_hashes(personality_set=None):
+    sources = (*SOURCES, PROFILE_SOURCE) if personality_set else SOURCES
+    return {str(file.relative_to(ROOT)): hashlib.sha256(file.read_bytes()).hexdigest() for file in sources}
 
 
 def check_manifest(path):
@@ -77,19 +112,34 @@ def check_manifest(path):
         raise RuntimeError('The prepared configuration changed.')
     config = TournamentConfig.load(path / 'config.json')
     assignments = {p.seat_id: p.endpoint.model for p in config.seats}
-    if (assignments != manifest['assignments'] or Counter(assignments.values()) != dict.fromkeys(MODELS, 3)
+    personality_set = manifest.get('personality_set')
+    models = seat_models(config.seed, personality_set)
+    expected = {f'p{i}': (name, model) for i, (name, model) in enumerate(zip(NAMES, models), 1)}
+    roster = {seat.seat_id: (seat.display_name, seat.endpoint.model) for seat in config.seats}
+    if (assignments != manifest['assignments'] or roster != expected or len(config.seats) != len(NAMES)
             or any(p.endpoint.provider != 'codex_subagent' for p in config.seats)
             or manifest['reasoning_effort'] != EFFORT or config.seed != manifest['seed']
             or config.total_days != 5 or config.starting_pieces != 3 or config.main_match_advantages
             or set(assignments) != set(f'p{i}' for i in range(1, 10))):
         raise RuntimeError('Run configuration differs from the prepared nine-seat season.')
-    hashes = source_hashes()
+    if personality_set:
+        profile = path / PROFILE_FILE
+        briefs = read_json(profile, {})
+        if (set(briefs) != set(assignments) or briefs != personality_briefs(personality_set)
+                or hashlib.sha256(profile.read_bytes()).hexdigest() != manifest.get('personality_sha256')):
+            raise RuntimeError('The prepared personality briefs changed.')
+    hashes = source_hashes(personality_set)
     for name in hashes.keys() | manifest['sources'].keys():
         if hashes.get(name) != manifest['sources'].get(name):
             raise RuntimeError(f'Pinned source changed: {name}')
     if manifest['schedule'] != [list(match) for match in SCHEDULE]:
         raise RuntimeError('Prepared schedule changed.')
     return config, manifest
+
+
+def prepared_referee(config, path, manifest):
+    briefs = read_json(path / PROFILE_FILE) if manifest.get('personality_set') else None
+    return ThreeModelReferee(config, path, personality_briefs=briefs)
 
 
 def verify_schedule(referee):
@@ -173,7 +223,7 @@ def start(path, timeout, resume):
     outcome = 'halted'
     referee = None
     try:
-        referee = ThreeModelReferee(config, path)
+        referee = prepared_referee(config, path, manifest)
         verify_schedule(referee)
         original, checkpoint = referee.events_path, referee.checkpoint_path
         replay = read_replay(path) if resume else []
@@ -223,16 +273,20 @@ def main():
     parser.add_argument('command', choices=('prepare', 'check', 'verify-seats', 'start', 'resume', 'status'))
     parser.add_argument('--run-dir', type=Path, required=True)
     parser.add_argument('--seed', type=int, default=SEED)
+    parser.add_argument('--personalities', choices=PERSONALITY_SETS, help='Prepare a nine-seat Terra Low season.')
     parser.add_argument('--turn-timeout', type=float, default=180)
     args = parser.parse_args()
+    if args.personalities and args.command != 'prepare':
+        parser.error('--personalities is set during preparation')
     os.umask(0o077)
     path = args.run_dir.resolve()
     if args.command == 'prepare':
-        prepare(path, args.seed)
+        prepare(path, args.seed, args.personalities)
     elif args.command == 'check':
         config, manifest = check_manifest(path)
-        check_engines(config, path)
-        print(json.dumps({'schedule': manifest['schedule'], 'effort': EFFORT, 'seats': [
+        check_engines(config, path, manifest)
+        print(json.dumps({'schedule': manifest['schedule'], 'effort': EFFORT,
+                          'personalities': manifest.get('personality_set'), 'seats': [
             {'seat': s.seat_id, 'name': s.display_name, 'model': s.endpoint.model} for s in config.seats
         ]}))
     elif args.command == 'verify-seats':
@@ -249,8 +303,8 @@ def main():
         start(path, args.turn_timeout, args.command == 'resume')
 
 
-def check_engines(config, path):
-    referee = ThreeModelReferee(config, path)
+def check_engines(config, path, manifest):
+    referee = prepared_referee(config, path, manifest)
     try:
         verify_schedule(referee)
     finally:

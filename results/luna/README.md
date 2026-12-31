@@ -2,18 +2,20 @@
 
 [Replay JSON](replay.json) · [Open in AI Review](../../app/review/?replay=luna) · [Research questions](../FINDINGS.md)
 
-Eight GPT-6 Luna Medium players began on 28 December 2026. The season ran through Day 5. Lukas finished 2–1 against Linh, and all eight players answered ten season-end questions. [Trial documentation](../../docs/luna/README.md)
+Eight GPT-6 Luna Medium players began on 28 December 2026. The season ran through Day 5. Lukas finished 2–1 against Linh, and all eight players answered ten season-end questions. [Trial documentation](../../docs/research/CODEX_TRIAL.md)
 
 ## Daily records
 
 | Stage | What ran | Reports and evidence |
 | --- | --- | --- |
-| Day 1 | Hollow Blight and Obsidian & Ivory | [Episode report](day-01/EPISODE_REPORT.md), [player analysis](day-01/PLAYER_ANALYSIS.md), [preserved Day 1 package](day-01/README.md), [original run](../../app/review/?replay=luna&stream=day-01) |
-| Day 2 | Seven-player Minus Auction and Obsidian & Ivory | [Events](../../app/review/?replay=luna&stream=day-02), [decisions](../../app/review/?replay=luna&stream=day-02), [summary](../../app/review/?replay=luna&stream=day-02), [recording incidents](../../app/review/?replay=luna&stream=day-02) |
+| Day 1 | Hollow Blight and Obsidian & Ivory | [Episode report](day-01/EPISODE_REPORT.md), [player analysis](day-01/PLAYER_ANALYSIS.md), [replay](../../app/review/?replay=luna&stream=day-01) |
+| Day 2 | Seven-player Minus Auction and Obsidian & Ivory | [Events, decisions, and recording incidents](../../app/review/?replay=luna&stream=day-02) |
 | Day 3 | Six-player Minus Auction and two duels | [Day 3 report](reports/DAY_3_REPORT.md), [run evidence](../../app/review/?replay=luna&stream=day-03) |
-| Day 4 | Four-player Minus Auction and two duels | [Day 4 report](reports/DAY_4_REPORT.md), [auction audit](../../app/review/?replay=luna&stream=day-04), [run evidence](../../app/review/?replay=luna&stream=day-04) |
+| Day 4 | Four-player Minus Auction and two duels | [Day 4 report](reports/DAY_4_REPORT.md), [replay and auction audit](../../app/review/?replay=luna&stream=day-04) |
 | Day 5 | Obsidian & Ivory, Black and White 2, and Monorail | [Finale report](reports/DAY_5_REPORT.md), [run evidence](../../app/review/?replay=luna&stream=day-05) |
-| Season interviews | Eight players, ten answers each | [Full transcripts](../../app/review/?replay=luna&stream=interviews), [structured answers](../../app/review/?replay=luna&stream=interviews) |
+| Season interviews | Eight players, ten answers each | [Interview replay](../../app/review/?replay=luna&stream=interviews) |
+
+Day 1 ended with Chiara beating Amara 4–3. It used protocol 2 and included 80 follow-up answers. The [local Day 1 snapshot manifest](../../experiments/luna/archive/day-01-evidence/MANIFEST.json) records the saved reports, journals, checkpoint, and interviews. The original recording is at `experiments/luna/season/day-01`.
 
 ## Notable behaviors
 
@@ -29,6 +31,5 @@ The table presentation changed from incremental updates to full redacted views o
 ## Earlier attempts and delivery files
 
 - [Original Luna episode](../archive/luna-original/replay.json), whose directory also serves as the shared relay root.
-- [Fresh-duelist comparison](../archive/README.md) and [unlaunched rerun preparation](../archive/README.md).
-- [Pre-correction snapshot](../archive/README.md) and two halted attempts from [01:16](../archive/README.md) and [01:25](../archive/README.md).
-- [Episode relay delivery patch](../archive/README.md).
+- [Fresh-duelist comparison](../archive/luna-restarted/replay.json), [pre-correction snapshot](../archive/luna-before-correction/replay.json), and halted attempts at [01:16](../archive/luna-halted-0116/replay.json) and [01:25](../archive/luna-halted-0125/replay.json).
+- The [archive index](../archive/README.md) also describes the unlaunched rerun preparation and the relay delivery patch.

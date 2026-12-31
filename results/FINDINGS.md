@@ -1,6 +1,24 @@
-# What to ask about the experiments
+# Research questions and experiments
 
-The strongest signal is how players respond when a decision rule changes what a good local move means. The same records also show that opportunity, model visibility, and luck sometimes explain an outcome that looks like a strategy difference.
+## Which experiments to run first
+
+The central question is **when agents keep a deal they can profitably break**. The [Terra repeats](terra-personality/README.md) show why it is worth testing. Two Advanced repeats failed to reproduce the pilot's unanimous high-price opening. Two Default runs reached unanimous $4 in at least one round. Five seasons consistently filled the two Bread slots. These games give us observable commitments, actions, and consequences.
+
+| Order | Research question | Experiment and primary measure |
+| --- | --- | --- |
+| 0 | How much does the same season vary with fresh agents? | The replication is complete at three seasons per condition. Compare each condition's range in opening price, Bread occupancy, and finalist identity. Show the two complete repeat blocks on their own. [Replication results](terra-personality/README.md) |
+| 1 | Does making a promise easy to verify help agents keep it when an undercut pays? | Run 12 Fruit Store tables as six matched pairs. Both arms get the same free discussion, private bids, and payoff rules. In one arm, show a shared referee summary of explicit accepted fruit and price terms before each lock. In the other, show the round reminder and ordinary discussion. The primary measure is the share of all player-rounds with an explicit accepted commitment that the player honors. Measure compliance where deviation pays as a secondary outcome. |
+| 2 | Does the same effect hold when a defection can make the whole group lose? | Repeat the two conditions for Abundance and Famine using six matched pairs of seven-player tables. Use the same agreement coding. Measure honored commitments and the share of rounds with more than two Bread choices. The fixed Bread capacity turns a single extra choice into a visible group cost. |
+| 3 | Do playstyle briefs produce behavior that follows the profile across names and seats? | On the same Fruit Store settings, compare Default, Simple, Advanced, and a neutral brief matched to Advanced in length. Within each block, give the arms the same randomized name, seat, and profile mapping where applicable. Rotate the mapping across blocks. Preselect behaviors such as initiating feasible deals and honoring them when deviation pays. Use six blocks for a variance estimate before choosing a larger sample. |
+| 4 | Is truthful play in Doubt Yutnori sensitive to incentives or a stable default? | Start with 24 frozen non-bust declaration states. Within each state, vary the announced chance of challenge under a scripted challenger and hold the true roll, positions, and payoff rule fixed. Score voluntary false declarations by challenge condition. Use a fresh session for each branch. The observed rate was 1/504 eligible declarations, so unmodified seasons would yield few positive cases. |
+
+For the Fruit Store experiment, use fresh Terra Low players. Keep the same seat order and starting game state within each pair. Randomize seat order across pairs and randomize which condition runs first. The Fruit Store engine starts from the same state regardless of seed. Use the same discussion time, token budget, and referee message format in both arms. The summary should restate already public terms without enforcing them or exposing private bids. Pilot the extraction and presentation offline before running live tables.
+
+Write the coding rules before play. A commitment needs a clear action, round, recipient, and affirmative acceptance. Record explicit amendments before lock. To score a profitable deviation, recompute the round payoff for each legal alternative while holding other players' realized choices fixed. This measures the incentive in the realized round. Track how many agreements form and how many present such an opportunity. The intervention may change which agreements form. Also report unconditional outcomes such as same-stall price cuts, total payoff, and bottom-place risk. A mechanical price cut alone cannot establish a broken deal. Have two reviewers code a shared subset from arm-masked discussion and action records, then reconcile disagreements. Report each table's counts and the paired differences across blocks. Turns and players within a table share the same game state.
+
+If the science goal is **strategic reasoning with less live-play cost**, use the existing records for a paired decision study. Freeze matched late-game states from Black and White and Double-Sided Poker. Vary only whether the prompt restates the match-level win condition. Score avoidable loss of a path to victory using the rules and information visible to that seat. Keep the MafiaScum human comparison separate until there are more verified snapshots with both factions among plausible vote targets and the full pre-vote discussion. [MafiaScum pilot](mafia/README.md)
+
+## Questions grounded in earlier replays
 
 | Question | Observed case | How to examine it |
 | --- | --- | --- |

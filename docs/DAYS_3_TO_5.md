@@ -35,7 +35,7 @@ measured. Obsidian & Ivory retains the Day 2 opening and draw rules. Black and
 White 2 uses the existing nine-round bidding, 33-point tiebreak, and referee
 replay if the engine still returns a draw. Monorail uses the current GameOfFools
 track placement and challenge rules. The full comparison notes and known
-differences are in [broadcast audit](BROADCAST_RULE_AUDIT.md) and
+differences are in [broadcast audit](games/BROADCAST_AUDIT.md) and
 [Day 2 match rules](DAY_2_MATCH_RULES.md).
 
 ## Preparing a day

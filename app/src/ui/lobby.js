@@ -2,6 +2,7 @@ import { PLAYABLE_GAMES } from '../core/registry.js';
 import { AI_DIFFICULTIES } from '../core/types.js';
 import { localizeGameName } from '../data/catalog.js';
 import { getRulesDoc } from '../data/rulesDocs.js';
+import { normalizeGameSearch } from './gamePicker.js';
 
 const FILTERS = [
   ['all', 'All games'],
@@ -34,6 +35,9 @@ export function renderLobby(container, state, callbacks) {
   const { allGames, themeModes, themeMode, selectedDifficulty } = state;
   const games = allGames.filter((game) => Object.hasOwn(PLAYABLE_GAMES, game.id));
   const titleFor = (game) => localizeGameName(game.id, game.name, themeModes, themeMode);
+  const searchIndex = new Map(games.map((game) => [game.id, normalizeGameSearch(
+    [titleFor(game), game.name, game.core_mechanic, game.source_show, PLAYABLE_GAMES[game.id].aiFamily].join(' ')
+  )]));
   const featured = games.find((game) => game.id === 'black_and_white');
   container.innerHTML = `
     <section class="club-hero">
@@ -79,10 +83,10 @@ export function renderLobby(container, state, callbacks) {
   const grid = container.querySelector('#catalog-grid');
 
   function updateCards() {
-    const query = search.value.trim().toLowerCase();
+    const words = normalizeGameSearch(search.value).split(/\s+/);
     const results = games.filter((g) => (
       (state.filter === 'all' || g.category === state.filter || (state.filter === 'cards' && CARD_GAMES.has(g.id)))
-      && `${titleFor(g)} ${g.name} ${g.core_mechanic} ${g.source_show} ${PLAYABLE_GAMES[g.id].aiFamily}`.toLowerCase().includes(query)
+      && words.every((word) => searchIndex.get(g.id).includes(word))
     ));
     container.querySelector('#catalog-count').textContent = `${results.length} of ${games.length} games`;
     grid.innerHTML = results.map((g) => {
@@ -92,13 +96,13 @@ export function renderLobby(container, state, callbacks) {
         <article class="game-card club-game-card" data-game="${g.id}">
           <div class="game-card-heading">
             <span class="game-emblem game-emblem-${style}" aria-hidden="true"></span>
-            <div><span class="game-kind">${type}</span><h3>${titleFor(g)}</h3></div>
+            <div><span class="game-kind">${type}</span><h3 id="title-${g.id}">${titleFor(g)}</h3></div>
             <span class="seat-count">${min === max ? min : `${min}–${max}`} players</span>
           </div>
           <p>${getRulesDoc(g.id).objective}</p>
           <div class="club-actions">
-            <button class="btn btn-primary" data-play="${g.id}">Play vs AI</button>
-            <button class="btn" data-practice="${g.id}">How to Play</button>
+            <button class="btn btn-primary" data-play="${g.id}" aria-describedby="title-${g.id}">Play vs AI</button>
+            <button class="btn" data-practice="${g.id}" aria-describedby="title-${g.id}">How to Play</button>
           </div>
         </article>`;
     }).join('') || '<p class="surface-card">No games match your filters. Try a different search or category.</p>';

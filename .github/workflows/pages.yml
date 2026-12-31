@@ -27,12 +27,27 @@ jobs:
       - name: Stage the browser app and replays
         run: |
           mkdir -p _site/results
-          cp -R index.html app .nojekyll _site/
-          cp results/index.json _site/results/
-          while IFS= read -r file; do
-            mkdir -p "_site/$(dirname "$file")"
-            cp "$file" "_site/$file"
-          done < <(find results -type f -name replay.json)
+          git archive HEAD -- index.html app .nojekyll | tar -x -C _site
+          python3 - <<'PY'
+          from pathlib import Path
+          from shutil import copyfile
+          from tournament.replay import indexed_replays
+
+          results = Path.cwd() / "results"
+          index = results / "index.json"
+          if index.exists() or index.is_symlink():
+              for path in sorted(indexed_replays(results) | {Path("index.json")}):
+                  source = results / path
+                  if source.resolve() != source:
+                      raise SystemExit(f"Symbolic link in replay path: {path}")
+                  target = Path("_site/results") / path
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  copyfile(source, target)
+          PY
+          if [ -n "$(find _site -type l -print -quit)" ]; then
+            echo '::error::Symbolic links are not supported in published files.'
+            exit 1
+          fi
 
       - name: Check Pages settings
         id: pages

@@ -2,7 +2,7 @@
 
 [Replay JSON](replay.json) · [Open in AI Review](../../app/review/?replay=terra) · [Research questions](../FINDINGS.md)
 
-Eight GPT-6.1 Terra Low contestants played through Day 5 in the original player threads. Amara finished 2–1 against Youssef. All eight contestants answered ten separate season questions. [Terra documentation](../../docs/terra/README.md)
+Eight GPT-6.1 Terra Low contestants played through Day 5 in the original player threads. Amara finished 2–1 against Youssef. All eight contestants answered ten separate season questions. [Terra Day 1 launch history](../../docs/archive/EPISODE_HANDOFFS.md#terra-day-1-launch-handoff)
 
 ## Notable behavior
 
@@ -22,11 +22,11 @@ The Luna comparison is descriptive. Day 1 used different protocols, and later da
 
 | Stage | What ran | Reports and evidence |
 | --- | --- | --- |
-| Day 1 | Hollow Blight and the corrected Obsidian & Ivory duel | [Events](../../app/review/?replay=terra&stream=day-01), [decisions](../../app/review/?replay=terra&stream=day-01), [recovery provenance](../../app/review/?replay=terra&stream=day-01), [follow-ups](../../app/review/?replay=terra&stream=day-01) |
+| Day 1 | Hollow Blight and the corrected Obsidian & Ivory duel | [Replay and recovery record](../../app/review/?replay=terra&stream=day-01) |
 | Day 2 | Seven-player Minus Auction and Obsidian & Ivory | [Two-day comparison](reports/TWO_DAY_COMPARISON.md), [run evidence](../../app/review/?replay=terra&stream=day-02) |
 | Day 3 | Six-player Minus Auction and two duels | [Day 3 report](reports/DAY3_REPORT.md), [run evidence](../../app/review/?replay=terra&stream=day-03) |
 | Day 4 | Four-player Minus Auction and two duels | [Day 4 report](reports/DAY4_REPORT.md), [run evidence](../../app/review/?replay=terra&stream=day-04) |
 | Day 5 | Obsidian & Ivory, Black and White 2, and Monorail | [Finale report](reports/FINAL_REPORT.md), [run evidence](../../app/review/?replay=terra&stream=day-05) |
-| Season interviews | Eight players, ten answers each | [Full interviews](../../app/review/?replay=terra&stream=interviews), [structured answers](../../app/review/?replay=terra&stream=interviews) |
+| Season interviews | Eight players, ten answers each | [Interview replay](../../app/review/?replay=terra&stream=interviews) |
 
 The [original halted run](../archive/TERRA_HALT.md) and [recovery rehearsal](../archive/README.md) remain in the archive. The halted run retains its own journal and its one unsubmitted turn. Run directories contain private player records and owner-only seat files.

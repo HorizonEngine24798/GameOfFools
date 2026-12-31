@@ -136,23 +136,25 @@ export class LanMultiplayerClient {
 
       const targetCode = this.savedCode && this.reconnectToken && (!autoRejoinCode || autoRejoinCode === this.savedCode)
         ? this.savedCode : null;
-      if (targetCode && !this.room) {
+      if (targetCode) {
         this.send({
           type: 'JOIN_ROOM',
           code: targetCode,
           playerName: this.savedName || 'Player',
-          reconnectToken: this.savedCode === targetCode ? this.reconnectToken : null,
+          reconnectToken: this.reconnectToken,
         });
       }
     });
 
     sock.addEventListener('message', (ev) => {
+      if (this.ws !== sock) return;
       let msg;
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
       this._handleServerMessage(msg);
     });
 
     sock.addEventListener('close', () => {
+      if (this.ws !== sock) return;
       this.connected = false;
       this.ws = null;
       this.onEvent({ type: 'WS_STATUS', connected: false });
@@ -165,6 +167,7 @@ export class LanMultiplayerClient {
     });
 
     sock.addEventListener('error', () => {
+      if (this.ws !== sock) return;
       this.lastError = 'LAN server unreachable — make sure you started via start.bat or `python server.py`.';
     });
   }
@@ -179,35 +182,25 @@ export class LanMultiplayerClient {
 
   createRoom({ hostName, gameId, seatCount, botDifficulty, themeMode, variant }) {
     this.savedName = hostName || 'Host';
-    this.connect();
-    const attempt = () => {
-      if (this.connected) {
-        this.send({ type: 'CREATE_ROOM', hostName: this.savedName, gameId, seatCount, botDifficulty, themeMode, variant });
-      } else {
-        setTimeout(attempt, 120);
-      }
-    };
-    attempt();
+    this.sendRoomRequest({ type: 'CREATE_ROOM', hostName: this.savedName, gameId, seatCount, botDifficulty, themeMode, variant });
   }
 
   joinRoom(code, playerName) {
     const cleanCode = String(code || '').trim().toUpperCase();
     if (!cleanCode) return;
     this.savedName = playerName || this.savedName || 'Player';
-    this.connect();
-    const attempt = () => {
-      if (this.connected) {
-        this.send({
-          type: 'JOIN_ROOM',
-          code: cleanCode,
-          playerName: this.savedName,
-          reconnectToken: this.savedCode === cleanCode ? this.reconnectToken : null,
-        });
-      } else {
-        setTimeout(attempt, 120);
-      }
-    };
-    attempt();
+    this.sendRoomRequest({
+      type: 'JOIN_ROOM',
+      code: cleanCode,
+      playerName: this.savedName,
+      reconnectToken: this.savedCode === cleanCode ? this.reconnectToken : null,
+    });
+  }
+
+  sendRoomRequest(payload) {
+    if (this.send(payload)) return;
+    this.lastError = 'Wi-Fi connection lost. Refresh rooms, then try again.';
+    this.onEvent({ type: 'ERROR', message: this.lastError });
   }
 
   configureRoom(patch) {

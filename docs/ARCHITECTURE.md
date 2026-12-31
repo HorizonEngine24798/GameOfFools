@@ -85,6 +85,6 @@ export const exampleGame = {
 
 ## Experiment review
 
-The Python referee writes event journals and standings. Session-agent runs also record a decision journal and separate MCP request and response records. The replay extractor turns these inputs into a versioned, static JSON catalog and per-experiment replay. The browser reads these files relative to its module URL, so it works at a project subpath. See the [schema and metric definitions](REPLAY_METRICS.md).
+The Python referee writes event journals and standings. Session-agent runs also record a decision journal and separate MCP request and response records. The replay extractor turns these inputs into a versioned, static JSON catalog and per-experiment replay. The browser reads these files relative to its module URL, so it works at a project subpath. See the [schema and metric definitions](research/REPLAY.md).
 
 AI Review imports legacy summaries and journals from disk. Its Server runs view lists recorded checkpoints, including day folders, on the localhost research API. The public HTTP paths serve the game, documentation, and published results.
